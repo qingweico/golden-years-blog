@@ -1,59 +1,97 @@
 <template>
-  <div class="rank" v-if="hotBlogData.length > 0">
-    <h2 class="home_title">点击排行</h2>
-    <ul class="rank_pic" v-if="hotBlogData[0]">
-      <i><img style="cursor:pointer" v-if="hotBlogData[0].articleCover" :src="hotBlogData[0].articleCover"
-              @click="goToDetail(hotBlogData[0])" alt></i>
-      <p><a href="javascript:void(0);" @click="goToDetail(hotBlogData[0])">{{ hotBlogData[0].title }}</a></p>
-    </ul>
-    <ul class="side_news">
-      <li v-for="(item) in sideNews" :key="item.id">
-        <i><img style="cursor:pointer" v-if="item.articleCover" :src="item.articleCover" @click="goToDetail(item)" alt></i>
-        <p><a href="javascript:void(0);" @click="goToDetail(item)">{{ item.title }}</a></p>
-        <span>{{ item.createTime }}</span>
+  <section v-if="articles.length" class="profile-rank" aria-labelledby="profile-rank-title">
+    <h2 id="profile-rank-title">点击排行</h2>
+    <ol class="profile-rank-list">
+      <li v-for="(item, index) in articles" :key="item.id">
+        <router-link :to="{ path: '/detail', query: { id: item.id } }" target="_blank" rel="noopener">
+          <span class="profile-rank-number" aria-hidden="true">{{ index + 1 }}</span>
+          <span class="profile-rank-title">{{ item.title }}</span>
+        </router-link>
       </li>
-    </ul>
-  </div>
+    </ol>
+  </section>
 </template>
 
 <script>
-import {rank} from "@/api/homepage";
-import {getUrlVars} from "@/utils/util";
+import { rank } from '@/api/homepage';
 
 export default {
-  name: "rank",
+  name: 'Rank',
+  props: {
+    authorId: { type: String, required: true }
+  },
   data() {
-    return {
-      hotBlogData: [],
-      articleId: "",
-    };
+    return { articles: [] };
   },
-  created() {
-    this.authorId = getUrlVars().id;
-    rank(this.authorId).then(response => {
-      this.hotBlogData = response.data;
-    });
-  },
-  computed: {
-    // 添加一个计算属性用于简单过滤掉数组中第一个数据
-    sideNews() {
-      return this.hotBlogData.filter(blog =>
-          this.hotBlogData.indexOf(blog) !== 0
-      )
+  watch: {
+    authorId: {
+      immediate: true,
+      handler(authorId) {
+        this.articles = [];
+        if (!authorId) return;
+        rank(authorId).then(({ data }) => {
+          if (authorId === this.authorId) {
+            this.articles = Array.isArray(data) ? data : [];
+          }
+        }).catch(() => {});
+      }
     }
-  },
-  methods: {
-    goToDetail(blog) {
-      let routeData = this.$router.resolve({
-        path: "/detail",
-        query: {id: blog.id}
-      });
-      window.open(routeData.href, '_blank');
-    },
   }
 };
 </script>
 
-<style>
+<style scoped>
+.profile-rank {
+  padding: 18px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--portal-radius);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 4%);
+}
+
+.profile-rank h2 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font: 700 18px/1.4 var(--heading);
+}
+
+.profile-rank-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-rank-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.profile-rank-list a {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  color: var(--ink);
+}
+
+.profile-rank-list a:hover .profile-rank-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.profile-rank-number {
+  border-radius: var(--portal-radius);
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+}
+
+.profile-rank-title {
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
 
 </style>

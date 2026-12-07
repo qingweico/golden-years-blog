@@ -1,54 +1,14 @@
 <template>
-  <el-row :gutter="40" class="panel-group">
-    <el-col :xs="12" :sm="12" :lg="6" class="card-panel-col">
-      <div class="card-panel" @click="handleSetLineChartData('newVisitis')">
-        <div class="card-panel-icon-wrapper icon-people">
-          <svg-icon icon-class="peoples" class-name="card-panel-icon" />
+  <el-row :gutter="24" class="panel-group">
+    <el-col v-for="metric in metrics" :key="metric.key" :xs="12" :sm="12" :lg="6" class="card-panel-col">
+      <div class="card-panel">
+        <div class="card-panel-icon-wrapper" :class="metric.color">
+          <svg-icon :icon-class="metric.icon" class-name="card-panel-icon" />
         </div>
         <div class="card-panel-description">
-          <div class="card-panel-text">
-            访客
-          </div>
-          <count-to :start-val="0" :end-val="102400" :duration="2600" class="card-panel-num" />
-        </div>
-      </div>
-    </el-col>
-    <el-col :xs="12" :sm="12" :lg="6" class="card-panel-col">
-      <div class="card-panel" @click="handleSetLineChartData('messages')">
-        <div class="card-panel-icon-wrapper icon-message">
-          <svg-icon icon-class="message" class-name="card-panel-icon" />
-        </div>
-        <div class="card-panel-description">
-          <div class="card-panel-text">
-            消息
-          </div>
-          <count-to :start-val="0" :end-val="81212" :duration="3000" class="card-panel-num" />
-        </div>
-      </div>
-    </el-col>
-    <el-col :xs="12" :sm="12" :lg="6" class="card-panel-col">
-      <div class="card-panel" @click="handleSetLineChartData('purchases')">
-        <div class="card-panel-icon-wrapper icon-money">
-          <svg-icon icon-class="money" class-name="card-panel-icon" />
-        </div>
-        <div class="card-panel-description">
-          <div class="card-panel-text">
-            金额
-          </div>
-          <count-to :start-val="0" :end-val="9280" :duration="3200" class="card-panel-num" />
-        </div>
-      </div>
-    </el-col>
-    <el-col :xs="12" :sm="12" :lg="6" class="card-panel-col">
-      <div class="card-panel" @click="handleSetLineChartData('shoppings')">
-        <div class="card-panel-icon-wrapper icon-shopping">
-          <svg-icon icon-class="shopping" class-name="card-panel-icon" />
-        </div>
-        <div class="card-panel-description">
-          <div class="card-panel-text">
-            订单
-          </div>
-          <count-to :start-val="0" :end-val="13600" :duration="3600" class="card-panel-num" />
+          <div class="card-panel-text">{{ metric.label }}</div>
+          <count-to v-if="counts[metric.key] != null" :start-val="0" :end-val="Number(counts[metric.key])" :duration="900" class="card-panel-num" />
+          <span v-else class="card-panel-num">—</span>
         </div>
       </div>
     </el-col>
@@ -59,12 +19,18 @@
 import CountTo from 'vue-count-to'
 
 export default {
-  components: {
-    CountTo
+  components: { CountTo },
+  props: {
+    counts: { type: Object, required: true }
   },
-  methods: {
-    handleSetLineChartData(type) {
-      this.$emit('handleSetLineChartData', type)
+  data() {
+    return {
+      metrics: [
+        { key: 'blogCount', label: '文章数量', icon: 'documentation', color: 'icon-people' },
+        { key: 'userCount', label: '用户数量', icon: 'peoples', color: 'icon-message' },
+        { key: 'commentCount', label: '评论数量', icon: 'message', color: 'icon-money' },
+        { key: 'visitCount', label: '访问数量', icon: 'chart', color: 'icon-shopping' }
+      ]
     }
   }
 }
@@ -80,7 +46,6 @@ export default {
 
   .card-panel {
     height: 108px;
-    cursor: pointer;
     font-size: 12px;
     position: relative;
     overflow: hidden;
@@ -160,22 +125,16 @@ export default {
   }
 }
 
-@media (max-width:550px) {
-  .card-panel-description {
-    display: none;
-  }
-
-  .card-panel-icon-wrapper {
-    float: none !important;
-    width: 100%;
-    height: 100%;
-    margin: 0 !important;
-
-    .svg-icon {
-      display: block;
-      margin: 14px auto !important;
-      float: none !important;
-    }
+@media (max-width: 767px) {
+  .panel-group .card-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 92px;
+    .card-panel-icon-wrapper { margin: 0; padding: 6px; }
+    .card-panel-icon { font-size: 30px; }
+    .card-panel-description { margin: 0; }
+    .card-panel-text { font-size: 13px; }
   }
 }
 </style>

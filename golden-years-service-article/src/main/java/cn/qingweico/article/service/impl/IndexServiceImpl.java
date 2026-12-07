@@ -13,7 +13,7 @@ import cn.qingweico.global.RedisConst;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.util.DateUtils;
 import cn.qingweico.util.JsonUtils;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;

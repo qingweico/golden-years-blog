@@ -1,7 +1,6 @@
 package cn.qingweico.user.controller;
 
 import cn.qingweico.core.base.BaseController;
-import cn.qingweico.enums.Sex;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.result.Response;
 import cn.qingweico.result.Result;
@@ -12,8 +11,6 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 
 
@@ -71,12 +68,7 @@ public class FansController extends BaseController {
     @ApiOperation(value = "查询男女粉丝的数量", notes = "查询男女粉丝的数量", httpMethod = "GET")
     @GetMapping("/queryRatio")
     public Result queryRatio(@RequestParam String userId) {
-        int manCounts = fanService.queryFansCounts(userId, Sex.MAN);
-        int womanCounts = fanService.queryFansCounts(userId, Sex.WOMAN);
-        Map<String, Object> result = new HashMap<>();
-        result.put("man", manCounts);
-        result.put("woman", womanCounts);
-        return Result.ok(result);
+        return Result.ok(fanService.queryFansCounts(userId));
     }
 
     @ApiOperation(value = "根据地域分布查询粉丝的数量", notes = "根据地域分布查询粉丝的数量", httpMethod = "GET")

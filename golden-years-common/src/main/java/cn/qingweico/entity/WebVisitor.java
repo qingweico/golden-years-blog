@@ -1,5 +1,7 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -16,6 +18,7 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName("gy_web_visit")
 public class WebVisitor extends BaseEntity {
     /**
      * 用户ID

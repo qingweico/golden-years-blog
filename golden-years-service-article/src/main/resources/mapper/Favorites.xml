@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="cn.qingweico.article.mapper.FavoritesMapper">
-	<resultMap id="BaseResultMap" type="cn.qingweico.pojo.Favorites">
+	<resultMap id="BaseResultMap" type="cn.qingweico.entity.Favorites">
 		<id column="id" property="id" jdbcType="VARCHAR"/>
 		<result column="name" property="name" jdbcType="VARCHAR"/>
 		<result column="description" property="description" jdbcType="VARCHAR"/>
@@ -11,4 +11,24 @@
 		<result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
 		<result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
 	</resultMap>
+
+	<select id="selectOwnedFolderForUpdate" resultMap="BaseResultMap">
+		SELECT id, articles
+		FROM gy_collect
+		WHERE id = #{favoritesId} AND user_id = #{userId}
+		FOR UPDATE
+	</select>
+
+	<select id="countCollectorsByArticle" resultType="cn.qingweico.entity.Article">
+		SELECT a.id, (
+			SELECT COUNT(DISTINCT f.user_id)
+			FROM gy_collect f
+			WHERE INSTR(f.articles, JSON_QUOTE(a.id)) > 0
+		) AS collectCounts
+		FROM gy_article a
+		WHERE a.id IN
+		<foreach collection="articleIds" item="articleId" open="(" separator="," close=")">
+			#{articleId}
+		</foreach>
+	</select>
 </mapper>

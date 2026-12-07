@@ -1,195 +1,94 @@
 <template>
   <div class="app-container">
-    <!-- 查询和其他操作 -->
-    <div class="filter-container" style="margin: 10px 0 10px 0;">
-      <el-input clearable class="filter-item" style="width: 150px;" v-model="queryParams.userName"
-                placeholder="评论用户昵称"></el-input>
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFind">查找</el-button>
-      <el-button class="filter-item" type="danger" @click="handleDeleteBatch" icon="el-icon-delete">删除选中</el-button>
-    </div>
-
-    <el-table :data="tableData" style="width: 100%" @selection-change="handleSelectionChange">
-
-      <el-table-column type="selection"></el-table-column>
-
-      <el-table-column label="序号" width="60" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.$index + 1 }}</span>
-        </template>
+    <el-form v-show="showSearch" :model="query" size="small" inline @submit.native.prevent="search">
+      <el-form-item label="评论用户">
+        <el-input v-model="query.nickname" placeholder="请输入用户昵称" clearable />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="danger"
+          plain
+          size="mini"
+          icon="el-icon-delete"
+          :disabled="!selected.length"
+          @click="remove(selected)"
+        >删除</el-button>
+      </el-col>
+      <right-toolbar :show-search.sync="showSearch" @queryTable="load" />
+    </el-row>
+    <el-table v-loading="loading" :data="rows" row-key="id" @selection-change="selected = $event">
+      <el-table-column type="selection" width="50" align="center" />
+      <el-table-column label="评论用户" min-width="130" show-overflow-tooltip>
+        <template slot-scope="{ row }">{{ row.nickname || row.userId || '—' }}</template>
       </el-table-column>
-
-      <el-table-column label="头像" width="150" align="center">
-        <template slot-scope="scope">
-          <img
-              v-if="scope.row.user"
-              :src="scope.row.user"
-              onerror="onerror=null;src=defaultAvatar"
-              style="width: 100px;height: 100px;"
-              alt>
-          <img
-              v-else
-              :src="defaultAvatar"
-              style="width: 100px;height: 100px;"
-              alt>
-        </template>
+      <el-table-column label="评论内容" prop="content" min-width="240" show-overflow-tooltip />
+      <el-table-column label="文章 ID" prop="articleId" min-width="148" show-overflow-tooltip />
+      <el-table-column label="回复对象" min-width="148" show-overflow-tooltip>
+        <template slot-scope="{ row }">{{ row.parentId && row.parentId !== '0' ? row.parentId : '—' }}</template>
       </el-table-column>
-
-      <el-table-column label="评论用户" width="150" align="center">
-        <template slot-scope="scope">
-          <el-tag type="primary" v-if="scope.row.user" style="cursor: pointer;" @click.native="goUser(scope.row.user)">
-            {{ scope.row.user.nickName }}
-          </el-tag>
-        </template>
+      <el-table-column label="评论时间" align="center" width="170">
+        <template slot-scope="{ row }">{{ parseTime(row.createTime) }}</template>
       </el-table-column>
-
-      <el-table-column label="回复对象" width="150" align="center">
-        <template slot-scope="scope">
-          <el-tag type="info" v-if="scope.row" style="cursor: pointer;" @click.native="goUser(scope.row)">{{
-              scope.row
-            }}
-          </el-tag>
-          <el-tag type="info" style="cursor: pointer;" v-else>无</el-tag>
-        </template>
-      </el-table-column>
-
-
-      <el-table-column label="内容" width="400" align="center">
-        <template slot-scope="scope">
-        </template>
-      </el-table-column>
-
-      <el-table-column label="评论时间" width="150" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.createTime }}</span>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="操作" fixed="right" min-width="150">
-        <template slot-scope="scope">
-          <el-button @click="handleDelete(scope.row)" type="danger" size="small">删除
-          </el-button>
+      <el-table-column label="操作" align="center" width="90" class-name="small-padding fixed-width">
+        <template slot-scope="{ row }">
+          <el-button type="text" size="mini" icon="el-icon-delete" @click="remove([row])">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
-
-    <!--分页-->
-    <div class="block">
-      <el-pagination
-          @current-change="handleCurrentChange"
-          :current-page.sync="currentPage"
-          :page-size="pageSize"
-          layout="total, prev, pager, next, jumper"
-          :total="total">
-      </el-pagination>
-    </div>
+    <pagination v-show="total > 0" :total="total" :page.sync="query.page" :limit.sync="query.pageSize" @pagination="load" />
   </div>
 </template>
 
 <script>
-import {getCommentList, deleteComment, deleteBatchComment} from "@/api/message/comment";
+import { getCommentList, deleteComments } from '@/api/message/comment'
 
 export default {
+  name: 'Comment',
   data() {
-    return {
-      queryParams: {
-        userName: ""
-      },
-      multipleSelection: [],
-      tableData: [],
-      keyword: "",
-      currentPage: 1,
-      pageSize: 10,
-      total: 0,
-      totalPage: 0,
-      dialogFormVisible: false,
-      formLabelWidth: '120px',
-      defaultAvatar: this.$SysConf.defaultAvatar
-    };
+    return { query: { nickname: '', page: 1, pageSize: 10 }, total: 0, rows: [], selected: [], loading: false, showSearch: true }
   },
   created() {
-    //this.commentList();
+    this.load()
   },
   methods: {
-    // 跳转到用户中心
-    goUser(user) {
-      this.$router.push({path: "/user/user", query: {nickName: user.nickName}});
+    search() {
+      this.query.page = 1
+      return this.load()
     },
-    // 跳转到该博客详情
-    onClick(row) {
-
+    resetQuery() {
+      this.query.nickname = ''
+      return this.search()
     },
-    commentList() {
-      let params = {}
-      params.keyword = this.queryParams.content
-      params.userName = this.queryParams.userName
-      params.type = this.queryParams.type
-      params.currentPage = this.currentPage
-      params.pageSize = this.pageSize
-
-      getCommentList(params).then(response => {
-        if (response.data.success) {
-          this.tableData = response.data.records;
-          this.currentPage = response.data.current;
-          this.pageSize = response.data.size;
-          this.total = response.data.total;
-        }
-      });
-    },
-    subStr(str, index) {
-      if (str === null || str === undefined) {
-        return "";
-      }
-      if (str.length < index) {
-        return str;
-      } else {
-        return str.substring(0, index) + "..."
+    async load() {
+      this.loading = true
+      try {
+        const { data } = await getCommentList({ ...this.query, nickname: this.query.nickname.trim() })
+        this.rows = data.rows
+        this.total = data.totalNumber
+        this.selected = []
+      } catch {
+        // Request errors are shown by the shared interceptor.
+      } finally {
+        this.loading = false
       }
     },
-    handleFind() {
-      this.commentList();
-    },
-    handleDelete(row) {
-      this.$confirm("此操作将把该评论删除, 是否继续?", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }).then(() => {
-        deleteComment(row.id).then(response => {
-          this.$message.success(response.msg)
-          this.commentList();
-        })
-      })
-    },
-    handleDeleteBatch() {
-      const that = this;
-      if (that.multipleSelection.length <= 0) {
-        this.$message({
-          type: "error",
-          message: "请先选中需要删除的内容！"
-        });
-        return;
+    async remove(rows) {
+      try {
+        await this.$modal.confirm('是否删除选中的 ' + rows.length + ' 条评论？')
+        await deleteComments(rows.map(row => row.id))
+        if (rows.length === this.rows.length && this.query.page > 1) this.query.page--
+        this.$modal.msgSuccess('删除成功')
+        await this.load()
+      } catch {
+        // Cancellation is handled locally.
       }
-      this.$confirm("此操作将把选中的评论删除, 是否继续?", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }).then(() => {
-        deleteBatchComment(that.multipleSelection).then(response => {
-          that.$message.success(response.message)
-          that.commentList();
-        });
-      })
-    },
-    handleCurrentChange(val) {
-      this.currentPage = val;
-      this.commentList();
-    },
-    handleSelectionChange(val) {
-      this.multipleSelection = val;
     }
   }
-};
+}
 </script>
-<style>
-</style>
-

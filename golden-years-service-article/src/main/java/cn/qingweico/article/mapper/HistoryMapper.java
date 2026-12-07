@@ -10,4 +10,5 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface HistoryMapper extends BaseMapper<History> {
+    void upsertVisit(History visit);
 }

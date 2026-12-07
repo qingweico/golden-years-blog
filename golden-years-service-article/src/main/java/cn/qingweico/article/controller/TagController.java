@@ -29,8 +29,8 @@ public class TagController extends BaseController {
     @ApiOperation(value = "查询所有的标签", notes = "查询所有的标签", httpMethod = "GET")
     @GetMapping("/query")
     public Result query(@RequestParam String tagName,
-                        @RequestParam Integer status,
-                        @RequestParam Integer sys,
+                        @RequestParam(required = false) Integer status,
+                        @RequestParam(required = false) Integer sys,
                         @RequestParam Integer page,
                         @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);

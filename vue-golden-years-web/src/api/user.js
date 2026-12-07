@@ -3,6 +3,7 @@ import request from '@/utils/request'
 /** 验证用户token*/
 export function authVerify(params) {
     return request({
+        returnInvalidSession: true,
         url: process.env.GATEWAY_API + '/u/auth/verify?token=' + params,
         method: 'get',
     })

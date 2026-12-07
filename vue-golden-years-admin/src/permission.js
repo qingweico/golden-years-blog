@@ -8,7 +8,7 @@ import { isRelogin } from '@/utils/request'
 
 NProgress.configure({ showSpinner: false })
 
-const whiteList = ['/login', '/register']
+const whiteList = ['/login']
 
 router.beforeEach((to, from, next) => {
   NProgress.start()
@@ -30,9 +30,10 @@ router.beforeEach((to, from, next) => {
             next({ ...to, replace: true }) // hack方法 确保addRoutes已完成
           })
         }).catch(err => {
-          store.dispatch('LogOut').then(() => {
-            Message.error(err)
-            next({ path: '/' })
+          isRelogin.show = false
+          store.dispatch('FedLogOut').then(() => {
+            Message.error((err && err.message) || String(err))
+            next('/login?redirect=' + encodeURIComponent(to.fullPath))
           })
         })
       } else {

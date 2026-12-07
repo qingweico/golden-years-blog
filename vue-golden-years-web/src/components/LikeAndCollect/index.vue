@@ -21,60 +21,52 @@
 
     <!--创建收藏夹-->
     <el-dialog title="创建新收藏夹" :visible.sync="dialogCreateFavorites"
-               :center=true
-               width="30%"
+               custom-class="portal-dialog favorite-create-dialog" append-to-body
                :before-close="closeCreateFavorites">
-      <el-form :model="form" :rules="rules" ref="form">
-        <el-form-item prop="name">
-          <el-input v-model="form.name" @input="isChange = true" placeholder="收藏夹名称"></el-input>
+      <el-form ref="form" :model="form" :rules="rules" label-position="top">
+        <el-form-item label="收藏夹名称" prop="name" for="favorite-folder-name">
+          <el-input id="favorite-folder-name" v-model="form.name" placeholder="输入 1–10 个字符"/>
         </el-form-item>
-        <el-form-item>
-          <el-input v-model="form.description" @input="isChange = true" placeholder="收藏描述(可选)"
-                    :autosize="{ minRows: 3, maxRows: 10}"
-                    type="textarea"></el-input>
+        <el-form-item label="收藏描述（可选）" for="favorite-folder-description">
+          <el-input id="favorite-folder-description" v-model="form.description" type="textarea"
+                    :autosize="{minRows: 3, maxRows: 10}" resize="none"/>
         </el-form-item>
-        <el-form-item>
-          <el-radio v-model="form.open" :label=1>公开</el-radio>
-          <el-radio v-model="form.open" :label=0>私密</el-radio>
+        <el-form-item label="可见范围">
+          <el-radio-group v-model="form.open" aria-label="可见范围">
+            <el-radio :label="1">公开</el-radio>
+            <el-radio :label="0">私密</el-radio>
+          </el-radio-group>
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-row>
-          <el-col :span="12">
-            <el-button @click="handleCancel" style="width: 90%">返回</el-button>
-          </el-col>
-          <el-col :span="12">
-            <el-button type="primary" @click="submitForm" style="width: 90%" :disabled="!form.name">确定创建</el-button>
-          </el-col>
-        </el-row>
-
-
+      <div slot="footer" class="favorite-create-actions">
+        <el-button @click="handleCancel">返回</el-button>
+        <el-button type="primary" @click="submitForm" :disabled="!form.name">确定创建</el-button>
       </div>
     </el-dialog>
     <!--收藏文章-->
     <el-dialog title="添加收藏" :visible.sync="dialogChoiceFavorites"
-               :center=true width="30%"
+               :center="false" custom-class="portal-dialog" append-to-body
                :before-close="closeChoiceFavorites">
-      <ul class="favorites" v-for="item in favorites">
-        <li>
+      <ul class="favorites">
+        <li v-for="item in favorites" :key="item.id">
           <el-row>
-            <el-col :span="6">
+            <el-col :span="15">
               <div class="favoritesName">{{ item.name }} <i class="el-icon-lock" v-if="item.open === 0"></i>
                 <i class="el-icon-unlock" v-if="item.open === 1"></i></div>
               <div class="collectCount">
-                {{ item.favoritesCollectCount }} 条内容
+                {{ item.inFavorites }} 条内容
               </div>
             </el-col>
-            <el-col :span="6" :offset="12">
-              <el-button plain @click="collect(item.id, item.isFavoritesCollect)" style="width: 80px"
-                         v-if="!item.isFavoritesCollect">收藏
+            <el-col :span="9" class="portal-favorite-action">
+              <el-button plain @click="collect(item.id, item.collectedOrNot)" style="width: 80px"
+                         v-if="!item.collectedOrNot">收藏
               </el-button>
-              <el-button type="info" @click="collect(item.id, item.isFavoritesCollect)" style="width: 80px" v-else>已收藏
+              <el-button type="info" @click="collect(item.id, item.collectedOrNot)" style="width: 80px" v-else>已收藏
               </el-button>
             </el-col>
           </el-row>
         </li>
-        <el-divider></el-divider>
+
       </ul>
       <div slot="footer" class="dialog-footer">
         <el-button type="primary" style="width:200px" @click="createFavorites">创建收藏夹</el-button>
@@ -198,6 +190,10 @@ export default {
     },
     // 收藏文章
     collect(favoritesId, isFavoritesCollect) {
+      if (!favoritesId) {
+        this.$message.error("未获取到收藏夹 ID，请重新打开收藏列表");
+        return;
+      }
       let params = {};
       params.userId = this.getUserInfo.id;
       params.articleId = this.articleId;
@@ -229,7 +225,7 @@ export default {
       this.form = {
         name: "",
         description: "",
-        open: ""
+        open: 0
       };
     },
     //文章点赞
@@ -266,6 +262,88 @@ export default {
 </script>
 
 <style>
+.favorite-create-dialog {
+  --favorite-dialog-padding: clamp(16px, 5vw, 26px);
+}
+
+.favorite-create-dialog .el-dialog__header {
+  padding: 22px var(--favorite-dialog-padding) 12px;
+}
+
+.favorite-create-dialog .el-dialog__body {
+  padding: 8px var(--favorite-dialog-padding) 0;
+}
+
+.favorite-create-dialog .el-dialog__footer {
+  padding: 20px var(--favorite-dialog-padding) 22px;
+}
+
+.favorite-create-dialog .el-form-item {
+  margin-bottom: 20px;
+}
+
+.favorite-create-dialog .el-form-item:last-child {
+  margin-bottom: 0;
+}
+
+.favorite-create-dialog .el-form-item__label {
+  padding: 0 0 6px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.favorite-create-dialog .el-input__inner,
+.favorite-create-dialog .el-textarea__inner {
+  width: 100%;
+  box-sizing: border-box;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.favorite-create-dialog .el-input__inner {
+  padding-inline: 12px;
+}
+
+.favorite-create-dialog .el-textarea__inner {
+  padding: 9px 12px;
+}
+
+.favorite-create-dialog .el-input__inner::placeholder {
+  color: var(--muted);
+}
+
+.favorite-create-dialog .el-input__inner:focus-visible,
+.favorite-create-dialog .el-textarea__inner:focus-visible {
+  outline: none;
+}
+
+.favorite-create-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.favorite-create-dialog .favorite-create-actions .el-button {
+  margin: 0;
+  padding-inline: 10px;
+}
+
+.favorite-create-dialog .el-button--primary.is-disabled {
+  color: var(--muted);
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+@media (max-width: 570px) {
+  .favorite-create-dialog .el-input__inner,
+  .favorite-create-dialog .el-textarea__inner {
+    font-size: 16px;
+  }
+}
+
 .digit {
   cursor: pointer;
 }

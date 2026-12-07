@@ -1,32 +1,35 @@
 <template>
-  <article>
-    <div class="blank"></div>
-
-    <h1 class="t_nav" v-if="isSearchModel">
-      <span>生活不是你活过的样子，而是你记住的样子。——麦家《人生海海》</span>
-      <a href="/" class="n1">网站首页</a>
-      <a href="/" class="n2" v-if="categoryId">{{ getBlogCategoryNameById(categoryId) }}</a>
-      <a href="/" class="n2" v-if="tagId">{{ getBlogTagNameById(tagId) }}</a>
-    </h1>
-
+  <article class="portal-feed">
+    <section v-if="!isSearchModel && newBlogData.length" class="portal-feature"
+             :class="{ 'has-cover': newBlogData[0].articleCover }">
+      <div>
+        <p class="portal-kicker">焦点文章</p>
+        <h1><a href="#" @click.prevent="goToDetail(newBlogData[0])">{{ newBlogData[0].title }}</a></h1>
+        <p v-if="newBlogData[0].summary" class="portal-feature-summary">{{ newBlogData[0].summary }}</p>
+        <a class="portal-read" href="#" @click.prevent="goToDetail(newBlogData[0])">阅读全文 <i class="el-icon-right"></i></a>
+      </div>
+      <img v-if="newBlogData[0].articleCover" :src="newBlogData[0].articleCover" alt="">
+    </section>
+    <div class="portal-section-title">
+      <h2>{{ keyword ? '搜索：' + keyword : categoryId ? getBlogCategoryNameById(categoryId) : tagId ? getBlogTagNameById(tagId) : '最新文章' }}</h2>
+      <router-link v-if="isSearchModel" to="/">清除筛选</router-link>
+    </div>
     <!--blog context begin-->
     <div class="blogs_box">
       <div
           v-for="item in newBlogData"
           :key="item.id"
-          class="blogs"
-          data-scroll-reveal="enter bottom over 1s">
-        <h3 class="blog_title">
-          <a href="javascript:void(0);" @click="goToDetail(item)" v-html="item.title"></a>
-        </h3>
-
-        <span class="blog_pic">
-          <a href="javascript:void(0);" @click="goToDetail(item)" title>
-            <img v-if="item.articleCover" :src="item.articleCover" alt>
+          class="blogs">
+        <span v-if="item.articleCover" class="blog_pic">
+          <a href="#" :aria-label="item.title" @click.prevent="goToDetail(item)">
+            <img :src="item.articleCover" alt="" loading="lazy">
           </a>
         </span>
+        <h3 class="blog_title">
+          <a href="javascript:void(0);" @click="goToDetail(item)" v-text="item.title"></a>
+        </h3>
 
-        <p class="blog_summary">{{ item.summary }} ...</p>
+        <p class="blog_summary">{{ item.summary }}</p>
         <div class="blog_info">
           <ul>
             <li class="author" v-if="item.authorVO">
@@ -128,36 +131,18 @@ export default {
       loading: false
     };
   },
-  mounted() {
-    // 注册scroll事件并监听
-   this.loading = false;
-  },
   watch: {
-    $route(to, from) {
-      let searchModel = this.$route.query.searchModel;
-      let keyword = this.$route.query.keyword;
-      if (keyword !== undefined && keyword !== "") {
-        this.keyword = keyword;
+    "$route.query": {
+      immediate: true,
+      handler(query) {
+        this.keyword = query.keyword || "";
+        this.categoryId = query.tagId ? "" : query.categoryId || "";
+        this.tagId = query.tagId || "";
+        this.searchModel = Number(query.searchModel) === 1 ? 1 : 0;
+        this.isSearchModel = Boolean(this.keyword || this.categoryId || this.tagId);
+        this.isEnd = false;
+        this.newBlogList();
       }
-      if (searchModel !== undefined && searchModel !== "") {
-        this.searchModel = searchModel;
-      }
-      let categoryId = this.$route.query.categoryId;
-      if (categoryId !== undefined && categoryId !== "") {
-        // 暂不开启类别和标签同时搜索
-        this.categoryId = categoryId;
-        this.tagId = "";
-      }
-      let tagId = this.$route.query.tagId;
-      if (tagId !== undefined && tagId !== "") {
-        // 暂不开启类别和标签同时搜索
-        this.tagId = tagId;
-        this.categoryId = "";
-      }
-      if (this.keyword !== "" || this.categoryId !== "" || this.tagId !== "") {
-        this.isSearchModel = true;
-      }
-      this.newBlogList();
     }
   },
   created() {
@@ -170,8 +155,6 @@ export default {
     getSystemConfig().then((response) => {
       this.sysConfig = response.data;
     });
-    // 获取最新博客
-    this.newBlogList();
   },
   methods: {
     // 跳转到文章详情

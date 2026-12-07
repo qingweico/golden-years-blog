@@ -2,7 +2,10 @@ package cn.qingweico.article.controller;
 
 import cn.qingweico.core.base.BaseController;
 import cn.qingweico.article.service.CommentPortalService;
+import cn.qingweico.entity.User;
+import cn.qingweico.exception.CustomException;
 import cn.qingweico.entity.model.CommentReply;
+import cn.qingweico.global.RedisConst;
 import cn.qingweico.entity.model.UserBasicInfo;
 import cn.qingweico.result.Result;
 import cn.qingweico.result.Response;
@@ -47,12 +50,32 @@ public class CommentController extends BaseController {
     @GetMapping("/list")
     public Result list(@RequestParam String articleId,
                        @RequestParam Integer page,
-                       @RequestParam Integer pageSize) {
+                       @RequestParam Integer pageSize,
+                       @RequestHeader(value = "Authorization", required = false) String token) {
         checkPagingParams(page, pageSize);
+        User viewer = null;
+        if (token != null && !token.isEmpty()) {
+            try {
+                viewer = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+            } catch (CustomException ignored) {
+                // An expired session can still read public comments.
+            }
+        }
         PagedResult res = commentPortalService.queryArticleComments(articleId,
+                viewer == null ? null : viewer.getId(),
                 page,
                 pageSize);
         return Result.ok(res);
+    }
+
+    @PostMapping("/like/{id}")
+    public Result setLike(@PathVariable("id") String commentId, @RequestParam boolean liked) {
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        return commentPortalService.setLike(commentId, user.getId(), liked)
+                ? Result.ok() : Result.error("评论不存在或不可见");
     }
 
     @ApiOperation(value = "作者查看我的评论管理列表", notes = "作者查看我的评论管理列表", httpMethod = "GET")
@@ -70,7 +93,13 @@ public class CommentController extends BaseController {
     @ApiOperation(value = "作者删除评论", notes = "作者删除评论", httpMethod = "POST")
     @PostMapping("/user/delete/{id}")
     public Result deleteComment(@PathVariable("id") String commentId) {
-        commentPortalService.delete(commentId);
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        if (!commentPortalService.delete(commentId, user.getId())) {
+            return Result.error("评论不存在或无权删除");
+        }
         return Result.r(Response.DELETE_SUCCESS);
     }
 }

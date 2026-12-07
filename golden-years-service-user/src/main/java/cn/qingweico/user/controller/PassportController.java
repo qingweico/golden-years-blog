@@ -19,10 +19,12 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Objects;
 
@@ -35,8 +37,11 @@ import java.util.Objects;
 @Slf4j
 @RestController
 @Api(value = "用户注册登陆相关的接口定义", tags = {"用户注册登陆相关的接口定义"})
-@RequestMapping("/u")
+@RequestMapping({"/u", "/u/auth"})
 public class PassportController extends BaseController {
+    private static final DefaultRedisScript<Long> DELETE_SESSION = new DefaultRedisScript<>(
+            "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end "
+                    + "return redis.call('DEL', KEYS[1], KEYS[2])", Long.class);
 
     @Resource
     private UserService userService;
@@ -103,6 +108,9 @@ public class PassportController extends BaseController {
     public Result withPwdAuth(@RequestBody PasswordAuthBO passwordAuthBO) {
         String auth = passwordAuthBO.getAuth();
         String password = passwordAuthBO.getPassword();
+        if (StringUtils.isBlank(auth) || StringUtils.isBlank(password)) {
+            return Result.r(Response.AUTH_FAIL);
+        }
         User user = userService.queryUserByAuth(auth);
         if (user == null) {
             return Result.r(Response.USER_NOT_EXIST_ERROR);
@@ -110,7 +118,7 @@ public class PassportController extends BaseController {
             return Result.r(Response.USER_FROZEN);
         }
         String userStatus = user.getAvailable();
-        if (user.getMobile().equals(auth) || user.getNickname().equals(auth) || user.getEmail().equals(auth)) {
+        if (auth.equals(user.getMobile()) || auth.equals(user.getNickname()) || auth.equals(user.getEmail())) {
             if (Objects.equals(user.getPassword(), password)) {
                 if (UserStatus.DISABLE.getVal().equals(userStatus)) {
                     return Result.ok(user.getAvailable());
@@ -130,43 +138,40 @@ public class PassportController extends BaseController {
     @ApiOperation(value = "验证JWT", notes = "验证JWT", httpMethod = "GET")
     @GetMapping("/verify")
     public Result authVerify(@RequestParam String token) {
-        String userId = SysConst.EMPTY_STRING;
-        User user = null;
-        try {
-            Claims claims = JwtUtils.parseJwt(token);
-            if (claims != null) {
-                userId = claims.get(SysConst.USER_ID, String.class);
-                user = JsonUtils.jsonToPojo(redisCache.get(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId), User.class);
-            }
-        } catch (Exception e) {
+        String userId = getSessionUserId(token);
+        if (StringUtils.isBlank(userId)
+                || !token.equals(redisCache.get(RedisConst.REDIS_USER_TOKEN + SysConst.SYMBOL_COLON + userId))) {
             return Result.r(Response.TICKET_INVALID);
         }
-        if (!StringUtils.isEmpty(userId)) {
-            String redisToken = redisCache.get(RedisConst.REDIS_USER_TOKEN + SysConst.SYMBOL_COLON + userId);
-            if (StringUtils.isEmpty(redisToken)) {
-                return Result.r(Response.TICKET_INVALID);
-            }
-        } else {
+
+        User user = JsonUtils.jsonToPojo(
+                redisCache.get(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId), User.class);
+        if (user == null) {
             return Result.r(Response.TICKET_INVALID);
         }
-        return Result.ok(user);
+        return Result.ok(user.setPassword(null));
     }
 
     @ApiOperation(value = "删除用户token", notes = "删除用户token", httpMethod = "POST")
     @PostMapping("/delete")
     public Result deleteUserAccessToken(@RequestBody String token) {
-        String userId = SysConst.EMPTY_STRING;
-        try {
-            Claims claims = JwtUtils.parseJwt(token);
-            if (claims != null) {
-                userId = claims.get(SysConst.USER_ID, String.class);
-            }
-        } catch (Exception e) {
+        String userId = getSessionUserId(token);
+        if (StringUtils.isBlank(userId)) {
             return Result.r(Response.TICKET_INVALID);
         }
-        redisCache.del(RedisConst.REDIS_USER_TOKEN + SysConst.SYMBOL_COLON + userId);
-        redisCache.del(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId);
-        return Result.ok();
+        Long deleted = redisCache.execute(DELETE_SESSION, Arrays.asList(
+                RedisConst.REDIS_USER_TOKEN + SysConst.SYMBOL_COLON + userId,
+                RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId), token);
+        return deleted != null && deleted > 0 ? Result.ok() : Result.r(Response.TICKET_INVALID);
+    }
+
+    private String getSessionUserId(String token) {
+        try {
+            Claims claims = JwtUtils.parseJwt(token);
+            return claims == null ? null : claims.get(SysConst.USER_ID, String.class);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @ApiOperation(value = "检查手机验证码", notes = "检查手机验证码", httpMethod = "POST")

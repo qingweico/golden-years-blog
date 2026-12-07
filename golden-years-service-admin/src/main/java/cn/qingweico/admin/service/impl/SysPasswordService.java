@@ -8,7 +8,7 @@ import cn.qingweico.security.context.AuthenticationContextHolder;
 import cn.qingweico.security.entity.LoginUser;
 import cn.qingweico.security.exception.TooManyAttemptsException;
 import cn.qingweico.security.utils.SecurityUtils;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

@@ -5,7 +5,7 @@
     <div class="search-box">
       <div class="status-wrapper">
 
-        <el-col :span="20" :xs="24">
+        <el-col :span="24">
           <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" label-width="68px">
             <el-form-item label="博客标题" prop="keyword">
               <el-input
@@ -150,8 +150,7 @@
                   v-for="tag in dynamicTags"
                   closable
                   :hit="false"
-                  :color="tag.color"
-                  effect="plain" style="color: white"
+                  effect="plain"
                   :disable-transitions="false"
                   @close="handleClose(tag)">
                 {{ tag.name }}
@@ -202,7 +201,7 @@
     <!--添加博客结束-->
 
     <!--文章结果展示-->
-    <div class="article-list" v-if="articleList.length" v-for="(article, index) in articleList" :key="index">
+    <div v-for="article in articleList" :key="article.id" class="article-list">
       <el-card class="box-card" shadow="hover" style="margin-bottom: 10px">
         <el-descriptions :title="article.title" direction="horizontal" :colon=false size="mini" :column=5>
           <el-descriptions-item>
@@ -288,7 +287,6 @@ export default {
       articleCategoryList: [],
       tagList: [],
       selectedTag: {},
-      userInfo: {},
       isAppoint: 0,
       initContent: "",
       markdownContent: "",
@@ -330,7 +328,6 @@ export default {
       // 查询我的文章
       currentPage: 1,
       pageSize: 5,
-      totalPage: 0,
       records: 0,
       queryParams: {
         keyword: "",
@@ -364,20 +361,31 @@ export default {
     }
   },
   created() {
-    this.userInfo = this.getUserInfo;
     getSystemConfig().then((response) => {
-      this.sysConfig = response.data;
+      this.sysConfig = response.data || {};
     })
     getBlogCategory().then(res => {
-      this.articleCategoryList = res.data;
+      this.articleCategoryList = Array.isArray(res.data) ? res.data : [];
     });
     getTagList().then(response => {
-      this.tagList = response.data;
+      this.tagList = Array.isArray(response.data) ? response.data : [];
     });
-    this.queryArticleList();
   },
   computed: {
     ...mapGetters(['getUserInfo']),
+    userInfo() {
+      return this.getUserInfo || {};
+    }
+  },
+  watch: {
+    'userInfo.id': {
+      immediate: true,
+      handler(userId) {
+        if (userId) {
+          this.queryArticleList();
+        }
+      }
+    }
   },
   methods: {
 
@@ -407,10 +415,10 @@ export default {
         }
       }
     },
-    dateChoice() {
-      let dateArray = String(this.dateRange).split(",");
-      this.queryParams.startDateStr = dateArray[0];
-      this.queryParams.endDateStr = dateArray[1];
+    dateChoice(range) {
+      const [startDate = "", endDate = ""] = range || [];
+      this.queryParams.startDateStr = startDate;
+      this.queryParams.endDateStr = endDate;
     },
     closeDialog() {
       if (this.isChange) {
@@ -474,6 +482,9 @@ export default {
     },
     // 查询文章列表
     queryArticleList() {
+      if (!this.userInfo.id) {
+        return;
+      }
       let queryParams = this.queryParams;
       let params = new URLSearchParams();
       params.append("userId", this.userInfo.id);
@@ -485,18 +496,18 @@ export default {
       params.append("page", this.currentPage);
       params.append("pageSize", this.pageSize);
       queryArticleList(params).then(res => {
-        let content = res.data;
-        this.articleList = content.rows;
-        this.queryParams.currentPage = content.currentPage;
-        this.records = content.records;
-        this.totalPage = content.totalPage;
-      });
+        const content = res.data || {};
+        this.articleList = Array.isArray(content.rows) ? content.rows : [];
+        const total = content.totalNumber == null ? content.records : content.totalNumber;
+        this.records = Number(total) || 0;
+      }).catch(() => {});
     },
     handleCurrentChange(val) {
       this.currentPage = val;
       this.queryArticleList();
     },
     handleFind() {
+      this.currentPage = 1;
       this.queryArticleList();
     },
     clearForm() {
@@ -515,11 +526,23 @@ export default {
     handleClose(tag) {
       this.dynamicTags.splice(this.dynamicTags.indexOf(tag), 1);
     },
+    getArticleTags(article) {
+      if (Array.isArray(article.tagList)) return article.tagList.slice();
+      let ids;
+      try {
+        ids = JSON.parse(article.tags || '[]');
+      } catch {
+        return [];
+      }
+      if (!Array.isArray(ids)) return [];
+      return ids.filter(id => typeof id === 'string').map(id => {
+        return this.tagList.find(tag => tag.id === id) || {id, name: id};
+      });
+    },
     handleChooseSysTag(tagId) {
       for (let item of this.tagList) {
         if (item.id === tagId && this.dynamicTags) {
           let name = item.name;
-          let color = item.color;
           let isPresent = false;
           for (let hasPresentItem of this.dynamicTags) {
             if (hasPresentItem.id === item.id) {
@@ -529,8 +552,7 @@ export default {
           if (!isPresent) {
             this.dynamicTags.push({
               id: tagId,
-              name: name,
-              color: color
+              name: name
             });
             break;
           }
@@ -548,9 +570,7 @@ export default {
       if (newTagValue) {
         this.dynamicTags.push({
           id: null,
-          name: newTagValue,
-          // 用户自定义标签默认颜色
-          color: "#409eff"
+          name: newTagValue
         });
       }
       this.inputVisible = false;
@@ -580,7 +600,7 @@ export default {
       this.form.categoryId = article.categoryId;
       this.form.articleCover = article.articleCover;
       this.form.articleType = String(article.articleType);
-      this.dynamicTags = article.tagList;
+      this.dynamicTags = this.getArticleTags(article);
       if (this.sysConfig.editorModel === 0) {
         // rich text
         this.richTextContent = article.content;
@@ -593,7 +613,7 @@ export default {
     resetBlogList() {
       this.queryParams = this.initQueryParams();
       this.dateRange = "";
-      this.queryArticleList();
+      this.handleFind();
       this.$message.success("刷新成功");
     },
     // 内容改变, 触发监听
@@ -721,8 +741,7 @@ export default {
 }
 
 .status-wrapper {
-  margin-top: 25px;
-  margin-left: 20px;
+  padding: 20px 16px 0;
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -747,7 +766,7 @@ export default {
   width: 158px;
   height: 108px;
   background-color: #f7f7f7;
-  border-radius: 4px;
+  border-radius: var(--portal-radius);
   border: 1px dashed #d8d8d8;
   display: flex;
   flex-direction: row;
@@ -768,7 +787,7 @@ export default {
   width: 158px;
   height: 108px;
   background-color: #f0efef;
-  border-radius: 4px;
+  border-radius: var(--portal-radius);
   border: 1px dashed #a7a7a7;
   display: flex;
   flex-direction: row;
@@ -794,7 +813,7 @@ export default {
 }
 
 .buttons {
-  width: 888px;
+  width: min(888px, calc(100% - 32px));
   align-self: center;
 }
 
@@ -813,7 +832,7 @@ export default {
   height: 40px;
   margin-right: 10px;
   padding: 0 20px;
-  border-radius: 5px;
+  border-radius: var(--portal-radius);
 }
 
 .white-btn:hover {
@@ -846,4 +865,13 @@ export default {
   margin-left: 10px;
   vertical-align: bottom;
 }
+@media (max-width: 420px) {
+  .status-wrapper ::v-deep .el-form-item { width: 100%; margin-right: 0; }
+  .status-wrapper ::v-deep .el-form-item__content { max-width: calc(100% - 68px); }
+  .status-wrapper ::v-deep .el-form-item:last-child .el-form-item__content { max-width: 100%; }
+  .status-wrapper ::v-deep .el-input,
+  .status-wrapper ::v-deep .el-range-editor,
+  .status-wrapper ::v-deep .el-select { max-width: 100%; }
+}
+.article-list ::v-deep .el-descriptions__body { overflow-x: auto; }
 </style>

@@ -7,6 +7,7 @@ import cn.qingweico.entity.model.ArticleDetail;
 import cn.qingweico.util.PagedResult;
 
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -82,6 +83,11 @@ public interface ArticlePortalService {
      * @return List<Category>
      */
     List<Category> queryCategoryList();
+
+    /**
+     * 查询带有文章数量的分类列表。
+     */
+    List<Map<String, Object>> getCategoryListWithArticleCount();
 
     /**
      * 根据时间范围归类文章

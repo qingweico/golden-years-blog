@@ -1,5 +1,7 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -16,6 +18,7 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName(value = "gy_website_config", excludeProperty = {"createBy", "updateBy"})
 public class WebConfig extends BaseEntity {
 
     private static final long serialVersionUID = 2722316933931523496L;

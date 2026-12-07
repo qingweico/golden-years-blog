@@ -22,7 +22,7 @@ spring:
     masterUrl: jdbc:mysql://127.0.0.1:3306/golden-years?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=GMT%2b8
     slaveUrl: jdbc:mysql://127.0.0.1:3306/golden-years?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=GMT%2b8
     username: root
-    password: 990712
+    password: 123456
     initialization-mode: always
     # mysql驱动
     driver-class-name: com.mysql.cj.jdbc.Driver

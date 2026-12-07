@@ -1,253 +1,173 @@
 <template>
   <div class="app-container">
-    <el-tabs type="border-card" @tab-click="handleClick" v-model="activeName">
-      <el-tab-pane name="one">
-        <span slot="label"><i class="el-icon-edit"></i>系统配置</span>
-        <el-form style="margin-left: 20px;" label-position="left" label-width="140px">
-          <aside>
-            配置文章编辑器模式和主站文章搜索模式
-            <br/>
-          </aside>
-          <el-form-item label="文本编辑器">
-            <el-radio v-model="form.editorModel" :label=0 border size="medium">富文本编辑器
-            </el-radio>
-            <el-radio v-model="form.editorModel" :label=1 border size="medium">MarkDown
-            </el-radio>
-          </el-form-item>
+    <el-card v-loading="loading" shadow="never">
+      <el-tabs v-model="activeTab">
+        <el-tab-pane label="系统配置" name="general">
+          <el-form v-if="form" :model="form" size="small" label-width="125px">
+            <el-form-item label="文本编辑器" prop="editorModel">
+              <el-radio-group v-model="form.editorModel">
+                <el-radio :label="0">富文本编辑器</el-radio>
+                <el-radio :label="1">Markdown</el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" icon="el-icon-check" :loading="saving" @click="save({ editorModel: form.editorModel })">
+                保存
+              </el-button>
+            </el-form-item>
+          </el-form>
+          <el-empty v-else-if="!loading" description="博客设置加载失败">
+            <el-button size="small" icon="el-icon-refresh" @click="load">重试</el-button>
+          </el-empty>
+        </el-tab-pane>
 
-          <!-- 搜索模式-->
-          <el-form-item>
-            <template slot="label">
-              文章搜索模式
-              <el-popover
-                  placement="top-start"
-                  width="200"
-                  trigger="hover"
-                  content="用于控制主站搜索功能使用SQL方式, 还是全文检索">
-                <i slot="reference" style="cursor: pointer;margin-left: 2px" class="el-icon-question"></i>
-              </el-popover>
-            </template>
-            <el-radio v-model="form.searchModel"
-                      :label=0 border size="medium">SQL
-            </el-radio>
-            <el-radio v-model="form.searchModel"
-                      :label=1 border size="medium">ElasticSearch
-            </el-radio>
-
-          </el-form-item>
-
-          <el-form-item>
-            <el-button type="primary" @click="submitForm()">保存</el-button>
-          </el-form-item>
-
-        </el-form>
-      </el-tab-pane>
-
-      <el-tab-pane name="three">
-        <span slot="label">
-          <i class="el-icon-date"></i> 本地文件存储
-        </span>
-        <el-form
-            style="margin-left: 20px;"
-            label-position="left"
+        <el-tab-pane label="本地文件存储" name="storage">
+          <el-form
+            v-if="form"
+            ref="storageForm"
             :model="form"
-            label-width="120px"
-            :rules="rules"
-            ref="form">
-          <aside>
-            使用IO流将文件存储本地磁盘中<br/>
-          </aside>
+            :rules="storageRules"
+            size="small"
+            label-width="125px"
+            @submit.native.prevent="saveStorage"
+          >
+            <el-row>
+              <el-col :xs="24" :md="16" :lg="12">
+                <el-form-item label="本地文件域名" prop="localPicUrl">
+                  <el-input v-model.trim="form.localPicUrl" placeholder="请输入本地文件域名" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-form-item>
+              <el-button type="primary" icon="el-icon-check" native-type="submit" :loading="saving">保存</el-button>
+            </el-form-item>
+          </el-form>
+          <el-empty v-else-if="!loading" description="博客设置加载失败">
+            <el-button size="small" icon="el-icon-refresh" @click="load">重试</el-button>
+          </el-empty>
+        </el-tab-pane>
 
-          <el-form-item label="本地文件域名" prop="localPicUrl">
-            <el-input v-model="form.localPicUrl" style="width: 400px"></el-input>
-          </el-form-item>
-          <el-form-item label="文件上传本地">
-            <el-radio v-model="form.uploadLocal" :label=1
-                      border size="medium"> 是
-            </el-radio>
-            <el-radio v-model="form.uploadLocal" :label=0
-                      border size="medium"> 否
-            </el-radio>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="loading" @click="submitForm()">保 存</el-button>
-          </el-form-item>
-        </el-form>
-      </el-tab-pane>
+        <el-tab-pane label="Redis 管理" name="redis">
+          <el-row :gutter="10" class="mb8">
+            <el-col :span="1.5">
+              <el-button
+                type="danger"
+                plain
+                size="mini"
+                icon="el-icon-delete"
+                :loading="clearing === 'ALL'"
+                :disabled="!!clearing"
+                @click="clearCache(['ALL'])"
+              >清空全部</el-button>
+            </el-col>
+          </el-row>
 
-      <el-tab-pane name="seven">
-        <span slot="label"><i class="el-icon-edit"></i> Redis管理</span>
-        <el-form style="margin-left: 20px;" label-position="left" label-width="120px">
-          <aside>
-            Redis管理主要用于清空一些缓存数据<br/><br/>
-          </aside>
-          <el-form-item label="全部">
-            <el-row>
-              <el-col :span="6">
-                <el-button type="danger" @click="cleanRedis('ALL')">清空全部</el-button>
-              </el-col>
-            </el-row>
-          </el-form-item>
-          <el-form-item label="博客相关">
-            <el-row>
-              <el-col :span="3">
-                <el-button type="primary" @click="cleanRedis('redis_article_detail')">博客详情</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="primary" @click="cleanRedis('redis_article_comment_counts')">博客评论</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="primary" @click="cleanRedis('redis_article_read_counts')">博客阅读量</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="primary" @click="cleanRedis('redis_article_star_counts, redis_article_already_star')">
-                  博客点赞量
-                </el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="primary"
-                           @click="cleanRedis('redis_article_collect_counts,redis_article_already_collect')">博客收藏量
-                </el-button>
-              </el-col>
-            </el-row>
-          </el-form-item>
-          <el-form-item label="标签">
-            <el-row>
-              <el-col :span="3">
-                <el-button type="success" @click="cleanRedis('redis_article_tag')">标签数据</el-button>
-              </el-col>
-            </el-row>
-          </el-form-item>
-          <el-form-item label="分类">
-            <el-row>
-              <el-col :span="3">
-                <el-button type="success" @click="cleanRedis('redis_article_category')">分类数据</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="success" @click="cleanRedis('redis_article_category_with_article_count')">
-                  带有文章数量的类别
-                </el-button>
-              </el-col>
-            </el-row>
-          </el-form-item>
-          <el-form-item label="用户">
-            <el-row>
-              <el-col :span="3">
-                <el-button type="info" @click="cleanRedis('redis_user_token')">用户token</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="info" @click="cleanRedis('redis_user_info')">用户信息</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="info" @click="cleanRedis('redis_author_fans_counts')">用户粉丝</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button type="info" @click="cleanRedis('redis_my_follow_counts')">用户关注</el-button>
-              </el-col>
-            </el-row>
-          </el-form-item>
-          <el-form-item label="系统">
-            <el-row>
-              <el-col :span="3">
-                <el-button  @click="cleanRedis('redis_friend_link')">友情链接</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button @click="cleanRedis('redis_system_config')">系统配置</el-button>
-              </el-col>
-              <el-col :span="3">
-                <el-button @click="cleanRedis('redis_web_config')">网站配置</el-button>
-              </el-col>
-            </el-row>
-          </el-form-item>
-        </el-form>
-      </el-tab-pane>
-    </el-tabs>
-
+          <el-table :data="cacheItems" size="small">
+            <el-table-column label="缓存分类" prop="group" width="130" />
+            <el-table-column label="缓存项" prop="label" min-width="180" show-overflow-tooltip />
+            <el-table-column label="操作" width="100" align="center" class-name="small-padding fixed-width">
+              <template slot-scope="{ row }">
+                <el-button
+                  type="text"
+                  size="mini"
+                  icon="el-icon-delete"
+                  :loading="clearing === row.keys[0]"
+                  :disabled="!!clearing"
+                  @click="clearCache(row.keys, row.label)"
+                >清理</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+      </el-tabs>
+    </el-card>
   </div>
 </template>
 
 <script>
-import {getSystemConfig, cleanRedisByKey, alterSystemConfig} from "@/api/system/systemConfig";
+import { alterSystemConfig, cleanRedisByKey, getSystemConfig } from '@/api/system/systemConfig'
+
+const cacheItems = [
+  { group: '文章', label: '博客详情', keys: ['redis_article_detail'] },
+  { group: '文章', label: '博客评论', keys: ['redis_article_comment_counts'] },
+  { group: '文章', label: '博客阅读量', keys: ['redis_article_read_counts'] },
+  { group: '文章', label: '博客点赞量', keys: ['redis_article_star_counts', 'redis_article_already_star'] },
+  { group: '文章', label: '博客收藏量', keys: ['redis_article_collect_counts', 'redis_article_already_collect'] },
+  { group: '标签', label: '标签数据', keys: ['redis_article_tag'] },
+  { group: '分类', label: '分类数据', keys: ['redis_article_category'] },
+  { group: '分类', label: '分类文章数', keys: ['redis_article_category_with_article_count'] },
+  { group: '用户', label: '用户令牌', keys: ['redis_user_token'] },
+  { group: '用户', label: '用户信息', keys: ['redis_user_info'] },
+  { group: '用户', label: '用户粉丝', keys: ['redis_author_fans_counts'] },
+  { group: '用户', label: '用户关注', keys: ['redis_my_follow_counts'] },
+  { group: '系统', label: '友情链接', keys: ['redis_friend_link'] },
+  { group: '系统', label: '系统配置', keys: ['redis_system_config'] },
+  { group: '系统', label: '网站配置', keys: ['redis_web_config'] }
+]
 
 export default {
+  name: 'SystemConfig',
   data() {
     return {
-      form: {
-        id: "",
-        searchModel: 0,
-        editorModel: 0,
-        uploadLocal: 0,
-        localPicUrl: ""
-      },
+      activeTab: 'general',
+      form: null,
       loading: false,
-      activeName: "one",
-      rules: {
-        localPicUrl: [
-          {
-            pattern: "^([hH][tT]{2}[pP]:/*|[hH][tT]{2}[pP][sS]:/*|[fF][tT][pP]:/*)(([A-Za-z0-9-~]+).)+([A-Za-z0-9-~/])" +
-                "+(\\??(([A-Za-z0-9-~]+=?)([A-Za-z0-9-~]*)&?)*)$", message: '请输入正确的域名'
-          },
-        ]
+      saving: false,
+      clearing: '',
+      cacheItems,
+      storageRules: {
+        localPicUrl: [{ pattern: /^(https?|ftp):\/\/[^\s]+$/i, message: '请输入有效的文件域名', trigger: 'blur' }]
       }
-    };
+    }
   },
-  watch: {},
-  components: {},
   created() {
-    // 获取系统配置
-    this.getSystemConfig()
+    this.load()
   },
   methods: {
-    handleClick(tab, event) {
-
+    async load() {
+      this.loading = true
+      try {
+        const { data } = await getSystemConfig()
+        this.form = data
+      } catch {
+        // Request errors are shown by the shared interceptor.
+      } finally {
+        this.loading = false
+      }
     },
-    getSystemConfig() {
-      getSystemConfig().then(response => {
-        this.form = response.data;
-      });
-    },
-    cleanRedis(key) {
-      let params = []
-      params.push(key)
-      cleanRedisByKey(params).then(response => {
-        this.$message.success(response.msg);
+    saveStorage() {
+      this.$refs.storageForm.validate(valid => {
+        if (valid) {
+          this.save({ localPicUrl: this.form.localPicUrl })
+        }
       })
     },
-    submitForm() {
-      this.loading = true;
-      alterSystemConfig(this.form).then(response => {
-        this.loading = false;
-        this.$message.success(response.msg);
-      }, () => {
-        this.loading = false;
-      })
+    async save(fields) {
+      if (this.saving) return
+      this.saving = true
+      try {
+        const { msg } = await alterSystemConfig({ id: this.form.id, ...fields })
+        this.$modal.msgSuccess(msg)
+      } catch {
+        // Keep the current values so they can be corrected.
+      } finally {
+        this.saving = false
+      }
     },
-
-  }
-};
-</script>
-
-<style lang="scss">
-aside {
-  background: #eef1f6;
-  padding: 8px 24px;
-  margin-bottom: 20px;
-  border-radius: 2px;
-  display: block;
-  line-height: 32px;
-  font-size: 16px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-  color: #2c3e50;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  a {
-    color: #337ab7;
-    cursor: pointer;
-
-    &:hover {
-      color: rgb(32, 160, 255);
+    async clearCache(keys, label) {
+      if (this.clearing) return
+      const prompt = label ? '是否清理「' + label + '」缓存？' : '是否清空当前 Redis 数据库的全部数据？'
+      try {
+        await this.$modal.confirm(prompt)
+        this.clearing = keys[0]
+        const { msg } = await cleanRedisByKey(keys)
+        this.$modal.msgSuccess(msg)
+      } catch {
+        // Cancellation is handled locally.
+      } finally {
+        this.clearing = ''
+      }
     }
   }
 }
-</style>
+</script>

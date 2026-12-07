@@ -27,7 +27,7 @@ public class CacheController {
     @Resource
     private RedisTemplate<String, String> redisTemplate;
 
-    @GetMapping()
+    @GetMapping("/overview")
     public Result getInfo() {
         Properties info = (Properties) redisTemplate.execute((RedisCallback<Object>) RedisServerCommands::info);
         Properties commandStats = (Properties) redisTemplate.execute((RedisCallback<Object>) connection -> connection.info("commandstats"));

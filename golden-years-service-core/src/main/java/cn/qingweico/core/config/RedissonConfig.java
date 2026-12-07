@@ -16,7 +16,7 @@ public class RedissonConfig {
         Config config = new Config();
         config.useSingleServer()
                 .setAddress("redis://106.12.136.221")
-                .setPassword("990712");
+                .setPassword("123456");
         return Redisson.create(config);
     }
 }

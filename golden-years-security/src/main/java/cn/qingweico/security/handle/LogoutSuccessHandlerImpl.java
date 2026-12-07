@@ -42,11 +42,7 @@ public class LogoutSuccessHandlerImpl implements LogoutHandler, LogoutSuccessHan
     @Override
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException {
-        ApiResponse<?> apiResponse = ApiResponse
-                .builder()
-                .code(HttpStatus.OK.getReasonPhrase())
-                .msg("logout success")
-                .build();
+        Result apiResponse = Result.ok(Response.LOGOUT_SUCCESS);
 
         response.setCharacterEncoding("utf-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -63,13 +59,10 @@ public class LogoutSuccessHandlerImpl implements LogoutHandler, LogoutSuccessHan
         if (!authorization.startsWith(SysConst.TOKEN_PREFIX)) {
             return;
         }
-        String jwtAuthenticationToken = authorization.substring(7);
         LoginUser loginUser = tokenService.getLoginUser(request);
-        if(!ObjectUtils.isEmpty(loginUser) && StringUtils.equals(jwtAuthenticationToken,loginUser.getToken())) {
+        if (!ObjectUtils.isEmpty(loginUser)) {
             // 删除用户缓存记录
             tokenService.delLoginUser(loginUser.getToken());
-            // TODO 记录日志
         }
-        ServletUtils.renderString(response, JSON.toJSONString(Result.ok(Response.LOGOUT_SUCCESS)));
     }
 }

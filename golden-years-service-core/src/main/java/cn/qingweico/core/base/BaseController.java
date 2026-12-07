@@ -5,7 +5,7 @@ import cn.qingweico.global.SysConst;
 import cn.qingweico.result.Response;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.JwtUtils;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import cn.qingweico.util.ServletReqUtils;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;

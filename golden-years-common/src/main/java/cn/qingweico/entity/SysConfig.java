@@ -1,5 +1,7 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import cn.qingweico.enums.EditorModelType;
 import cn.qingweico.enums.FileUploadType;
 import lombok.*;
@@ -19,6 +21,7 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName("gy_sys_config")
 public class SysConfig extends BaseEntity {
     private static final long serialVersionUID = 7978868592680200717L;
     /**

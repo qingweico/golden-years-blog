@@ -1,5 +1,7 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -18,6 +20,7 @@ import java.util.Date;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName(value = "gy_history", excludeProperty = {"createBy", "updateBy", "updateTime"})
 public class History extends BaseEntity {
 
     private static final long serialVersionUID = -2819567046658213973L;

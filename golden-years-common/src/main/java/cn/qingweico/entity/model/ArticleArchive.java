@@ -1,8 +1,9 @@
 package cn.qingweico.entity.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * @author zqw
@@ -13,5 +14,6 @@ public class ArticleArchive {
     private String articleId;
     private String categoryId;
     private String title;
-    private Date createTime;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createTime;
 }

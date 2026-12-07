@@ -14,9 +14,8 @@ import cn.qingweico.user.service.UserService;
 import cn.qingweico.util.DateUtils;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
-import cn.qingweico.util.SnowflakeIdWorker;
-import cn.qingweico.util.redis.RedisCache;
-import cn.qingweico.util.redis.RedisUtil;
+import cn.qingweico.util.RedisCache;
+import cn.qingweico.core.utils.RedisUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -81,11 +80,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             lwq.eq(User::getAvailable, status);
         }
         lwq.ge(startDate != null, User::getCreateTime, startDate);
-        lwq.le(startDate != null, User::getCreateTime, startDate);
+        lwq.le(endDate != null, User::getCreateTime, endDate);
 
-        Page<User> page = new Page<>(pageNo, pageSize);
-        userMapper.selectPage(page, lwq);
-        return null;
+        lwq.select(User.class, field -> !"password".equals(field.getProperty()));
+        return cn.qingweico.core.service.BaseService.queryPage(userMapper, lwq, pageNo, pageSize);
     }
 
     @Transactional(rollbackFor = RuntimeException.class)
@@ -113,8 +111,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public User createUser(String mobile) {
         User user = new User();
-        String userId = SnowflakeIdWorker.nextId();
-        user.setId(userId);
         String randomFace = FACE[(int) (Math.random() * 3)];
         user.setMobile(mobile);
         user.setNickname(mobile);

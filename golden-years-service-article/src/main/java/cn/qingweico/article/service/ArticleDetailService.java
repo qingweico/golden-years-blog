@@ -2,9 +2,11 @@ package cn.qingweico.article.service;
 
 import cn.qingweico.entity.Favorites;
 import cn.qingweico.entity.model.CollectArticle;
+import cn.qingweico.entity.model.MineFavorites;
 
-
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author zqw
@@ -26,6 +28,12 @@ public interface ArticleDetailService {
      */
     boolean cancelCollectArticle(CollectArticle collectArticle);
 
+    boolean isArticleCollected(String userId, String articleId);
+
+    int countArticleCollectors(String articleId);
+
+    Map<String, Integer> countArticleCollectors(Collection<String> articleIds);
+
     /**
      * 创建收藏夹
      *
@@ -37,9 +45,10 @@ public interface ArticleDetailService {
      * 根据用户id获取我的收藏夹
      *
      * @param userId 用户id
-     * @return List<Favorites>
+     * @param articleId 查询各收藏夹中这篇文章的收藏状态
+     * @return List<MineFavorites>
      */
-    List<Favorites> getFavoritesByUserId(String userId);
+    List<MineFavorites> getFavoritesByUserId(String userId, String articleId);
 
 
     /**

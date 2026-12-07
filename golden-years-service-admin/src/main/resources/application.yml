@@ -40,10 +40,10 @@ spring:
       type: com.alibaba.druid.pool.DruidDataSource
       master:
         driver-class-name: com.mysql.cj.jdbc.Driver
-        # time_zone : 设置  set global time_zone = "+8:00";
+        # time_zone: 设置 set global time_zone = "+8:00";
         url: jdbc:mysql://127.0.0.1:3306/golden-years?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=GMT%2b8
         username: root
-        password: 990712
+        password: 123456
         initialization-mode: always
         # 初始化连接池的大小
         initialSize: 5
@@ -74,7 +74,7 @@ spring:
         driver-class-name: com.mysql.cj.jdbc.Driver
         url: jdbc:mysql://127.0.0.1:3306/golden-years?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=GMT%2b8
         username: root
-        password: 990712
+        password: 123456
         initialization-mode: always
         initialSize: 5
         minIdle: 5
@@ -103,9 +103,9 @@ spring:
           enabled: true
           statement-create-after-log-enabled: false
           statement-log-enabled: true
-          statement-executable-sql-log-enable: true
+          statement-executable-sql-log-enable: false
           statement-log-error-enabled: true
-          result-set-log-enabled: true
+          result-set-log-enabled: false
         wall:
           enabled: true
           config:
@@ -145,14 +145,14 @@ spring:
 
   ############################################################
   #
-  # mybatis 配置(fix : 使用mybatis-plus 代替 mybatis)
+  # mybatis 配置(fix: 使用mybatis-plus 代替 mybatis)
   #
   ############################################################
   # SqlSessionFactoryBean配置; 多数据源已转移到cn.qingweico.api.config.DruidDataSourceConfig
   # mybatis:
-  # type-aliases-package: cn.qingweico.pojo          # 所有POJO类所在包路径
-  # mapper-locations: classpath:mapper/*.xml         # mapper映射文件
-  # config-location: classpath:/mybatis-config.xml   # mybatis配置文件
+  # type-aliases-package: cn.qingweico.entity  # 所有实体类所在包路径
+  # mapper-locations: classpath:mapper/*.xml # mapper映射文件
+  # config-location: classpath:/mybatis-config.xml # mybatis配置文件
 
 
   ############################################################
@@ -167,3 +167,6 @@ mybatis-plus:
     db-config:
       id-type: ASSIGN_ID
       table-underline: true
+
+ruoyi:
+  profile: ${GY_ADMIN_PROFILE:./data/admin-profile}

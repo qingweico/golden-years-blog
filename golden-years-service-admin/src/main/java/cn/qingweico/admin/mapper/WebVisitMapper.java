@@ -22,7 +22,7 @@ public interface WebVisitMapper extends BaseMapper<WebVisitor> {
      * @param endTime   结束时间
      * @return IP数目
      */
-    @Select("SELECT COUNT(ip) FROM (SELECT ip FROM t_web_visit WHERE create_time >= #{startTime} " +
+    @Select("SELECT COUNT(ip) FROM (SELECT ip FROM gy_web_visit WHERE create_time >= #{startTime} " +
             "AND create_time <= #{endTime} GROUP BY ip) AS tmp")
     Integer getIpCount(@Param("startTime") String startTime, @Param("endTime") String endTime);
 
@@ -34,7 +34,7 @@ public interface WebVisitMapper extends BaseMapper<WebVisitor> {
      * @return 七天内的访问量
      */
     @Select("SELECT DISTINCT DATE_FORMAT(create_time, '%Y-%m-%d') DATE, " +
-            "COUNT(id) COUNT FROM t_web_visit where create_time >= #{startTime} AND create_time <= #{endTime} " +
+            "COUNT(id) COUNT FROM gy_web_visit where create_time >= #{startTime} AND create_time <= #{endTime} " +
             "GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d')")
     List<Map<String, Object>> getPvByWeek(@Param("startTime") String startTime, @Param("endTime") String endTime);
 
@@ -46,7 +46,7 @@ public interface WebVisitMapper extends BaseMapper<WebVisitor> {
      * @return 七天内独立用户数
      */
     @Select("SELECT DATE, COUNT(ip) COUNT FROM (SELECT DISTINCT DATE_FORMAT(create_time, '%Y-%m-%d') " +
-            "DATE, ip FROM t_web_visit WHERE create_time >= #{startTime} AND create_time <= #{endTime} " +
+            "DATE, ip FROM gy_web_visit WHERE create_time >= #{startTime} AND create_time <= #{endTime} " +
             "GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d'),ip) AS tmp GROUP BY DATE ")
     List<Map<String, Object>> getUvByWeek(@Param("startTime") String startTime, @Param("endTime") String endTime);
 }

@@ -1,5 +1,7 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
+
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 import lombok.experimental.Accessors;

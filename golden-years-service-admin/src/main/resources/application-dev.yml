@@ -4,4 +4,4 @@ server:
 # 在dev环境中开启mybatis-plus的日志打印
 mybatis-plus:
   configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl

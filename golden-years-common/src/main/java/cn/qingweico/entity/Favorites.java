@@ -1,5 +1,7 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import cn.qingweico.enums.FavoritesType;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -17,6 +19,7 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName(value = "gy_collect", excludeProperty = {"createBy", "updateBy"})
 public class Favorites extends BaseEntity {
 
     /**

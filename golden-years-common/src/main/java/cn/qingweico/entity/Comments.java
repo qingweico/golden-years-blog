@@ -1,5 +1,9 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -16,6 +20,7 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName(value = "gy_comment", excludeProperty = {"createBy", "updateBy"})
 public class Comments extends BaseEntity {
     /**
      * 文章作者id
@@ -25,6 +30,7 @@ public class Comments extends BaseEntity {
     /**
      * 如果是回复评论, 则本条为子评论
      */
+    @TableField("pid")
     private String parentId;
 
     /**

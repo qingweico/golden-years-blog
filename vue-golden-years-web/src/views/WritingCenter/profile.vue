@@ -11,8 +11,7 @@
         <el-form-item :label-width="formLabelWidth" label="用户头像">
           <div class="info-face">
             <div class="choose-face-wrapper">
-              <img id="user-face" :src="form.face" class="user-face"
-                   alt/>
+              <portal-avatar id="user-face" :src="form.face" :size="120" class="user-face" />
               <div class="choose-face">选择头像</div>
               <input type="file"
                      id="inputPic"
@@ -66,6 +65,7 @@
 </template>
 
 <script>
+import PortalAvatar from "@/components/PortalAvatar";
 import {mapGetters} from "vuex";
 import CitySelector from "@/components/CitySelect"
 import {updateUserInfo, uploadFace} from "@/api/user";
@@ -73,6 +73,7 @@ import {updateUserInfo, uploadFace} from "@/api/user";
 export default {
   name: "account",
   components: {
+    PortalAvatar,
     CitySelector
   },
   data() {
@@ -289,7 +290,7 @@ export default {
 .submit-btn {
 
   /*#800080*/
-  /*#920784*/
+  /*#1a1a1a*/
   background-color: #800080;
   color: white;
   font-weight: 400;

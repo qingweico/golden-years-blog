@@ -237,36 +237,6 @@ public final class SysConst {
     public static final Integer CAPTCHA_EXPIRATION = 2;
 
     /**
-     * admin
-     */
-    public static final String SYS_USER_ADMIN = "1";
-
-    /**
-     * role_admin
-     */
-    public static final String ROLE_ADMIN = "role_admin";
-
-    /**
-     * 菜单类型（目录）
-     */
-    public static final String TYPE_DIR = "M";
-
-    /**
-     * 菜单类型（菜单）
-     */
-    public static final String TYPE_MENU = "C";
-
-    /**
-     * 菜单类型（按钮）
-     */
-    public static final String TYPE_BUTTON = "F";
-
-    /**
-     * 是否菜单外链(否)
-     */
-    public static final String NO_FRAME = "1";
-
-    /**
      * http请求
      */
     public static final String HTTP = "http://";
@@ -280,25 +250,5 @@ public final class SysConst {
      * www主域
      */
     public static final String WWW = "www.";
-
-    /**
-     * Layout组件标识
-     */
-    public final static String LAYOUT = "Layout";
-
-    /**
-     * ParentView组件标识
-     */
-    public final static String PARENT_VIEW = "ParentView";
-
-    /**
-     * InnerLink组件标识
-     */
-    public final static String INNER_LINK = "InnerLink";
-
-    /** 校验是否唯一的返回标识 */
-    public final static boolean UNIQUE = true;
-    public final static boolean NOT_UNIQUE = false;
-
 
 }

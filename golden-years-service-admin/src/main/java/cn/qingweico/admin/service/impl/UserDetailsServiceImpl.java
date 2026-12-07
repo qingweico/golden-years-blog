@@ -1,15 +1,13 @@
 package cn.qingweico.admin.service.impl;
 
-import cn.qingweico.admin.service.SysPermissionService;
-import cn.qingweico.admin.service.SysUserService;
-import cn.qingweico.entity.SysUser;
+import cn.qingweico.admin.ruoyi.common.core.domain.entity.SysUser;
+import cn.qingweico.admin.ruoyi.system.service.ISysUserService;
 import cn.qingweico.security.entity.LoginUser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.util.ObjectUtils;
 
 import javax.annotation.Resource;
 
@@ -24,31 +22,24 @@ import javax.annotation.Resource;
 public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Resource
-    private SysUserService userService;
+    private ISysUserService systemUsers;
 
     @Resource
     private SysPasswordService passwordService;
 
-    @Resource
-    private SysPermissionService permissionService;
-
-
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        SysUser user = userService.querySysUserByUsername(username);
-        if (ObjectUtils.isEmpty(user)) {
+        SysUser account = systemUsers.selectUserByUserName(username);
+        if (account == null || !"0".equals(account.getStatus()) || !"0".equals(account.getDelFlag())) {
             log.info("登录用户 : {} 不存在", username);
             throw new UsernameNotFoundException("登录用户 : " + username + " 不存在");
         }
         LoginUser loginUser = LoginUser.builder()
-                .user(user)
-                .userId(user.getId())
+                .userId(account.getUserId().toString())
+                .username(account.getUserName())
+                .password(account.getPassword())
                 .build();
         passwordService.validate(loginUser);
-        return createLoginUser(user);
-    }
-
-    public UserDetails createLoginUser(SysUser user) {
-        return new LoginUser(user.getId(), user, permissionService.getMenuPermission(user));
+        return loginUser;
     }
 }

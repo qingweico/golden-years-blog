@@ -28,6 +28,7 @@ public interface CommentPortalService {
      * @return PagedGridResult
      */
     PagedResult queryArticleComments(String articleId,
+                                     String viewerId,
                                      Integer page,
                                      Integer pageSize);
 
@@ -49,7 +50,9 @@ public interface CommentPortalService {
      * @param commentId 评论id
      */
 
-    void delete(String commentId);
+    boolean setLike(String commentId, String userId, boolean liked);
+
+    boolean delete(String commentId, String userId);
 
 
 }

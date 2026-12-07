@@ -21,14 +21,6 @@ public interface ArticleMapper extends BaseMapper<Article> {
      */
     void timedPublishArticle();
 
-    /**
-     * 根据年份和月份查询文章
-     *
-     * @param yearAndMonth 年份和月份; 格式为 1999-08
-     * @return List<Article>
-     */
-    List<Article> getArticleByTime(String yearAndMonth);
-
 
     /**
      * 获取归档时间列表
@@ -43,7 +35,7 @@ public interface ArticleMapper extends BaseMapper<Article> {
      *
      * @return [{tagName: articleCount}]
      */
-    @Select("SELECT tags, COUNT(tags) as count FROM t_article where article_status = 2 GROUP BY tags")
+    @Select("SELECT tags, COUNT(tags) as count FROM gy_article where status = 2 GROUP BY tags")
     List<Map<String, Object>> getBlogCountByTag();
 
     /**
@@ -53,8 +45,8 @@ public interface ArticleMapper extends BaseMapper<Article> {
      * @param endTime   结束时间
      * @return List<Map < String, Object>>
      */
-    @Select("SELECT DISTINCT DATE_FORMAT(create_time, '%Y-%m-%d') DATE, COUNT(id) COUNT FROM t_article " +
-            "WHERE 1=1 && article_status = 2 && create_time >= #{startTime} && create_time < #{endTime} " +
+    @Select("SELECT DISTINCT DATE_FORMAT(create_time, '%Y-%m-%d') DATE, COUNT(id) COUNT FROM gy_article " +
+            "WHERE 1=1 && status = 2 && create_time >= #{startTime} && create_time < #{endTime} " +
             "GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d')")
     List<Map<String, Object>> getBlogContributeCount(@Param("startTime") String startTime, @Param("endTime") String endTime);
 }

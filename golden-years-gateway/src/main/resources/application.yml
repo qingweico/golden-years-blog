@@ -33,6 +33,9 @@ spring:
         max-wait: 3000
   cloud:
     gateway:
+      # Keep the gateway CORS headers when downstream services add their own.
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
       discovery:
         locator:
           enabled: true
@@ -40,11 +43,11 @@ spring:
         - id: user-route
           uri: lb://service-user
           predicates:
-            - Path=/user/**, /fans/**, /u/auth/**, /druid/**
+            - Path=/user/**, /fans/**, /u/auth/**
         - id: admin-route
           uri: lb://service-admin
           predicates:
-            - Path=/admin/**, /category/**, /fl/**, /index/**, /auth/**, /monitor/**, /systemConfig/**, /webConfig/**, /druid/**
+            - Path=/login, /logout, /captchaImage, /getInfo, /getRouters, /system/**, /profile/avatar/**, /admin/**, /category/**, /fl/**, /index/**, /auth/**, /monitor/**, /systemConfig/**, /webConfig/**, /druid/**
         - id: article-route
           uri: lb://service-article
           predicates:

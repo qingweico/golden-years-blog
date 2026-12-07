@@ -1,12 +1,7 @@
 package cn.qingweico.admin.controller;
 
-import cn.qingweico.admin.service.SysMenuService;
-import cn.qingweico.admin.service.SysPermissionService;
-import cn.qingweico.admin.service.SysUserService;
 import cn.qingweico.admin.service.impl.SysLoginService;
 import cn.qingweico.core.base.BaseController;
-import cn.qingweico.entity.SysMenu;
-import cn.qingweico.entity.SysUser;
 import cn.qingweico.entity.model.LoginBody;
 import cn.qingweico.result.Response;
 import cn.qingweico.result.Result;
@@ -34,15 +29,13 @@ import java.util.Set;
 @RestController
 public class SysLoginController extends BaseController {
     @Resource
-    private SysUserService sysUserService;
-    @Resource
     private SysLoginService loginService;
 
     @Resource
-    private SysMenuService menuService;
+    private cn.qingweico.admin.ruoyi.system.service.ISysMenuService menuService;
 
     @Resource
-    private SysPermissionService permissionService;
+    private cn.qingweico.admin.ruoyi.framework.web.service.SysPermissionService permissionService;
 
 
     @ApiOperation(value = "账户登陆", notes = "账户登陆", httpMethod = "POST")
@@ -61,7 +54,8 @@ public class SysLoginController extends BaseController {
     @ApiOperation(value = "获取当前登陆用户的信息", notes = "获取当前登陆用户的信息")
     @GetMapping("getInfo")
     public Result getInfo() {
-        SysUser user = SecurityUtils.getLoginUser().getUser();
+        cn.qingweico.admin.ruoyi.common.core.domain.entity.SysUser user =
+                cn.qingweico.admin.ruoyi.framework.web.service.AdminIdentity.current().getUser();
         // 角色集合
         Set<String> roles = permissionService.getRolePermission(user);
         // 权限集合
@@ -79,10 +73,17 @@ public class SysLoginController extends BaseController {
      * @return 路由信息
      */
     @ApiOperation(value = "获取路由信息", notes = "获取路由信息")
+    @GetMapping("/admin/permission")
+    public boolean hasPermission(@org.springframework.web.bind.annotation.RequestParam String permission) {
+        Set<String> permissions =
+                cn.qingweico.admin.ruoyi.framework.web.service.AdminIdentity.current().getPermissions();
+        return permissions.contains("*:*:*") || permissions.contains(permission);
+    }
+
     @GetMapping("getRouters")
     public Result getRouters() {
-        String userId = SecurityUtils.getUserId();
-        List<SysMenu> menus = menuService.selectMenuTreeByUserId(userId);
+        Long userId = Long.valueOf(SecurityUtils.getUserId());
+        List<cn.qingweico.admin.ruoyi.common.core.domain.entity.SysMenu> menus = menuService.selectMenuTreeByUserId(userId);
         return Result.ok(menuService.buildMenus(menus));
     }
 

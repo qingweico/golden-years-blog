@@ -199,7 +199,7 @@ export default {
       width: 110px;
       height: 36px;
       background: #1482f0;
-      border-radius: 100px;
+      border-radius: var(--portal-radius);
       text-align: center;
       color: #ffffff;
       opacity: 0;

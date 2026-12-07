@@ -3,11 +3,11 @@
     <div class="title-box">
       <el-breadcrumb separator="/">
         <el-breadcrumb-item :to="{ path: '/center/account' }">账户设置</el-breadcrumb-item>
-        <el-breadcrumb-item><a>修改密码</a></el-breadcrumb-item>
+        <el-breadcrumb-item>修改密码</el-breadcrumb-item>
       </el-breadcrumb>
     </div>
 
-    <el-form ref="form" :model="form" :rules="rules" label-width="80px" style="width: 50%;">
+    <el-form ref="form" :model="form" :rules="rules" label-position="left" label-width="88px" size="small" class="account-form">
       <el-form-item label="旧密码" prop="oldPassword">
         <el-input v-model="form.oldPassword" placeholder="请输入旧密码(默认密码为123456)" type="password" show-password/>
       </el-form-item>
@@ -19,7 +19,7 @@
       </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="loading" size="mini" @click="submit">提交</el-button>
-        <el-button type="danger" size="mini" @click="close">关闭</el-button>
+        <el-button size="mini" @click="close">返回</el-button>
       </el-form-item>
     </el-form>
   </div>
@@ -91,19 +91,23 @@ export default {
 
 <style scoped>
 .main-page {
-  width: 980px;
-  margin-left: 20px;
-  background-color: white;
-  padding-bottom: 40px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--portal-radius);
+  background: var(--surface);
 }
-
-.title-box {
-  padding: 20px 0 10px 30px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid #e8e8e8;
+.title-box { margin-bottom: 24px; }
+.title-box ::v-deep .el-breadcrumb { font-size: 17px; line-height: 1.5; }
+.title-box ::v-deep .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+  color: var(--ink);
+  font-weight: 700;
 }
-
-.el-breadcrumb-item:hover {
-  color: #920784;
-}
+.account-form { max-width: 440px; }
+.account-form ::v-deep .el-form-item__label { white-space: nowrap; }
+.account-form ::v-deep .el-form-item { margin-bottom: 16px; }
+.account-form ::v-deep .el-form-item:last-child { margin-bottom: 0; }
 </style>

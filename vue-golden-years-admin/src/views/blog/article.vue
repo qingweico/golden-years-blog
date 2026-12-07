@@ -1,440 +1,224 @@
 <template>
   <div class="app-container">
-    <!-- 查询和其他操作 -->
-    <div class="filter-container" style="margin: 10px 0 10px 0;">
-      <el-form :inline="true" label-width="68px" style="margin-bottom: 8px;">
-        <el-input
-            clearable
-            class="filter-item"
-            style="width: 150px;"
-            v-model="queryParams.keyword"
-            placeholder="请输入博客名"
-            @keyup.enter.native="handleFind">
-        </el-input>
-        <el-select
-            v-model="queryParams.categoryId"
-            style="width: 140px"
-            filterable
-            clearable
-            reserve-keyword
-            placeholder="请选择分类名"
-            @keyup.enter.native="handleFind"
-            :loading="loading">
-          <el-option
-              v-for="item in categoryNameOptions"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id">
-          </el-option>
+    <el-form v-show="showSearch" :model="query" size="small" inline @submit.native.prevent="search">
+      <el-form-item label="文章标题">
+        <el-input v-model="query.keyword" placeholder="请输入文章标题" clearable />
+      </el-form-item>
+      <el-form-item label="分类">
+        <el-select v-model="query.categoryId" placeholder="请选择分类" filterable clearable>
+          <el-option v-for="item in categories" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
-        <el-select
-            v-model="queryParams.tagId"
-            style="width: 140px"
-            filterable
-            clearable
-            reserve-keyword
-            placeholder="请选择标签"
-            @keyup.enter.native="handleFind"
-            :loading="loading">
-          <el-option
-              v-for="item in tagNameOptions"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id">
-          </el-option>
+      </el-form-item>
+      <el-form-item label="标签">
+        <el-select v-model="query.tagId" placeholder="请选择标签" filterable clearable>
+          <el-option v-for="item in tags" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
-        <el-select v-model="queryParams.status" clearable placeholder="文章状态" style="width:110px">
-          <el-option value="0" label="全部" checked></el-option>
-          <el-option value="1" label="审核中"></el-option>
-          <el-option value="2" label="已发布"></el-option>
-          <el-option value="3" label="未通过"></el-option>
-          <el-option value="4" label="已撤回"></el-option>
+      </el-form-item>
+      <el-form-item label="审核状态">
+        <el-select v-model="query.status" placeholder="请选择状态" clearable>
+          <el-option v-for="(label, value) in statusLabels" :key="value" :label="label" :value="value" />
         </el-select>
-        <el-select v-model="queryParams.deleteStatus" clearable placeholder="逻辑状态" style="width:110px">
-          <el-option value="0" label="未删除"></el-option>
-          <el-option value="1" label="已删除"></el-option>
+      </el-form-item>
+      <el-form-item label="删除状态">
+        <el-select v-model="query.deleteStatus" placeholder="请选择状态" clearable>
+          <el-option label="未删除" value="0" />
+          <el-option label="已删除" value="1" />
         </el-select>
+      </el-form-item>
+      <el-form-item label="发布时间">
         <el-date-picker
-            v-model="dateRange"
-            @change="dateChoice"
-            style="width: 240px"
-            value-format="yyyy-MM-dd"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-        ></el-date-picker>
-        <el-button style="margin-left: 10px;" class="filter-item" type="primary" icon="el-icon-search"
-                   @click="handleFind">查找
-        </el-button>
-        <el-button icon="el-icon-refresh" @click="refresh">重置</el-button>
-      </el-form>
-    </div>
-    <el-table :data="tableData"
-              ref="articleTable"
-              style="width: 100%">
-      <el-table-column type="selection"></el-table-column>
+          v-model="dates"
+          type="daterange"
+          value-format="yyyy-MM-dd"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
 
-      <el-table-column label="序号" width="60" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.$index + 1 }}</span>
+    <el-row :gutter="10" class="mb8">
+      <right-toolbar :show-search.sync="showSearch" @queryTable="load" />
+    </el-row>
+    <el-table v-loading="loading" :data="rows" row-key="id">
+      <el-table-column label="封面" align="center" width="82">
+        <template slot-scope="{ row }">
+          <image-preview v-if="row.articleCover" :src="row.articleCover" :width="64" :height="40" />
+          <span v-else>—</span>
         </template>
       </el-table-column>
-      <el-table-column label="封面" width="160" align="center">
-        <template slot-scope="scope">
-          <img
-              v-if="scope.row.articleCover"
-              :src="scope.row.articleCover"
-              style="width: 130px;height: 70px;"
-              alt="">
+      <el-table-column label="文章标题" min-width="178" show-overflow-tooltip>
+        <template slot-scope="{ row }">
+          <el-link
+            v-if="row.articleStatus === 2 && row.isDelete === 0"
+            type="primary"
+            :underline="false"
+            :href="articleUrl(row.id)"
+            target="_blank"
+            rel="noopener"
+          >{{ row.title }}</el-link>
+          <span v-else>{{ row.title }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="标题" width="120" align="center">
-        <template slot-scope="scope">
-          <span @click="onClick(scope.row)" style="cursor:pointer;">{{ scope.row.title }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="作者" width="80" align="center">
-        <template slot-scope="scope">
-
+      <el-table-column label="作者" min-width="100" show-overflow-tooltip>
+        <template slot-scope="{ row }">
           <el-popover
-              placement="right"
-              width="50"
-              trigger="hover">
-            <div class="author-info">
-              <div class="author-pic">
-                <el-avatar shape="square" :size="50" :src="scope.row.authorFace"></el-avatar>
-              </div>
-              <div class="author-fans">
-                <span>关注数: {{ scope.row.followCounts }}</span>
-              </div>
-              <div class="author-attention">
-                <span>粉丝数: {{ scope.row.fansCounts }}</span>
-              </div>
-            </div>
-            <span slot="reference" style="cursor: pointer">{{ scope.row.authorName }}</span>
+            v-if="row.authorFace || row.followCounts != null || row.fansCounts != null"
+            placement="right"
+            trigger="click"
+            width="160"
+          >
+            <image-preview v-if="row.authorFace" :src="row.authorFace" :width="48" :height="48" />
+            <div v-if="row.followCounts != null">关注数 {{ row.followCounts }}</div>
+            <div v-if="row.fansCounts != null">粉丝数 {{ row.fansCounts }}</div>
+            <el-button slot="reference" type="text" size="mini">{{ row.authorName || row.authorId || '—' }}</el-button>
           </el-popover>
-
-
+          <span v-else>{{ row.authorName || row.authorId || '—' }}</span>
         </template>
       </el-table-column>
-
-      <el-table-column label="文章状态" width="100" align="center">
-        <template slot-scope="scope">
-          <el-tag v-if="scope.row.articleStatus === 1">审核中</el-tag>
-          <el-tag type="success" v-if="scope.row.articleStatus === 2">通过</el-tag>
-          <el-tag type="danger" v-if="scope.row.articleStatus === 3">未通过</el-tag>
-          <el-tag type="info" v-if="scope.row.articleStatus === 4">已撤回</el-tag>
+      <el-table-column label="分类" min-width="85" show-overflow-tooltip>
+        <template slot-scope="{ row }">{{ categoryNames[row.categoryId] || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="审核状态" align="center" width="90">
+        <template slot-scope="{ row }">
+          <el-tag :type="statusTypes[row.articleStatus]" size="small" effect="light">{{ statusLabels[row.articleStatus] || '未知' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="分类" width="100" align="center">
-        <template slot-scope="scope">
-          <span>{{ getBlogCategoryNameById(scope.row.categoryId) }}</span>
+      <el-table-column label="删除状态" align="center" width="90">
+        <template slot-scope="{ row }">
+          <el-tag :type="row.isDelete === 1 ? 'danger' : 'info'" size="small">{{ row.isDelete === 1 ? '已删除' : '未删除' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="逻辑状态" width="100" align="center">
-        <template slot-scope="scope">
-          <el-tag v-if="scope.row.isDelete === 0">未删除</el-tag>
-          <el-tag type="danger" v-if="scope.row.isDelete === 1">已删除</el-tag>
-        </template>
+      <el-table-column label="发布时间" align="center" prop="createTime" width="154">
+        <template slot-scope="{ row }">{{ parseTime(row.createTime) || '—' }}</template>
       </el-table-column>
-      <el-table-column label="发布时间" width="100" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.createTime }}</span>
-        </template>
+      <el-table-column label="更新时间" align="center" prop="updateTime" width="154">
+        <template slot-scope="{ row }">{{ parseTime(row.updateTime) || '—' }}</template>
       </el-table-column>
-      <el-table-column label="更新时间" width="100" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.updateTime }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="审核" min-width="150" align="center">
-        <template slot-scope="scope">
-          <template v-if="scope.row.articleStatus === 2">
-            <span>已审核</span>
+      <el-table-column label="操作" align="center" :fixed="$store.getters.device === 'desktop' ? 'right' : false" width="204" class-name="small-padding fixed-width">
+        <template slot-scope="{ row }">
+          <template v-if="row.articleStatus === 1">
+            <el-button type="text" size="mini" icon="el-icon-check" @click="act(row, '审核通过', review, 1)">通过</el-button>
+            <el-button type="text" size="mini" icon="el-icon-close" @click="act(row, '驳回', review, 0)">驳回</el-button>
           </template>
-          <template v-if="scope.row.articleStatus === 4">
-            <span>已撤回</span>
-          </template>
-          <el-button v-if="scope.row.articleStatus === 1" @click="reviewStatus(scope.row, 1)" type="primary"
-                     size="small">通过
-          </el-button>
-          <el-button v-if="scope.row.articleStatus === 1" @click="reviewStatus(scope.row, 0)" type="error" size="small">
-            不通过
-          </el-button>
-          <el-button v-if="scope.row.articleStatus === 3" @click="reReview(scope.row)" type="info" size="small">重新审核
-          </el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" fixed="right" min-width="150" align="center">
-        <template slot-scope="scope">
-          <el-button @click="handleDelete(scope.row)" type="danger" size="small">删除</el-button>
-          <el-button v-if="scope.row.isDelete === 1" @click="withdrawDelete(scope.row)" type="info" size="small">撤回删除
-          </el-button>
+          <el-button
+            v-if="row.articleStatus === 3"
+            type="text"
+            size="mini"
+            icon="el-icon-refresh-left"
+            @click="act(row, '重新审核', reReview)"
+          >重审</el-button>
+          <el-button
+            type="text"
+            size="mini"
+            icon="el-icon-delete"
+            class="text-danger"
+            @click="act(row, '删除', deleteArticle)"
+          >删除</el-button>
+          <el-button
+            v-if="row.isDelete === 1"
+            type="text"
+            size="mini"
+            icon="el-icon-refresh-left"
+            @click="act(row, '撤回删除', withdrawDelete)"
+          >撤回删除</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <!--分页-->
-    <div class="block">
-      <el-pagination
-          @current-change="handleCurrentChange"
-          :current-page.sync="currentPage"
-          :page-size="pageSize"
-          layout="total, prev, pager, next, jumper"
-          :total="records"></el-pagination>
-    </div>
+    <pagination v-show="total > 0" :total="total" :page.sync="query.page" :limit.sync="query.pageSize" @pagination="load" />
   </div>
 </template>
 
 <script>
-import {
-  conditionalQueryArticle,
-  getCategoryList,
-  getAllTag,
-  withdrawDelete,
-  deleteArticle,
-  reReview,
-  reviewStatus
-} from "@/api/blog";
+import { conditionalQueryArticle, getCategoryList, getAllTag, reviewStatus, reReview, deleteArticle, withdrawDelete } from '@/api/blog'
 
-const querystring = require("querystring");
+const emptyQuery = () => ({ keyword: '', categoryId: '', tagId: '', status: '', deleteStatus: '', page: 1, pageSize: 10 })
 
 export default {
-  components: {},
+  name: 'Article',
   data() {
     return {
-      WEB_URL: "http://blog.qingweico.cn",
-      // 搜索条件
-      queryParams: {
-        keyword: "",
-        categoryId: "",
-        tagId: "",
-        status: "",
-        deleteStatus: "",
-        startDateStr: "",
-        endDateStr: "",
-      },
-      dateRange: "",
-      //多选, 用于批量删除
-      multipleSelection: [],
-      // 博客分类候选框
-      categoryNameOptions: [],
-      // 博客标签候选框
-      tagNameOptions: [],
-      // 搜索框加载状态
+      showSearch: true,
       loading: false,
-      // 博客数据
-      tableData: [],
-      currentPage: 1,
-      pageSize: 10,
-      totalPage: 0,
-      records: 0
-    };
+      rows: [],
+      total: 0,
+      categories: [],
+      tags: [],
+      dates: [],
+      query: emptyQuery(),
+      statusLabels: { 1: '审核中', 2: '已发布', 3: '未通过', 4: '已撤回' },
+      statusTypes: { 1: 'warning', 2: 'success', 3: 'danger', 4: 'info' }
+    }
+  },
+  computed: {
+    categoryNames() {
+      return Object.fromEntries(this.categories.map(item => [item.id, item.name]))
+    }
+  },
+  watch: {
+    '$route'(route) {
+      const { categoryId, tagId } = route.query
+      if (route.name === 'Article' && (categoryId || tagId)) {
+        this.query = { ...emptyQuery(), categoryId: categoryId || '', tagId: tagId || '' }
+        this.dates = []
+        this.load()
+      }
+    }
   },
   created() {
-    this.loading = true;
-    // 获取博客类别
-    getCategoryList().then(res => {
-      this.loading = false;
-      this.categoryNameOptions = res.data;
-    });
-    // 获取博客标签
-    getAllTag().then(res => {
-      this.loading = false;
-      this.tagNameOptions = res.data;
-    });
-    // 接受从dashboard类别饼状图中传来的categoryId
-    let categoryId = this.$route.query.categoryId;
-    // 接受从dashboard标签饼状图中传来的tagId
-    let tagId = this.$route.query.tagId;
-    if (categoryId !== undefined && categoryId !== "") {
-      this.queryParams.categoryId = categoryId;
-      this.blogList();
-    } else if (tagId !== undefined && tagId !== "") {
-      this.queryParams.tagId = tagId;
-      this.blogList();
-    } else {
-      this.blogList();
-    }
+    this.query.categoryId = this.$route.query.categoryId || ''
+    this.query.tagId = this.$route.query.tagId || ''
+    getCategoryList().then(({ data }) => { this.categories = data || [] }).catch(() => {})
+    getAllTag().then(({ data }) => { this.tags = data || [] }).catch(() => {})
+    this.load()
   },
   methods: {
-    getBlogCategoryNameById(categoryId) {
-      let categoryList = this.categoryNameOptions;
-      for (let i = 0; i < categoryList.length; i++) {
-        if (categoryId === categoryList[i].id) {
-          return categoryList[i].name;
-        }
+    review: reviewStatus,
+    reReview,
+    deleteArticle,
+    withdrawDelete,
+    articleUrl(id) {
+      const base = process.env.VUE_APP_PORTAL_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:9527' : 'http://blog.qingweico.cn')
+      return base + '/detail?id=' + encodeURIComponent(id)
+    },
+    search() {
+      this.query.page = 1
+      return this.load()
+    },
+    resetQuery() {
+      this.query = emptyQuery()
+      this.dates = []
+      return this.load()
+    },
+    async load() {
+      this.loading = true
+      try {
+        const [startDateStr = '', endDateStr = ''] = this.dates || []
+        const { data } = await conditionalQueryArticle({ ...this.query, keyword: this.query.keyword.trim(), startDateStr, endDateStr })
+        this.rows = data.rows
+        this.total = data.totalNumber
+      } catch {
+        // Request errors are shown by the shared interceptor.
+      } finally {
+        this.loading = false
       }
     },
-    dateChoice() {
-      let dateArray = String(this.dateRange).split(",");
-      this.queryParams.startDateStr = dateArray[0];
-      this.queryParams.endDateStr = dateArray[1];
-    },
-    // 审核文章
-    reviewStatus(row, passOrNot) {
-      let param = new URLSearchParams();
-      param.append("articleId", row.id);
-      param.append("passOrNot", passOrNot);
-      reviewStatus(param).then(response => {
-        this.$message.success(response.msg);
-        this.blogList();
-      })
-    },
-    // 重新审核文章
-    reReview(row) {
-      let param = new URLSearchParams();
-      param.append("articleId", row.id);
-      reReview(param).then(response => {
-        this.$message.success(response.msg);
-        this.blogList();
-      })
-    },
-    // 删除文章
-    handleDelete(row) {
-      this.$confirm("此操作将把博客删除, 是否继续?", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }).then(() => {
-        let params = new URLSearchParams();
-        params.append("articleId", row.id);
-        deleteArticle(params).then(response => {
-          this.$message.success(response.msg)
-          this.blogList();
-        });
-      })
-    },
-    // 撤回删除
-    withdrawDelete(row) {
-      let params = new URLSearchParams();
-      params.append("articleId", row.id);
-      withdrawDelete().then(response => {
-        this.$message.success(response.msg)
-        this.blogList();
-      })
-    },
-    refresh() {
-      this.queryParams = {
-        keyword: "",
-        categoryId: "",
-        status: "",
-        tagId: "",
-        deleteStatus: "",
-        startDateStr: "",
-        endDateStr: "",
-      };
-      this.dateRange = "";
-      this.blogList();
-    },
-    blogList() {
-      let params = new URLSearchParams();
-      params.append("keyword", this.queryParams.keyword.trim());
-      params.append("categoryId", this.queryParams.categoryId);
-      params.append("status", this.queryParams.status);
-      params.append("tagId", this.queryParams.tagId);
-      params.append("deleteStatus", this.queryParams.deleteStatus);
-      params.append("page", this.currentPage);
-      params.append("pageSize", this.pageSize);
-      params.append("startDateStr", this.queryParams.startDateStr);
-      params.append("endDateStr", this.queryParams.endDateStr);
-      conditionalQueryArticle(params).then(response => {
-        let content = response.data;
-        this.tableData = content.rows;
-        this.totalPage = content.totalPage;
-        this.records = content.records;
-      });
-    },
-
-    // 跳转到该文章详情
-    onClick(row) {
-      if (row.articleStatus !== 2) {
-        this.$message.error("文章暂未审核或者审核未通过, 无法进行浏览")
-        return;
+    async act(row, label, request, passOrNot) {
+      try {
+        await this.$modal.confirm('是否' + label + '文章「' + row.title + '」？')
+        const params = passOrNot === undefined ? { articleId: row.id } : { articleId: row.id, passOrNot }
+        const { msg } = await request(params)
+        if (label === '删除' && this.rows.length === 1 && this.query.page > 1) this.query.page--
+        this.$modal.msgSuccess(msg)
+        await this.load()
+      } catch {
+        // Cancellation is handled locally.
       }
-      if (row.isDelete === 1) {
-        this.$message.error("文章已经删除, 无法进行浏览")
-        return;
-      }
-      window.open(this.WEB_URL + "/detail?id=" + row.id, "_blank");
-    },
-    submitStr(str, index) {
-      if (str.length > index) {
-        return str.slice(0, index) + "...";
-      }
-      return str;
-    },
-    handleFind() {
-      this.currentPage = 1;
-      this.blogList();
-    },
-    handleCurrentChange(val) {
-      this.currentPage = val;
-      this.blogList();
-    },
-    // 改变多选
-    handleSelectionChange(val) {
-      this.multipleSelection = val;
     }
-  },
-
-};
+  }
+}
 </script>
-<style scoped>
-
-.avatar-uploader .el-upload {
-  border: 1px dashed #d9d9d9;
-  border-radius: 6px;
-  margin: 0 0 0 10px;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-}
-
-.avatar-uploader .el-upload:hover {
-  border-color: #409eff;
-}
-
-.avatar-uploader-icon {
-  font-size: 28px;
-  color: #8c939d;
-  width: 195px;
-  height: 105px;
-  line-height: 105px;
-  text-align: center;
-}
-
-.el-dialog__body {
-  padding-top: 10px;
-  padding-bottom: 0;
-}
-
-.el-dialog {
-  min-height: 400px;
-}
-
-.el-upload__tip {
-  margin-top: 10px;
-  margin-left: 10px;
-  color: #3e999f;
-}
-
-.upload-demo {
-  margin-top: 50px;
-}
-
-.tipBox {
-  margin-bottom: 30px;
-}
-
-.tip {
-  font-size: 14px;
-  font-weight: bold;
-  color: #808080;
-}
-
-.tipItem {
-  line-height: 22px;
-  color: #A9A9A9;
-}
-</style>

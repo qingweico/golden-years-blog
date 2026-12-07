@@ -2,17 +2,13 @@ package cn.qingweico.core.config;
 
 import cn.qingweico.core.config.split.DynamicDataSource;
 import cn.qingweico.core.config.split.DynamicDataSourceHolder;
-import cn.qingweico.core.config.split.DynamicDataSourceInterceptor;
-import cn.qingweico.global.DataAccessConstant;
 import com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceBuilder;
 import com.alibaba.druid.support.http.StatViewServlet;
 import com.alibaba.druid.support.http.WebStatFilter;
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
-import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
-import org.apache.ibatis.plugin.Interceptor;
 import org.apache.ibatis.session.SqlSessionFactory;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -87,7 +83,8 @@ public class DruidDataSourceConfig {
     }
 
     @Bean
-    public SqlSessionFactory sqlSessionFactory(@Qualifier("dynamicDataSource") DynamicDataSource dataSource) throws Exception {
+    public SqlSessionFactory sqlSessionFactory(@Qualifier("dynamicDataSource") DynamicDataSource dataSource,
+                                               MetaObjectHandler auditFieldHandler) throws Exception {
         // 不要使用原生的SqlSessionFactoryBean
         MybatisSqlSessionFactoryBean sqlSessionFactoryBean = new MybatisSqlSessionFactoryBean();
         sqlSessionFactoryBean.setDataSource(dataSource);
@@ -96,6 +93,7 @@ public class DruidDataSourceConfig {
         sqlSessionFactoryBean.setMapperLocations(new PathMatchingResourcePatternResolver().getResources(MAPPER_LOCATION));
         GlobalConfig gc = new GlobalConfig();
         gc.setBanner(false);
+        gc.setMetaObjectHandler(auditFieldHandler);
         sqlSessionFactoryBean.setGlobalConfig(gc);
         return sqlSessionFactoryBean.getObject();
     }

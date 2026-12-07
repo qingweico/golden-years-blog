@@ -62,5 +62,5 @@ export function delCookie(name) {
     exp.setTime(exp.getTime() - 1);
     let cookieVal = getCookie(name);
     if (cookieVal != null)
-        document.cookie = name + "=" + cookieVal + ";expires=" + exp.toGMTString();
+        document.cookie = name + "=" + cookieVal + ";expires=" + exp.toGMTString() + "; path=/";
 }

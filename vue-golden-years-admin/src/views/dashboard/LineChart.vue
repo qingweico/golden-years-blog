@@ -1,31 +1,13 @@
 <template>
-  <div :class="className" :style="{height:height,width:width}" />
+  <div class="visit-chart" />
 </template>
 
 <script>
-import * as echarts from 'echarts';
-require('echarts/theme/macarons') // echarts theme
-import resize from './mixins/resize'
+import * as echarts from 'echarts'
+import 'echarts/theme/macarons'
 
 export default {
-  mixins: [resize],
   props: {
-    className: {
-      type: String,
-      default: 'chart'
-    },
-    width: {
-      type: String,
-      default: '100%'
-    },
-    height: {
-      type: String,
-      default: '350px'
-    },
-    autoResize: {
-      type: Boolean,
-      default: true
-    },
     chartData: {
       type: Object,
       required: true
@@ -45,11 +27,20 @@ export default {
     }
   },
   mounted() {
-    this.$nextTick(() => {
-      this.initChart()
-    })
+    this.initChart()
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(this.resizeChart)
+      this.resizeObserver.observe(this.$el)
+    } else {
+      window.addEventListener('resize', this.resizeChart)
+    }
+  },
+  activated() {
+    this.$nextTick(this.resizeChart)
   },
   beforeDestroy() {
+    this.resizeObserver?.disconnect()
+    window.removeEventListener('resize', this.resizeChart)
     if (!this.chart) {
       return
     }
@@ -61,18 +52,23 @@ export default {
       this.chart = echarts.init(this.$el, 'macarons')
       this.setOptions(this.chartData)
     },
-    setOptions({ expectedData, actualData } = {}) {
+    resizeChart() {
+      if (this.chart && this.$el.clientWidth > 0) this.chart.resize()
+    },
+    setOptions({ date, pv, uv }) {
+      if (!this.chart) return
       this.chart.setOption({
         xAxis: {
-          data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          data: date,
           boundaryGap: false,
+          axisLabel: { hideOverlap: true },
           axisTick: {
             show: false
           }
         },
         grid: {
-          left: 10,
-          right: 10,
+          left: 24,
+          right: 24,
           bottom: 20,
           top: 30,
           containLabel: true
@@ -90,41 +86,26 @@ export default {
           }
         },
         legend: {
-          data: ['expected', 'actual']
+          data: ['访问量(PV)', '独立用户(UV)']
         },
         series: [{
-          name: 'expected', itemStyle: {
-            normal: {
-              color: '#FF005A',
-              lineStyle: {
-                color: '#FF005A',
-                width: 2
-              }
-            }
-          },
+          name: '访问量(PV)',
+          itemStyle: { color: '#FF005A' },
+          lineStyle: { color: '#FF005A', width: 2 },
           smooth: true,
           type: 'line',
-          data: expectedData,
+          data: pv,
           animationDuration: 2800,
           animationEasing: 'cubicInOut'
         },
         {
-          name: 'actual',
+          name: '独立用户(UV)',
           smooth: true,
           type: 'line',
-          itemStyle: {
-            normal: {
-              color: '#3888fa',
-              lineStyle: {
-                color: '#3888fa',
-                width: 2
-              },
-              areaStyle: {
-                color: '#f3f8ff'
-              }
-            }
-          },
-          data: actualData,
+          itemStyle: { color: '#3888fa' },
+          lineStyle: { color: '#3888fa', width: 2 },
+          areaStyle: { color: '#f3f8ff' },
+          data: uv,
           animationDuration: 2800,
           animationEasing: 'quadraticOut'
         }]
@@ -133,3 +114,9 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.visit-chart {
+  height: 350px;
+}
+</style>

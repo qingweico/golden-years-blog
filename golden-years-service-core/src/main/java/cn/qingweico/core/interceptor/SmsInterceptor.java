@@ -5,7 +5,7 @@ import cn.qingweico.global.RedisConst;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.result.Response;
 import cn.qingweico.util.IpUtils;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.servlet.HandlerInterceptor;
 

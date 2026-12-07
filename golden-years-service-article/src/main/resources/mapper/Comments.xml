@@ -1,13 +1,33 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.qingweico.article.mapper.CommentsMapper">
-    <resultMap id="BaseResultMap" type="list">
-
+    <resultMap id="portalComment" type="cn.qingweico.entity.model.CommentsTree">
+        <id column="id" property="commentId"/>
+        <result column="pid" property="parentId"/>
+        <result column="content" property="content"/>
+        <result column="img_src" property="imgSrc"/>
+        <result column="liked" property="liked"/>
+        <result column="mine" property="mine"/>
+        <result column="create_time" property="createAt"/>
+        <association property="visitor" javaType="cn.qingweico.entity.model.CommentsTree$Visitor">
+            <result column="visitor_name" property="name"/>
+            <result column="visitor_avatar" property="avatar"/>
+            <result column="visitor_author" property="author"/>
+        </association>
     </resultMap>
 
-    <select id="queryArticleCommentList" resultType="list"
-            parameterType="Map">
-
-
+    <select id="queryArticleCommentList" resultMap="portalComment">
+        SELECT c.id, c.pid, c.content, c.img_src, c.create_time,
+               EXISTS (SELECT 1 FROM gy_comment_like l WHERE l.comment_id = c.id
+                       AND l.user_id = #{viewerId,jdbcType=VARCHAR}) AS liked,
+               COALESCE(c.user_id = #{viewerId,jdbcType=VARCHAR}, 0) AS mine,
+               COALESCE(u.nickname, '匿名用户') AS visitor_name, u.face AS visitor_avatar,
+               (c.user_id COLLATE utf8mb4_bin = a.author_id COLLATE utf8mb4_bin) AS visitor_author
+        FROM gy_comment c
+        JOIN gy_article a ON a.id = #{articleId}
+        LEFT JOIN gy_user u ON c.user_id COLLATE utf8mb4_bin = u.id COLLATE utf8mb4_bin
+        WHERE c.article_id = #{articleId}
+          AND a.status = 2 AND a.is_delete = 0 AND a.is_appoint = 0
+        ORDER BY c.create_time DESC, c.id DESC
     </select>
 </mapper>

@@ -8,6 +8,12 @@
 <script>
 import { isExternal } from '@/utils/validate'
 
+const menuIcons = new Map([
+  ['blog', 'documentation'],
+  ['tag', 'tab'],
+  ['website', 'international']
+])
+
 export default {
   name: 'SvgIcon',
   props: {
@@ -25,7 +31,7 @@ export default {
       return isExternal(this.iconClass)
     },
     iconName() {
-      return `#icon-${this.iconClass}`
+      return `#icon-${menuIcons.get(this.iconClass) || this.iconClass}`
     },
     svgClass() {
       if (this.className) {

@@ -11,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.annotation.web.configurers.ExpressionUrlAuthorizationConfigurer;
@@ -32,6 +33,7 @@ import javax.annotation.Resource;
  */
 @Configuration
 @EnableWebSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
 @Slf4j
 public class GyWebSecurityConfig extends WebSecurityConfigurerAdapter {
     /**
@@ -116,15 +118,23 @@ public class GyWebSecurityConfig extends WebSecurityConfigurerAdapter {
                     .authorizeRequests()
                     // 对于登录login  验证码captchaImage 允许匿名访问
                     .antMatchers("/login", "/captchaImage").permitAll()
+                    .antMatchers(HttpMethod.GET, "/webConfig/getWebConfig", "/systemConfig/getSystemConfig", "/fl/portal/list").permitAll()
                     // 静态资源, 可匿名访问
-                    .antMatchers(HttpMethod.GET, "/", "/*.html", "/**/*.html", "/**/*.css", "/**/*.js", "/profile/**").permitAll()
-                    .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/webjars/**", "/*/api-docs", "/druid/**").permitAll()
+                    .antMatchers(HttpMethod.GET, "/", "/*.html", "/**/*.html", "/**/*.css", "/**/*.js", "/profile/avatar/**").permitAll()
+                    .antMatchers("/swagger-ui.html", "/swagger-resources/**", "/webjars/**", "/*/api-docs").permitAll()
                     // 除上面外的所有请求全部需要鉴权认证
+                    .antMatchers("/druid/**").access("isAuthenticated() and @ss.hasPermi('monitor:druid:list')")
+                    .antMatchers(HttpMethod.POST, "/category/**")
+                        .access("isAuthenticated() and @ss.hasPermi('blog:category:list')")
+                    .antMatchers(HttpMethod.POST, "/webConfig/**")
+                        .access("isAuthenticated() and @ss.hasPermi('blog:website:list')")
+                    .antMatchers(HttpMethod.POST, "/systemConfig/**")
+                        .access("isAuthenticated() and @ss.hasPermi('blog:config:list')")
                     .anyRequest().authenticated()
                 .and()
-                    .headers().frameOptions().disable();
+                    .headers().frameOptions().sameOrigin();
         // 添加Logout filter
-        httpSecurity.logout().logoutUrl("/logout").logoutSuccessHandler(logoutSuccessHandler);
+        httpSecurity.logout().logoutUrl("/logout").addLogoutHandler(logoutSuccessHandler).logoutSuccessHandler(logoutSuccessHandler);
         // 添加JWT filter(将 JwtAuthenticationTokenFilter 放在 UsernamePasswordAuthenticationFilter 过滤器之前)
         httpSecurity.addFilterBefore(authenticationTokenFilter, UsernamePasswordAuthenticationFilter.class);
         // 添加CORS filter

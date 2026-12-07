@@ -23,6 +23,9 @@ const service = axios.create({
 // request拦截器
 service.interceptors.request.use(config => {
   // 是否需要设置 token
+  if (config.data instanceof URLSearchParams) {
+    config.headers['Content-Type'] = 'application/x-www-form-urlencoded'
+  }
   const isToken = (config.headers || {}).isToken === false
   // 是否需要防止数据重复提交
   const isRepeatSubmit = (config.headers || {}).repeatSubmit === false
@@ -30,7 +33,7 @@ service.interceptors.request.use(config => {
     config.headers['Authorization'] = 'Bearer ' + getToken() // 让每个请求携带自定义token 请根据实际情况自行修改
   }
   // get请求映射params参数
-  if (config.method === 'get' && config.params) {
+  if (config.method === 'get' && config.params && !(config.params instanceof URLSearchParams)) {
     let url = config.url + '?' + tansParams(config.params);
     url = url.slice(0, -1);
     config.params = {};
@@ -65,56 +68,74 @@ service.interceptors.request.use(config => {
     Promise.reject(error)
 })
 
+function rejectExpiredSession() {
+  const message = '登录状态已过期，请重新登录'
+  if (getToken() && !isRelogin.show) {
+    isRelogin.show = true
+    MessageBox.confirm(message, '系统提示', {
+      confirmButtonText: '重新登录',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(async () => {
+      await store.dispatch('FedLogOut')
+      const redirect = window.location.pathname + window.location.search + window.location.hash
+      window.location.assign('/login?redirect=' + encodeURIComponent(redirect))
+    }).catch(() => {}).finally(() => {
+      isRelogin.show = false
+    })
+  }
+  return Promise.reject(new Error(message))
+}
+
 // 响应拦截器
 service.interceptors.response.use(res => {
-    // 未设置状态码则默认成功状态
-    const code = res.data.code || 200;
-    // 获取错误信息
-    const msg = errorCode[code] || res.data.msg || errorCode['default']
-    // 二进制数据则直接返回
-    if (res.request.responseType ===  'blob' || res.request.responseType ===  'arraybuffer') {
-      return res.data
-    }
-    if (code === 401) {
-      if (!isRelogin.show) {
-        isRelogin.show = true;
-        MessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', { confirmButtonText: '重新登录', cancelButtonText: '取消', type: 'warning' }).then(() => {
-          isRelogin.show = false;
-          store.dispatch('LogOut').then(() => {
-            location.href = '/index';
-          })
-      }).catch(() => {
-        isRelogin.show = false;
-      });
-    }
-      return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
-    } else if (code === 500) {
-      Message({ message: msg, type: 'error' })
-      return Promise.reject(new Error(msg))
-    } else if (code === 601) {
-      Message({ message: msg, type: 'warning' })
-      return Promise.reject('error')
-    } else if (code !== 200) {
-      Notification.error({ title: msg })
-      return Promise.reject('error')
-    } else {
-      return res.data
-    }
-  },
-  error => {
-    console.log('err' + error)
-    let { message } = error;
-    if (message == "Network Error") {
-      message = "后端接口连接异常";
-    } else if (message.includes("timeout")) {
-      message = "系统接口请求超时";
-    } else if (message.includes("Request failed with status code")) {
-      message = "系统接口" + message.substr(message.length - 3) + "异常";
-    }
-    Message({ message: message, type: 'error', duration: 5 * 1000 })
+  if (res.request.responseType === 'blob' || res.request.responseType === 'arraybuffer') {
+    return res.data
+  }
+  const code = res.data.code || 200
+  if (code === 200) {
+    return res.data
+  }
+  if (code === 401) {
+    return rejectExpiredSession()
+  }
+
+  const msg = errorCode[code] || res.data.msg || errorCode['default']
+  if (code === 500) {
+    Message({ message: msg, type: 'error' })
+    return Promise.reject(new Error(msg))
+  }
+  if (code === 601) {
+    Message({ message: msg, type: 'warning' })
+  } else {
+    Notification.error({ title: msg })
+  }
+  return Promise.reject('error')
+}, error => {
+  const status = error.response && error.response.status
+  const headers = (error.config && error.config.headers) || {}
+  if (status === 401 && error.config && error.config.url === '/login') {
+    const message = '管理员登录失败，请检查用户名和密码'
+    Message({ message, type: 'error', duration: 5000 })
     return Promise.reject(error)
   }
-)
+  if (status === 401 && headers.Authorization) {
+    return rejectExpiredSession()
+  }
+
+  let { message } = error
+  if (status === 403) {
+    message = errorCode[403]
+  } else if (message === 'Network Error') {
+    message = '后端接口连接异常'
+  } else if (message.includes('timeout')) {
+    message = '系统接口请求超时'
+  } else if (status) {
+    message = '系统接口' + status + '异常'
+  }
+  Message({ message, type: 'error', duration: 5000 })
+  return Promise.reject(error)
+})
 
 // 通用下载方法
 export function download(url, params, filename, config) {

@@ -1,5 +1,9 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import cn.qingweico.enums.ArticleReviewStatus;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -15,6 +19,7 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName(value = "gy_article", excludeProperty = {"createBy", "updateBy"})
 public class Article extends BaseEntity {
 
     private static final long serialVersionUID = 6642236376138355674L;
@@ -34,11 +39,13 @@ public class Article extends BaseEntity {
     /**
      * 文章类型; 1: 图文(1张封面), 2: 纯文字
      */
+    @TableField("type")
     private Integer articleType;
 
     /**
      * 文章封面图
      */
+    @TableField("cover")
     private String articleCover;
 
     /**
@@ -53,6 +60,7 @@ public class Article extends BaseEntity {
      * 3: 审核未通过
      * 4: 文章撤回(已发布的情况下才能撤回和删除)
      */
+    @TableField("status")
     private Integer articleStatus;
 
     /**

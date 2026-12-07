@@ -16,7 +16,7 @@ import springfox.documentation.oas.annotations.EnableOpenApi;
 @EnableOpenApi
 @EnableAsync
 @MapperScan(basePackages = "cn.qingweico.user.mapper")
-@EnableFeignClients
+@EnableFeignClients(basePackages = {"cn.qingweico.user", "cn.qingweico.core.clients"})
 @ComponentScan(basePackages = {"cn.qingweico"})
 public class UserServiceApplication {
     public static void main(String[] args) {

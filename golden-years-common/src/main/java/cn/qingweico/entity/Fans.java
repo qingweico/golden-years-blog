@@ -1,5 +1,9 @@
 package cn.qingweico.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -17,11 +21,13 @@ import lombok.experimental.Accessors;
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
+@TableName(value = "gy_fans", excludeProperty = {"createBy", "updateBy", "updateTime"})
 public class Fans extends BaseEntity {
     private static final long serialVersionUID = -135137388555108580L;
     /**
      * 关注的作者
      */
+    @TableField("followed_id")
     private String authorId;
 
     /**

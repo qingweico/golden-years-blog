@@ -4,27 +4,23 @@ import cn.hutool.core.codec.Base64;
 import cn.qingweico.enums.CaptchaCodeType;
 import cn.qingweico.global.RedisConst;
 import cn.qingweico.global.SysConst;
-import cn.qingweico.result.Response;
 import cn.qingweico.result.Result;
 import cn.qingweico.util.CollUtils;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import cn.qingweico.util.uuid.IdUtils;
 import com.google.code.kaptcha.Producer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.object.SqlQuery;
 import org.springframework.util.FastByteArrayOutputStream;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.annotation.Resource;
 import javax.imageio.ImageIO;
 import javax.servlet.http.HttpServletResponse;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**

@@ -1,8 +1,9 @@
 package cn.qingweico.entity.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * @author zqw
@@ -18,7 +19,8 @@ public class IndexArticle {
     private Integer collectCounts;
     private Integer commentCounts;
     private Integer starCounts;
-    private Date createTime;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createTime;
     private String summary;
     private UserBasicInfo authorVO;
 }

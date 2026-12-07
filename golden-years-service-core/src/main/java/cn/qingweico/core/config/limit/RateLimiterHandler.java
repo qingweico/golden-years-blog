@@ -1,6 +1,6 @@
 package cn.qingweico.core.config.limit;
 
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.ClassPathResource;

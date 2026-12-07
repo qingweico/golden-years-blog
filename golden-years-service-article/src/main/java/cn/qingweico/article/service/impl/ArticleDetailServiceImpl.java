@@ -1,113 +1,97 @@
 package cn.qingweico.article.service.impl;
 
-import cn.qingweico.core.service.BaseService;
 import cn.qingweico.article.mapper.FavoritesMapper;
 import cn.qingweico.article.service.ArticleDetailService;
+import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Favorites;
 import cn.qingweico.entity.model.CollectArticle;
+import cn.qingweico.entity.model.MineFavorites;
 import cn.qingweico.enums.FavoritesType;
 import cn.qingweico.exception.GraceException;
-import cn.qingweico.global.SysConst;
-import cn.qingweico.global.RedisConst;
 import cn.qingweico.result.Response;
 import cn.qingweico.util.DateUtils;
-import cn.qingweico.util.SnowflakeIdWorker;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.JsonUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.Arrays;
-import java.util.Date;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
  * @author zqw
  * @date 2022/4/16
  */
-@Slf4j
 @Service
-public class ArticleDetailServiceImpl extends BaseService implements ArticleDetailService {
-    @Resource
-    private FavoritesMapper favoritesMapper;
+public class ArticleDetailServiceImpl implements ArticleDetailService {
+    private static final Pattern STORED_ARTICLE_ID = Pattern.compile("\"(?:[^\"\\\\]|\\\\.)*\"");
 
     @Resource
-    private RedisCache redisCache;
+    private FavoritesMapper favoritesMapper;
 
     @Transactional(rollbackFor = RuntimeException.class)
     @Override
     public void collectArticle(CollectArticle collectArticle) {
-
-        String favoritesId = collectArticle.getFavoritesId();
-        if (StringUtils.isNotBlank(favoritesId)) {
-            // 收藏文章
-            Favorites favorites = favoritesMapper.selectById(favoritesId);
-            String articles = favorites.getArticles();
-            String pendingAddArticles = collectArticle.getArticleId();
-            StringBuilder builder = new StringBuilder();
-            // 收藏夹中暂无文章
-            if (StringUtils.isBlank(articles)) {
-                builder.append("[");
-                builder.append("\"");
-                builder.append(pendingAddArticles);
-                builder.append("\"");
-                builder.append("]");
-            } else {
-                builder = new StringBuilder(articles);
-                // 收藏夹有文章
-                builder.delete(builder.length() - 1, builder.length());
-                builder.append(",");
-                builder.append("\"");
-                builder.append(pendingAddArticles);
-                builder.append("\"");
-                builder.append("]");
-            }
-            favorites.setArticles(builder.toString());
-            if (favoritesMapper.updateById(favorites) < 0) {
-                GraceException.error(Response.SYSTEM_OPERATION_ERROR);
-            }
+        Favorites favorites = lockOwnedFolder(collectArticle);
+        Set<String> articleIds = readArticleIds(favorites.getArticles());
+        if (articleIds.add(collectArticle.getArticleId())) {
+            saveArticleIds(favorites.getId(), articleIds);
         }
     }
 
+    @Transactional(rollbackFor = RuntimeException.class)
     @Override
     public boolean cancelCollectArticle(CollectArticle collectArticle) {
-        String favoritesId = collectArticle.getFavoritesId();
-        if (StringUtils.isNotBlank(favoritesId)) {
-            Favorites favorites = favoritesMapper.selectById(favoritesId);
-            String articles = favorites.getArticles();
-            String pendingCancelCollectArticle = collectArticle.getArticleId();
-            String[] articleIds = articles.replace("[", "")
-                    .replace("]", "")
-                    .replace("\"", "")
-                    .split(",");
-            List<String> list = Arrays.stream(articleIds).collect(Collectors.toList());
-            boolean result = list.remove(pendingCancelCollectArticle);
-            StringBuilder builder = new StringBuilder();
-            builder.append("[");
-            for (String articleId : list) {
-                builder.append("\"");
-                builder.append(articleId);
-                builder.append("\",");
-            }
-            builder.append("]");
-            builder.delete(builder.length() - 2, builder.length() - 1);
-            favorites.setArticles(builder.toString());
-            int updated = favoritesMapper.updateById(favorites);
-            return result && updated == 1;
+        Favorites favorites = lockOwnedFolder(collectArticle);
+        Set<String> articleIds = readArticleIds(favorites.getArticles());
+        if (!articleIds.remove(collectArticle.getArticleId())) {
+            return false;
         }
-        return false;
+        saveArticleIds(favorites.getId(), articleIds);
+        return true;
+    }
+
+    @Override
+    public boolean isArticleCollected(String userId, String articleId) {
+        if (StringUtils.isAnyBlank(userId, articleId)) {
+            return false;
+        }
+        LambdaQueryWrapper<Favorites> query = new LambdaQueryWrapper<Favorites>()
+                .eq(Favorites::getUserId, userId)
+                .apply("INSTR(articles, JSON_QUOTE({0})) > 0", articleId);
+        return favoritesMapper.selectCount(query) > 0;
+    }
+
+    @Override
+    public int countArticleCollectors(String articleId) {
+        return favoritesMapper.countCollectorsByArticle(Collections.singletonList(articleId)).stream()
+                .findFirst().map(Article::getCollectCounts).orElse(0);
+    }
+
+    @Override
+    public Map<String, Integer> countArticleCollectors(Collection<String> articleIds) {
+        if (articleIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return favoritesMapper.countCollectorsByArticle(articleIds).stream()
+                .collect(Collectors.toMap(Article::getId, Article::getCollectCounts));
     }
 
     @Transactional(rollbackFor = RuntimeException.class)
     @Override
     public void createFavorites(Favorites params) {
-        String id = SnowflakeIdWorker.nextId();
         Favorites favorites = Favorites.builder().build();
-        favorites.setId(id);
         String favoritesDesc = params.getDescription();
         if (StringUtils.isNotBlank(favoritesDesc)) {
             favorites.setDescription(params.getDescription());
@@ -121,7 +105,7 @@ public class ArticleDetailServiceImpl extends BaseService implements ArticleDeta
         } else {
             favorites.setName("默认收藏夹");
         }
-        favorites.setArticles(SysConst.EMPTY_STRING);
+        favorites.setArticles("[]");
         Integer isOpen = params.getOpen();
         if (isOpen == null) {
             favorites.setOpen(FavoritesType.PUBLIC.getVal());
@@ -134,10 +118,21 @@ public class ArticleDetailServiceImpl extends BaseService implements ArticleDeta
     }
 
     @Override
-    public List<Favorites> getFavoritesByUserId(String userId) {
+    public List<MineFavorites> getFavoritesByUserId(String userId, String articleId) {
         LambdaQueryWrapper<Favorites> lwq = new LambdaQueryWrapper<>();
         lwq.eq(Favorites::getUserId, userId);
-        return favoritesMapper.selectList(lwq);
+        List<MineFavorites> result = new ArrayList<>();
+        for (Favorites favorites : favoritesMapper.selectList(lwq)) {
+            Set<String> articleIds = readArticleIds(favorites.getArticles());
+            MineFavorites item = new MineFavorites();
+            BeanUtils.copyProperties(favorites, item);
+            item.setInFavorites(articleIds.size());
+            if (articleId != null) {
+                item.setCollectedOrNot(articleIds.contains(articleId));
+            }
+            result.add(item);
+        }
+        return result;
     }
 
     @Override
@@ -149,29 +144,46 @@ public class ArticleDetailServiceImpl extends BaseService implements ArticleDeta
 
     @Override
     public void deleteFavorites(CollectArticle collectArticle) {
-        String favoritesId = collectArticle.getFavoritesId();
-        Favorites dbFavorites = favoritesMapper.selectById(favoritesId);
-        String userId = dbFavorites.getUserId();
-        String articles = dbFavorites.getArticles();
-        String[] articleIds = articles.replace("[", "")
-                .replace("]", "")
-                .replace("\"", "")
-                .split(",");
-        for (String articleId : articleIds) {
-            // 设置用户收藏标志位(未收藏该文章)
-            redisCache.del(RedisConst.REDIS_ARTICLE_ALREADY_COLLECT +
-                    SysConst.SYMBOL_COLON + articleId +
-                    SysConst.SYMBOL_HYPHEN + userId +
-                    SysConst.SYMBOL_HYPHEN + favoritesId);
-            // 文章收藏数减少
-            redisCache.decrement(RedisConst.REDIS_ARTICLE_COLLECT_COUNTS + SysConst.SYMBOL_COLON + articleId, 1);
-            // 删除收藏夹的收藏量
-            redisCache.del(RedisConst.REDIS_ARTICLE_COLLECT_COUNTS +
-                    SysConst.SYMBOL_COLON + userId +
-                    SysConst.SYMBOL_HYPHEN + favoritesId);
-        }
-        if (favoritesMapper.deleteById(favoritesId) < 0) {
+        LambdaQueryWrapper<Favorites> query = new LambdaQueryWrapper<Favorites>()
+                .eq(Favorites::getId, collectArticle.getFavoritesId())
+                .eq(Favorites::getUserId, collectArticle.getUserId());
+        if (favoritesMapper.delete(query) == 0) {
             GraceException.error(Response.SYSTEM_OPERATION_ERROR);
         }
+    }
+
+    private Favorites lockOwnedFolder(CollectArticle collectArticle) {
+        if (StringUtils.isAnyBlank(collectArticle.getFavoritesId(), collectArticle.getUserId(),
+                collectArticle.getArticleId())) {
+            GraceException.error(Response.SYSTEM_OPERATION_ERROR);
+        }
+        Favorites favorites = favoritesMapper.selectOwnedFolderForUpdate(
+                collectArticle.getFavoritesId(), collectArticle.getUserId());
+        if (favorites == null) {
+            GraceException.error(Response.SYSTEM_OPERATION_ERROR);
+        }
+        return favorites;
+    }
+
+    private void saveArticleIds(String favoritesId, Set<String> articleIds) {
+        Favorites update = Favorites.builder().articles(JsonUtils.objectToJson(articleIds)).build();
+        update.setId(favoritesId);
+        update.setUpdateTime(DateUtils.nowDateTime());
+        if (favoritesMapper.updateById(update) == 0) {
+            GraceException.error(Response.SYSTEM_OPERATION_ERROR);
+        }
+    }
+
+    private Set<String> readArticleIds(String articles) {
+        Set<String> articleIds = new LinkedHashSet<>();
+        // 旧收藏记录可能缺少数组开头的括号，保留其中已经保存的文章 ID。
+        Matcher matcher = STORED_ARTICLE_ID.matcher(StringUtils.defaultString(articles));
+        while (matcher.find()) {
+            String articleId = JsonUtils.jsonToPojo(matcher.group(), String.class);
+            if (StringUtils.isNotBlank(articleId)) {
+                articleIds.add(articleId);
+            }
+        }
+        return articleIds;
     }
 }

@@ -1,62 +1,60 @@
 <template>
   <div>
-    <div class="page_bg sorts"></div>
-    <div class="container">
+    <div class="container portal-collection">
 
-      <h1 class="t_nav">
-        <span>种一棵树最好的时间是十年前,其次是现在</span>
-        <a href="/" class="n1">网站首页</a>
-        <a href="javascript:void(0);" class="n2">归档</a>
-      </h1>
+      <h1 class="portal-collection-title">归档</h1>
 
-      <div class="sortBox">
-        <div class="time">
+      <div class="portal-collection-grid">
+        <div class="portal-collection-filter">
           <div class="block">
-            <div class="radio" style="margin-bottom:20px;">
+            <div class="portal-collection-order">
               <el-switch
-                  v-model="reverse"
+                  v-model="newestFirst"
+                  aria-label="按归档月份倒序"
                   active-text="倒序"
                   inactive-text="正序"
                   active-color="#000000"
-                  inactive-color="#920784"
+                  inactive-color="#909399"
               ></el-switch>
             </div>
-            <el-timeline :reverse="reverse">
-              <el-timeline-item v-for="(activity, index) in activities" hide-timestamp :key="index">
-                <span
-                    @click="clickTime(activity.content)"
-                    :class="[activity.content === selectContent ? 'sortBoxSpan sortBoxSpanSelect' : 'sortBoxSpan']"
-                >{{ activity.content }}</span>
+            <el-timeline>
+              <el-timeline-item v-for="month in orderedMonths" hide-timestamp :key="month">
+                <button
+                    type="button"
+                    @click="clickTime(month)"
+                    class="portal-filter-button"
+                    :aria-pressed="month === selectContent"
+                >{{ month }}</button>
               </el-timeline-item>
             </el-timeline>
           </div>
         </div>
 
-        <div class="article">
+        <div class="portal-collection-results">
           <div class="block">
-            <el-timeline>
+            <el-empty v-if="!itemByDate.length" description="暂无归档文章"></el-empty>
+            <el-timeline v-else>
               <el-timeline-item
                   v-for="item in itemByDate"
-                  :key="item.timestamp"
+                  :key="item.articleId"
                   :timestamp="item.createTime"
                   placement="top">
                 <el-card>
-                  <h4 @click="goToList(item)" class="itemTitle">{{ item.title }}</h4>
-                  <br>
-                  <!--文章类别-->
-                  <el-tag
-                      class="elTag"
-                      type="success"
-                      v-if="item.categoryId != null"
-                  >{{ getBlogCategoryNameById(item.categoryId) }}
-                  </el-tag>
+                  <div class="archive-article-heading">
+                    <h2>
+                      <button type="button" class="portal-article-title" @click="goToList(item)">{{ item.title }}</button>
+                    </h2>
+                    <span
+                        v-if="getBlogCategoryNameById(item.categoryId)"
+                        class="category-cloud-label archive-article-category"
+                        :title="getBlogCategoryNameById(item.categoryId)"
+                    >{{ getBlogCategoryNameById(item.categoryId) }}</span>
+                  </div>
                   <el-tag
                       class="elTag"
                       v-for="tag in item.tagList"
                       v-if="tag != null"
                       :key="tag.id"
-                      style="margin-left: 3px; color: white"
-                      :color="tag.color"
                       type="warning"
                   >{{ tag.name }}
                   </el-tag>
@@ -65,12 +63,13 @@
             </el-timeline>
           </div>
 
-          <div class="block paged">
+          <div v-if="records > pageSize" class="portal-collection-pagination">
             <el-pagination
                 @current-change="handleCurrentChange"
-                :current-page.sync="currentPage"
+                :current-page="currentPage"
                 :page-size="pageSize"
-                layout="total, prev, pager, next, jumper"
+                :pager-count="5"
+                layout="prev, pager, next"
                 :total="records">
             </el-pagination>
           </div>
@@ -88,64 +87,89 @@ export default {
   data() {
     return {
       selectContent: "",
-      reverse: true,
-      activities: [],
+      newestFirst: true,
+      months: [],
       categoryList: [],
       itemByDate: [],
-      articleByDate: {},
       currentPage: 1,
       pageSize: 5,
-      totalPage: 0,
       records: 0,
+      articleRequestId: 0
     };
   },
-  components: {},
-  mounted() {
+  computed: {
+    ...mapGetters(["getUserInfo", "getUserLoginState"]),
+    userId() {
+      return this.getUserLoginState && this.getUserInfo ? this.getUserInfo.id : "";
+    },
+    orderedMonths() {
+      return this.newestFirst ? this.months : this.months.slice().reverse();
+    }
   },
-  created() {
-    getBlogCategory().then(response => {
-      this.categoryList = response.data;
-    });
-    getArchiveTimeList(this.getUserInfo().id).then(response => {
-      let activities = response.data;
-      let result = [];
-      for (let i = 0; i < activities.length; i++) {
-        let temp = activities[i].replace("年", "-").replace("月", "-") + "1";
-        let dataForDate = {content: activities[i], timestamp: temp};
-        result.push(dataForDate);
-        this.activities = result;
-        // 默认选择最后一个
-        this.clickTime(activities[activities.length - 1]);
+  watch: {
+    userId: {
+      immediate: true,
+      handler(userId) {
+        this.articleRequestId++;
+        this.months = [];
+        this.selectContent = "";
+        this.itemByDate = [];
+        this.currentPage = 1;
+        this.records = 0;
+        if (userId) this.loadMonths(userId);
       }
-    });
-
+    }
+  },
+  async created() {
+    try {
+      const {data} = await getBlogCategory();
+      this.categoryList = Array.isArray(data) ? data : [];
+    } catch {
+      this.categoryList = [];
+    }
   },
   methods: {
-    ...mapGetters(['getUserInfo']),
-    clickTime(content) {
-      this.selectContent = content;
-      this.getArchiveArticleList();
-    },
-    getArchiveArticleList() {
-      let params = new URLSearchParams();
-      params.append("monthAndYear", this.selectContent);
-      params.append("page", this.currentPage);
-      params.append("pageSize", this.pageSize);
-      getBlogByTime(params).then(response => {
-        this.itemByDate = response.data.rows;
-        this.records = response.data.records;
-        this.totalPage = response.data.totalPage;
-      });
-    },
-    getBlogCategoryNameById(categoryId) {
-      let categoryList = this.categoryList;
-      for (let i = 0; i < categoryList.length; i++) {
-        if (categoryId === categoryList[i].id) {
-          return categoryList[i].name;
-        }
+    async loadMonths(userId) {
+      try {
+        const {data} = await getArchiveTimeList(userId);
+        if (userId !== this.userId) return;
+        this.months = Array.isArray(data) ? data : [];
+        if (this.orderedMonths.length) this.clickTime(this.orderedMonths[0]);
+      } catch {
+        if (userId === this.userId) this.months = [];
       }
     },
+    clickTime(content) {
+      if (content === this.selectContent) return;
+      this.selectContent = content;
+      this.currentPage = 1;
+      this.records = 0;
+      this.itemByDate = [];
+      this.getArchiveArticleList();
+    },
+    async getArchiveArticleList() {
+      const requestId = ++this.articleRequestId;
+      const params = new URLSearchParams({
+        monthAndYear: this.selectContent,
+        page: this.currentPage,
+        pageSize: this.pageSize
+      });
+      try {
+        const {data} = await getBlogByTime(params);
+        if (requestId !== this.articleRequestId) return;
+        const result = data || {};
+        this.itemByDate = Array.isArray(result.rows) ? result.rows : [];
+        this.records = Number(result.totalNumber == null ? result.records : result.totalNumber) || 0;
+      } catch {
+        if (requestId === this.articleRequestId) this.itemByDate = [];
+      }
+    },
+    getBlogCategoryNameById(categoryId) {
+      const category = this.categoryList.find(item => item.id === categoryId);
+      return category ? category.name : "";
+    },
     handleCurrentChange(val) {
+      if (!this.selectContent || val === this.currentPage) return;
       this.currentPage = val;
       this.getArchiveArticleList();
     },
@@ -156,49 +180,34 @@ export default {
         query: {id: entity.articleId}
       });
       window.open(routeData.href, "_blank");
-    },
-    formatDate(time) {
-      let date = new Date(time);
-      let year = date.getFullYear();
-      // 1~9月份加前缀0
-      let month = date.getMonth() + 1 < 10
-          ? "0" + (date.getMonth() + 1)
-          : date.getMonth() + 1;
-      let day = date.getDate() < 10 ? "0" + date.getDate() : date.getDate();
-      // 拼接
-      return year + "-" + month + "-" + day;
     }
   }
 };
 </script>
 
-
-<style>
-.sortBox {
-  color: #555;
+<style scoped>
+.archive-article-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.sortBoxSpan {
-  cursor: pointer;
+.archive-article-heading h2 {
+  min-width: 0;
 }
 
-.sortBoxSpan:hover {
-  color: #920784;
+.archive-article-heading .portal-article-title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
-.sortBoxSpanSelect {
-  color: #920784;
-}
-
-.itemTitle {
-  cursor: pointer;
-}
-
-.itemTitle:hover {
-  color: #920784;
-}
-
-.elTag {
-  cursor: pointer;
+.archive-article-heading .archive-article-category {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

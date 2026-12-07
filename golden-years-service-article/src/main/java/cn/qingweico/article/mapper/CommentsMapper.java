@@ -3,7 +3,11 @@ package cn.qingweico.article.mapper;
 import cn.qingweico.entity.Comments;
 import cn.qingweico.entity.model.CommentsTree;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -16,11 +20,41 @@ import java.util.Map;
 @Repository
 public interface CommentsMapper extends BaseMapper<Comments> {
 
-    /**
-     * 查询文章评论列表
-     *
-     * @param map Map
-     * @return List<CommentsVO>
-     */
-    List<CommentsTree> queryArticleCommentList(@Param("paramMap") Map<String, Object> map);
+    @org.apache.ibatis.annotations.Select("SELECT c.id, c.user_id AS userId, u.nickname AS nickname, "
+            + "c.article_id AS articleId, c.pid AS parentId, c.content, c.create_time AS createTime "
+            + "FROM gy_comment c LEFT JOIN gy_user u ON c.user_id COLLATE utf8mb4_bin = u.id COLLATE utf8mb4_bin "
+            + "WHERE (#{nickname} = '' OR u.nickname LIKE CONCAT('%', #{nickname}, '%')) "
+            + "ORDER BY c.create_time DESC, c.id DESC LIMIT #{offset}, #{size}")
+    List<Map<String, Object>> listForAdmin(@Param("nickname") String nickname, @Param("offset") long offset,
+                                           @Param("size") int size);
+
+    @org.apache.ibatis.annotations.Select("SELECT COUNT(*) FROM gy_comment c "
+            + "LEFT JOIN gy_user u ON c.user_id COLLATE utf8mb4_bin = u.id COLLATE utf8mb4_bin "
+            + "WHERE (#{nickname} = '' OR u.nickname LIKE CONCAT('%', #{nickname}, '%'))")
+    long countForAdmin(@Param("nickname") String nickname);
+
+    List<CommentsTree> queryArticleCommentList(@Param("articleId") String articleId,
+                                                @Param("viewerId") String viewerId);
+
+    @Select("SELECT c.id FROM gy_comment c JOIN gy_article a ON a.id = c.article_id "
+            + "WHERE c.id = #{id} AND a.status = 2 AND a.is_delete = 0 AND a.is_appoint = 0 FOR UPDATE")
+    String lockPublicComment(@Param("id") String id);
+
+    @Select("SELECT EXISTS(SELECT 1 FROM gy_comment_like WHERE comment_id = #{id} AND user_id = #{userId})")
+    boolean hasLike(@Param("id") String id, @Param("userId") String userId);
+
+    @Insert("INSERT INTO gy_comment_like (comment_id, user_id) VALUES (#{id}, #{userId})")
+    void insertLike(@Param("id") String id, @Param("userId") String userId);
+
+    @Delete("DELETE FROM gy_comment_like WHERE comment_id = #{id} AND user_id = #{userId}")
+    void deleteLike(@Param("id") String id, @Param("userId") String userId);
+
+    @Select("SELECT COALESCE(likes, 0) FROM gy_comment WHERE id = #{id}")
+    Integer readLikes(@Param("id") String id);
+
+    @Select("SELECT id FROM gy_comment WHERE id = #{id} FOR UPDATE")
+    String lockComment(@Param("id") String id);
+
+    @Update("UPDATE gy_comment SET likes = #{likes} WHERE id = #{id}")
+    void saveLikes(@Param("id") String id, @Param("likes") int likes);
 }

@@ -7,8 +7,8 @@ import cn.qingweico.article.service.ArticleService;
 import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Category;
 import cn.qingweico.entity.Favorites;
+import cn.qingweico.entity.User;
 import cn.qingweico.entity.model.CollectArticle;
-import cn.qingweico.entity.model.MineFavorites;
 import cn.qingweico.entity.model.NewArticleBO;
 import cn.qingweico.entity.model.UserBasicInfo;
 import cn.qingweico.enums.ArticleCoverType;
@@ -26,7 +26,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.BeanUtils;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
@@ -90,17 +90,21 @@ public class ArticleController extends BaseController {
     @ApiOperation(value = "条件查询用户所有的文章", notes = "条件查询用户所有的文章", httpMethod = "GET")
     @GetMapping("/user/query")
     public Result queryUserArticles(@RequestParam String userId,
-                                    @RequestParam String keyword,
-                                    @RequestParam String categoryId,
-                                    @RequestParam Integer status,
-                                    @RequestParam Date startDate,
-                                    @RequestParam Date endDate,
+                                    @RequestParam(required = false) String keyword,
+                                    @RequestParam(required = false) String categoryId,
+                                    @RequestParam(required = false) Integer status,
+                                    @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
+                                    @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate,
                                     @RequestParam Integer page,
                                     @RequestParam Integer pageSize) {
 
 
         if (StringUtils.isBlank(userId)) {
             return Result.r(Response.ARTICLE_QUERY_PARAMS_ERROR);
+        }
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null || !userId.equals(user.getId())) {
+            return Result.r(Response.UNAUTHORIZED);
         }
         checkPagingParams(page, pageSize);
         PagedResult res = articleService.queryUserArticles(userId,
@@ -116,13 +120,13 @@ public class ArticleController extends BaseController {
 
     @ApiOperation(value = "后台查询用户的所有文章列表", notes = "后台查询用户的所有文章列表", httpMethod = "GET")
     @GetMapping("/admin/query")
-    public Result query(@RequestParam String keyword,
-                        @RequestParam Integer status,
-                        @RequestParam String categoryId,
-                        @RequestParam String tagId,
-                        @RequestParam Integer deleteStatus,
-                        @RequestParam Date startDateStr,
-                        @RequestParam Date endDateStr,
+    public Result query(@RequestParam(required = false) String keyword,
+                        @RequestParam(required = false) Integer status,
+                        @RequestParam(required = false) String categoryId,
+                        @RequestParam(required = false) String tagId,
+                        @RequestParam(required = false) Integer deleteStatus,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date startDateStr,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date endDateStr,
                         @RequestParam Integer page,
                         @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
@@ -202,20 +206,7 @@ public class ArticleController extends BaseController {
     @GetMapping("getFavorites")
     @ApiOperation(value = "获取我的收藏夹", notes = "获取我的收藏夹", httpMethod = "GET")
     public Result getFavorites(@RequestParam String userId) {
-        List<Favorites> favoriteList = articleDetailService.getFavoritesByUserId(userId);
-        List<MineFavorites> result = new ArrayList<>();
-        for (Favorites favorite : favoriteList) {
-            MineFavorites mf = new MineFavorites();
-            BeanUtils.copyProperties(favorite, mf);
-            String favoritesId = favorite.getId();
-            // 获取用户每个收藏夹收藏文章的数量
-            String userFavoritesCollectCountsKey = RedisConst.REDIS_ARTICLE_COLLECT_COUNTS +
-                    SysConst.SYMBOL_COLON + userId +
-                    SysConst.SYMBOL_HYPHEN + favoritesId;
-            mf.setInFavorites(getCountsFromRedis(userFavoritesCollectCountsKey));
-            result.add(mf);
-        }
-        return Result.ok(result);
+        return Result.ok(articleDetailService.getFavoritesByUserId(userId, null));
     }
 
     @PostMapping("alterFavorites")

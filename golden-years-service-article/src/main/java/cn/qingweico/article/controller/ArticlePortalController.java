@@ -2,6 +2,7 @@ package cn.qingweico.article.controller;
 
 import cn.qingweico.core.base.BaseController;
 import cn.qingweico.article.clients.UserBaseInfoClient;
+import cn.qingweico.article.service.ArticleDetailService;
 import cn.qingweico.article.service.ArticlePortalService;
 import cn.qingweico.article.service.IndexService;
 import cn.qingweico.entity.Article;
@@ -13,10 +14,12 @@ import cn.qingweico.global.RedisConst;
 import cn.qingweico.result.Result;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
+import feign.FeignException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import org.springframework.beans.BeanUtils;
 
@@ -41,18 +44,37 @@ public class ArticlePortalController extends BaseController {
     @Resource
     private ArticlePortalService articlePortalService;
 
+    @Resource
+    private ArticleDetailService articleDetailService;
+
     @ApiOperation(value = "首页查询文章列表(sql)", notes = "首页查询文章列表(sql)", httpMethod = "GET")
     @GetMapping("search")
-    public Result articleListBySql(@RequestParam String keyword, @RequestParam String category, @RequestParam String tag, @RequestParam Integer page, @RequestParam Integer pageSize) {
+    public Result articleListBySql(@RequestParam(defaultValue = "") String keyword,
+                                   @RequestParam(defaultValue = "") String category,
+                                   @RequestParam(defaultValue = "") String tag,
+                                   @RequestParam(defaultValue = "1") Integer page,
+                                   @RequestParam(defaultValue = "10") Integer pageSize) {
         checkPagingParams(page, pageSize);
-        PagedResult res = articlePortalService.queryPortalArticleList(keyword, category, tag, page, pageSize);
-        return Result.ok(rebuildArticleGrid(res));
+        PagedResult result = rebuildArticleGrid(articlePortalService.queryPortalArticleList(keyword, category, tag, page, pageSize));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("rows", result.getRows());
+        data.put("currentPage", result.getCurrentPage());
+        data.put("totalPage", result.getTotalPage());
+        data.put("records", result.getTotalNumber());
+        data.put("totalNumber", result.getTotalNumber());
+        return Result.ok(data);
     }
 
     @ApiOperation(value = "首页查询分类列表", notes = "首页查询分类列表", httpMethod = "GET")
     @GetMapping("getCategoryList")
     public Result getCategoryList() {
         return Result.ok(articlePortalService.queryCategoryList());
+    }
+
+    @ApiOperation(value = "查询带有文章数量的分类列表")
+    @GetMapping("/category/getCategoryListWithArticleCount")
+    public Result getCategoryListWithArticleCount() {
+        return Result.ok(articlePortalService.getCategoryListWithArticleCount());
     }
 
     @ApiOperation(value = "首页文章排行", notes = "首页文章排行", httpMethod = "GET")
@@ -98,18 +120,19 @@ public class ArticlePortalController extends BaseController {
     @GetMapping("rank/{id}")
     @ApiOperation(value = "查询个人中心热门文章", notes = "查询个人中心热门文章", httpMethod = "GET")
     public Result queryGoodArticleListOfAuthor(@PathVariable("id") String authorId) {
-        long size = redisCache.zSetSize(RedisConst.Z_SET_ARTICLE_USER_RANK);
+        String rankKey = RedisConst.Z_SET_ARTICLE_USER_RANK + SysConst.SYMBOL_COLON + authorId;
+        long size = redisCache.zSetSize(rankKey);
         if (size == 0) {
             List<Article> list = articlePortalService.queryGoodArticleListOfAuthor(authorId);
             for (Article article : list) {
                 int influence = computeArticleInfluence(article.getId());
                 String articleJson = JsonUtils.objectToJson(article);
-                redisCache.zSetAdd(RedisConst.Z_SET_ARTICLE_USER_RANK, articleJson, influence);
-                redisCache.expire(RedisConst.Z_SET_ARTICLE_USER_RANK, 5, TimeUnit.MINUTES);
+                redisCache.zSetAdd(rankKey, articleJson, influence);
+                redisCache.expire(rankKey, 5, TimeUnit.MINUTES);
             }
         }
         // 默认只展示5篇热门文章
-        Set<String> articleJson = redisCache.zSetRevRange(RedisConst.Z_SET_ARTICLE_USER_RANK, SysConst.NUM_ZERO, SysConst.NUM_FOUR);
+        Set<String> articleJson = redisCache.zSetRevRange(rankKey, SysConst.NUM_ZERO, SysConst.NUM_FOUR);
         List<UserArticleRank> result = new ArrayList<>();
         for (String json : articleJson) {
             Article article = JsonUtils.jsonToPojo(json, Article.class);
@@ -136,7 +159,7 @@ public class ArticlePortalController extends BaseController {
 
     @GetMapping("timeline")
     @ApiOperation(value = "主页文章时间线功能", notes = "主页文章时间线功能", httpMethod = "GET")
-    public Result timeline(@RequestParam String userId, @RequestParam Integer page, @RequestParam Integer pageSize) {
+    public Result timeline(@RequestParam(required = false) String userId, @RequestParam Integer page, @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
         PagedResult result = articlePortalService.timeline(userId, page, pageSize);
         return Result.ok(result);
@@ -144,7 +167,7 @@ public class ArticlePortalController extends BaseController {
 
     @GetMapping("getArticleListByCategoryId")
     @ApiOperation(value = "主页分类功能", notes = "主页分类功能", httpMethod = "GET")
-    public Result getArticleListByCategoryId(@RequestParam String userId, @RequestParam String categoryId, @RequestParam Integer page, @RequestParam Integer pageSize) {
+    public Result getArticleListByCategoryId(@RequestParam(required = false) String userId, @RequestParam(required = false) String categoryId, @RequestParam Integer page, @RequestParam Integer pageSize) {
         return Result.ok(articlePortalService.queryArticleListByCategoryId(userId, categoryId, page, pageSize));
     }
 
@@ -180,62 +203,48 @@ public class ArticlePortalController extends BaseController {
     // private methods
 
     private PagedResult rebuildArticleGrid(PagedResult gridResult) {
-        String articleListJson = JsonUtils.objectToJson(gridResult.getRows());
-        List<Article> rows = JsonUtils.jsonToList(articleListJson, Article.class);
-        Set<String> idSet = new HashSet<>();
-        List<String> idList = new ArrayList<>();
-        for (Article article : rows) {
-            idSet.add(article.getAuthorId());
-            // 设置文章点赞数 收藏数等等
-            idList.add(RedisConst.REDIS_ARTICLE_READ_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-            idList.add(RedisConst.REDIS_ARTICLE_STAR_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-            idList.add(RedisConst.REDIS_ARTICLE_COLLECT_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-            idList.add(RedisConst.REDIS_ARTICLE_COMMENT_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-
-
+        @SuppressWarnings("unchecked")
+        List<Article> rows = (List<Article>) gridResult.getRows();
+        if (rows == null || rows.isEmpty()) {
+            gridResult.setRows(Collections.emptyList());
+            return gridResult;
         }
-        // redis multi get
-        List<String> countsRedisList = redisCache.mGet(idList);
 
-        List<UserBasicInfo> authorList = getUserInfoListByIdsClient(idSet);
-        List<IndexArticle> indexArticleList = new ArrayList<>();
-        int j = 0;
+        Set<String> authorIds = new HashSet<>();
+        Set<String> articleIds = new HashSet<>();
+        List<String> counterKeys = new ArrayList<>(rows.size() * 3);
         for (Article article : rows) {
-            IndexArticle indexArticle = new IndexArticle();
-            BeanUtils.copyProperties(article, indexArticle);
-            UserBasicInfo authorInfo = getAuthorInfoIfPresent(article.getAuthorId(), authorList);
-            indexArticle.setAuthorVO(authorInfo);
-            String readCountsStr;
-            String starCountsStr;
-            String collectCountsStr;
-            String commentCountsStr;
-            readCountsStr = countsRedisList.get(j++);
-            starCountsStr = countsRedisList.get(j++);
-            collectCountsStr = countsRedisList.get(j++);
-            commentCountsStr = countsRedisList.get(j++);
-            int readCounts = 0;
-            int starCounts = 0;
-            int collectCounts = 0;
-            int commentCounts = 0;
-            if (StringUtils.isNotBlank(readCountsStr)) {
-                readCounts = Integer.parseInt(readCountsStr);
-            }
-            if (StringUtils.isNotBlank(starCountsStr)) {
-                starCounts = Integer.parseInt(starCountsStr);
-            }
-            if (StringUtils.isNotBlank(collectCountsStr)) {
-                collectCounts = Integer.parseInt(collectCountsStr);
-            }
-            if (StringUtils.isNotBlank(commentCountsStr)) {
-                commentCounts = Integer.parseInt(commentCountsStr);
-            }
-            indexArticle.setReadCounts(readCounts);
-            indexArticle.setStarCounts(starCounts);
-            indexArticle.setCommentCounts(commentCounts);
-            indexArticle.setCollectCounts(collectCounts);
-            indexArticleList.add(indexArticle);
+            authorIds.add(article.getAuthorId());
+            articleIds.add(article.getId());
+            String suffix = SysConst.SYMBOL_COLON + article.getId();
+            counterKeys.add(RedisConst.REDIS_ARTICLE_READ_COUNTS + suffix);
+            counterKeys.add(RedisConst.REDIS_ARTICLE_STAR_COUNTS + suffix);
+            counterKeys.add(RedisConst.REDIS_ARTICLE_COMMENT_COUNTS + suffix);
         }
-        gridResult.setRows(indexArticleList);
+        List<String> counterValues = redisCache.mGet(counterKeys);
+        Map<String, Integer> collectorCounts = articleDetailService.countArticleCollectors(articleIds);
+
+        List<UserBasicInfo> authors;
+        try {
+            authors = getUserInfoListByIdsClient(authorIds);
+        } catch (FeignException e) {
+            log.warn("查询文章作者信息失败，状态码 {}", e.status());
+            authors = Collections.emptyList();
+        }
+
+        List<IndexArticle> articles = new ArrayList<>(rows.size());
+        int counter = 0;
+        for (Article article : rows) {
+            IndexArticle item = new IndexArticle();
+            BeanUtils.copyProperties(article, item);
+            item.setAuthorVO(getAuthorInfoIfPresent(article.getAuthorId(), authors));
+            item.setReadCounts(NumberUtils.toInt(counterValues.get(counter++), ObjectUtils.defaultIfNull(article.getReadCounts(), 0)));
+            item.setStarCounts(NumberUtils.toInt(counterValues.get(counter++), ObjectUtils.defaultIfNull(article.getStarCounts(), 0)));
+            item.setCollectCounts(collectorCounts.getOrDefault(article.getId(), 0));
+            item.setCommentCounts(NumberUtils.toInt(counterValues.get(counter++), ObjectUtils.defaultIfNull(article.getCommentCounts(), 0)));
+            articles.add(item);
+        }
+        gridResult.setRows(articles);
         return gridResult;
     }
 

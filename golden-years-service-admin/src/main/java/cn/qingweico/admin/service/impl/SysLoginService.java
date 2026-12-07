@@ -1,6 +1,9 @@
 package cn.qingweico.admin.service.impl;
 
 import cn.qingweico.security.context.AuthenticationContextHolder;
+import cn.qingweico.admin.ruoyi.framework.manager.AsyncManager;
+import cn.qingweico.admin.ruoyi.framework.manager.factory.AsyncFactory;
+import cn.qingweico.admin.ruoyi.common.constant.Constants;
 
 import cn.qingweico.exception.user.UserNotExistsException;
 import cn.qingweico.exception.user.UserPasswordNotMatchException;
@@ -65,6 +68,7 @@ public class SysLoginService {
             // 该方法会去调用UserDetailsServiceImpl.loadUserByUsername
             authentication = authenticationManager.authenticate(authenticationToken);
         } catch (Exception e) {
+            AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, "后台认证失败"));
             // 认证没有通过
             if (e instanceof BadCredentialsException) {
                 throw new UserPasswordNotMatchException();
@@ -76,6 +80,8 @@ public class SysLoginService {
         }
         // 认证通过, 生成 jwt 返回
         LoginUser loginUser = (LoginUser) authentication.getPrincipal();
+        loginUser.setPassword(null);
+        AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_SUCCESS, "后台登录成功"));
         // 生成token
         return tokenService.createToken(loginUser);
     }

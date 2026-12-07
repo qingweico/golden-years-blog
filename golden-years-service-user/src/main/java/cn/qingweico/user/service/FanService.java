@@ -2,12 +2,12 @@ package cn.qingweico.user.service;
 
 
 import cn.qingweico.entity.Fans;
-import cn.qingweico.enums.Sex;
 import cn.qingweico.user.entity.RegionRatioVO;
 import cn.qingweico.util.PagedResult;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -63,7 +63,7 @@ public interface FanService extends IService<Fans> {
      * @param sex      查询条件: 性别
      * @return 粉丝数量
      */
-    Integer queryFansCounts(String authorId, Sex sex);
+    Map<String, Object> queryFansCounts(String authorId);
 
     /**
      * 根据地域分布查询粉丝数量

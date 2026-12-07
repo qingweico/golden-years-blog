@@ -1,117 +1,78 @@
 <template>
   <div class="app-container">
-    <!-- 查询和其他操作 -->
-    <div class="filter-container" style="margin: 10px 0 10px 0;">
-      <el-form :inline="true" label-width="68px" style="margin-bottom: 8px;">
-        <el-input
-            clearable
-            class="filter-item"
-            style="width: 250px;"
-            v-model="queryParams.linkName"
-            placeholder="请输入友情链接名称"
-            @keyup.enter.native="handleSearch">
-        </el-input>
-        <el-select
-            v-model="queryParams.isDelete"
-            style="width: 140px"
-            clearable
-            placeholder="状态"
-            @keyup.enter.native="handleSearch">
-          <el-option value="0" label="可用"></el-option>
-          <el-option value="1" label="不可用"></el-option>
+    <el-form :model="queryParams" :inline="true" size="small" @submit.native.prevent="handleSearch">
+      <el-form-item label="链接名称" prop="linkName">
+        <el-input v-model="queryParams.linkName" placeholder="请输入友情链接名称" clearable />
+      </el-form-item>
+      <el-form-item label="状态" prop="isDelete">
+        <el-select v-model="queryParams.isDelete" placeholder="链接状态" clearable>
+          <el-option value="0" label="可用" />
+          <el-option value="1" label="不可用" />
         </el-select>
-        <el-button style="margin-left: 10px;" class="filter-item" type="primary" icon="el-icon-search"
-                   @click="handleSearch">查找
-        </el-button>
-        <el-button style="margin-left: 10px;" icon="el-icon-edit" class="filter-item" type="primary"
-                   @click="handleAdd">添加
-        </el-button>
-        <el-button class="filter-item" type="danger" @click="handleDeleteBatch" icon="el-icon-delete">删除选中</el-button>
-        <el-button icon="el-icon-refresh" @click="refresh">重置</el-button>
-      </el-form>
-    </div>
-    <el-table :data="tableData"
-              ref="articleTable"
-              style="width: 100%"
-              @selection-change="handleSelectionChange">
-      <el-table-column type="selection"></el-table-column>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="refresh">重置</el-button>
+      </el-form-item>
+    </el-form>
 
-      <el-table-column label="序号" width="60" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.$index + 1 }}</span>
-        </template>
-      </el-table-column>
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button type="primary" plain size="mini" icon="el-icon-plus" @click="handleAdd">新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button type="danger" plain size="mini" icon="el-icon-delete" :disabled="!multipleSelection.length" @click="handleDeleteBatch">删除</el-button>
+      </el-col>
+    </el-row>
 
-      <el-table-column label="链接名称" width="160" align="center">
-        <template slot-scope="scope">
-          <span @click="onClick(scope.row)" style="cursor:pointer;">{{ scope.row.linkName }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="链接地址" width="200" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.linkUrl }}</span>
-        </template>
-      </el-table-column>
-
+    <el-table :data="tableData" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="50" align="center" />
+      <el-table-column label="序号" type="index" width="60" align="center" />
+      <el-table-column label="链接名称" prop="linkName" min-width="160" show-overflow-tooltip />
+      <el-table-column label="链接地址" prop="linkUrl" min-width="200" show-overflow-tooltip />
       <el-table-column label="状态" width="100" align="center">
-        <template slot-scope="scope">
-          <el-tag type="success" v-if="scope.row.isDelete === 0">可用</el-tag>
-          <el-tag type="danger" v-else>不可用</el-tag>
+        <template slot-scope="{ row }">
+          <el-tag v-if="row.isDelete === 0" type="success">可用</el-tag>
+          <el-tag v-else type="danger">不可用</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="注册时间" width="150" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.createTime }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="更新时间" width="150" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.updateTime }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" fixed="right" min-width="150" align="center">
-        <template slot-scope="scope">
-          <el-button @click="handleEdit(scope.row)" type="primary" size="small">编辑</el-button>
-          <el-button @click="handleDelete(scope.row)" type="danger" size="small">删除</el-button>
+      <el-table-column label="注册时间" prop="createTime" width="160" align="center" />
+      <el-table-column label="更新时间" prop="updateTime" width="160" align="center" />
+      <el-table-column label="操作" min-width="140" align="center" class-name="small-padding fixed-width">
+        <template slot-scope="{ row }">
+          <el-button size="mini" type="text" icon="el-icon-edit" @click="handleEdit(row)">修改</el-button>
+          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
 
-    <el-dialog :title="title"
-               :visible.sync="dialogFormVisible"
-               :before-close="closeDialog" width="30%">
-      <el-form label-width="80px" :model="form" :rules="rules" ref="form">
+    <pagination
+      v-show="records > 0"
+      :total="records"
+      :page.sync="currentPage"
+      :limit="pageSize"
+      layout="total, prev, pager, next, jumper"
+      @pagination="getFriendLinkList"
+    />
+
+    <el-dialog :title="title" :visible.sync="dialogFormVisible" :before-close="closeDialog" width="min(500px, calc(100vw - 32px))" append-to-body>
+      <el-form ref="form" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="链接名称" prop="linkName">
-          <el-input v-model="form.linkName" @input="isChange = true"></el-input>
+          <el-input v-model="form.linkName" @input="isChange = true" />
         </el-form-item>
         <el-form-item label="链接地址" prop="linkUrl">
-          <el-input v-model="form.linkUrl" @input="isChange = true"></el-input>
+          <el-input v-model="form.linkUrl" @input="isChange = true" />
         </el-form-item>
         <el-form-item label="状态">
-          <el-switch
-              v-model="status"
-              active-color="#13ce66"
-              inactive-color="#ff4949">
-          </el-switch>
+          <el-switch v-model="status" />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button @click="handleCancel">取 消</el-button>
         <el-button type="primary" @click="saveEdit">确 定</el-button>
+        <el-button @click="handleCancel">取 消</el-button>
       </div>
     </el-dialog>
-
-    <!--分页-->
-    <div class="block">
-      <el-pagination
-          @current-change="handleCurrentChange"
-          :current-page.sync="currentPage"
-          :page-size="pageSize"
-          layout="total, prev, pager, next, jumper"
-          :total="records"></el-pagination>
-    </div>
   </div>
-
 </template>
 
 <script>
@@ -286,10 +247,6 @@ export default {
       }
       this.getFriendLinkList();
     },
-    handleCurrentChange(val) {
-      this.currentPage = val;
-      this.getFriendLinkList();
-    },
     clearData() {
       this.form = {
         id: "",
@@ -301,7 +258,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-</style>

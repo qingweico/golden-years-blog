@@ -44,8 +44,8 @@ public class UserController extends BaseController {
     public Result query(@RequestParam String nickname,
                         @RequestParam String status,
                         @RequestParam String mobile,
-                        @RequestParam Date startDate,
-                        @RequestParam Date endDate,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate,
                         @RequestParam Integer page,
                         @RequestParam Integer pageSize) {
 
@@ -103,6 +103,12 @@ public class UserController extends BaseController {
         }
         // 根据用户id查询用户基本信息
         User user = getUser(userId);
+        if (user == null) {
+            return Result.r(Response.USER_NOT_EXIST_ERROR);
+        }
+        if (UserStatus.DISABLE.getVal().equals(user.getAvailable())) {
+            return Result.error(Response.DISABLE_USER.msg());
+        }
         UserBasicInfo ubi = new UserBasicInfo();
         BeanUtils.copyProperties(user, ubi);
 
@@ -113,10 +119,6 @@ public class UserController extends BaseController {
         ubi.setMyFansCounts(myFanCounts);
         ubi.setMyFollowCounts(myFollowCounts);
 
-        String available = user.getAvailable();
-        if (UserStatus.AVAILABLE.getVal().equals(available)) {
-            return Result.error(Response.DISABLE_USER.msg());
-        }
         return Result.ok(ubi);
     }
 
@@ -151,9 +153,15 @@ public class UserController extends BaseController {
     public Result getLoginLogList(@RequestParam String userId,
                                   @RequestParam Integer page,
                                   @RequestParam Integer pageSize) {
-
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        if (!userId.equals(user.getId())) {
+            return Result.r(Response.UNAUTHORIZED);
+        }
         checkPagingParams(page, pageSize);
-        PagedResult res = loginLogService.getLoginLogList(userId, page, pageSize);
+        PagedResult res = loginLogService.getLoginLogList(user.getId(), page, pageSize);
         return Result.ok(res);
     }
 

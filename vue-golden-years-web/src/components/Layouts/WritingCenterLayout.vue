@@ -1,35 +1,19 @@
 <template>
-  <body>
   <div id="mainPage" class="mainBody">
     <div id="whiteHeader" class="white-header">
       <div class="head_wrapper">
         <router-link to="/">
           <a class="logo">博客首页</a>
         </router-link>
-        <div class="right-me-info">
-          <router-link :to="{path: '/homepage', query: {id: this.userInfo.id}}">
-            <div class="pic">
-              <el-avatar :src="userInfo.face" :size="40"/>
-            </div>
-          </router-link>
-          <el-dropdown>
-            <span class="el-dropdown-link" style="font-weight: 300">消息</span>
-            <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item>评论</el-dropdown-item>
-              <el-dropdown-item>点赞</el-dropdown-item>
-              <el-dropdown-item>关注</el-dropdown-item>
-              <el-dropdown-item>私信</el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown>
-        </div>
-
-
+        <router-link class="right-me-info" :to="{path: '/homepage', query: {id: userInfo.id}}" aria-label="个人主页">
+          <portal-avatar :src="userInfo.face" :size="40" />
+        </router-link>
       </div>
 
     </div>
 
     <!-- 页面容器 -->
-    <div class="container">
+    <div class="writing-center-layout">
       <div id="all-menus" class="all-menus">
 
         <ul class="menu-list shadow">
@@ -108,21 +92,22 @@
           </li>
         </ul>
       </div>
-      <div>
+      <main class="writing-center-content">
         <router-view/>
-      </div>
+      </main>
     </div>
   </div>
-  </body>
 </template>
 
 <script>
+import PortalAvatar from "@/components/PortalAvatar";
 import {mapGetters, mapMutations} from "vuex";
 import {delCookie, getCookie} from "@/utils/cookie";
 import {authVerify} from "@/api/user";
 
 
 export default {
+  components: { PortalAvatar },
   name: "WritingCenterLayout",
   data() {
     return {
@@ -195,34 +180,23 @@ export default {
 </script>
 
 <style scoped>
-body {
-  background-color: #eef0f1;
-  overflow-y: auto;
-  width: 100%;
-  height: 100%;
-  font-size: 14px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 .white-header {
   background-color: #ffffff;
   height: 58px;
   top: 0;
   left: 0;
   position: fixed;
-  width: 100vw;
+  width: 100%;
   z-index: 1000;
   box-shadow: 0 2px 4px 0 rgba(9, 9, 9, 0.08);
-  min-width: 1220px;
+
 }
 
 .head_wrapper {
   margin: 0 auto;
   height: 100%;
   z-index: 100;
-  width: 1180px;
+  width: min(1200px, calc(100% - 32px));
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -231,7 +205,7 @@ body {
 }
 
 .head_wrapper .logo {
-  color: #920784;
+  color: #1a1a1a;
   text-decoration: none;
   font-size: 22px;
   font-weight: 700;
@@ -240,31 +214,32 @@ body {
 
 .right-me-info {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: center;
 }
 
-.right-me-info .pic {
-  margin-right: 30px;
+.writing-center-layout {
+  width: min(1200px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 82px 0 32px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
 }
 
-.container {
-  width: 1170px;
-  margin: 80px 50px;
-  display: flex;
-  flex-direction: row;
+.writing-center-content {
+  min-width: 0;
 }
 
 .mainBody {
   min-height: 100vh;
   position: relative;
-  overflow: hidden;
+  background: var(--paper, #f5f5f5);
 }
 
 .menu-list {
   background-color: white;
-  width: 150px;
+  box-sizing: border-box;
   padding: 15px 35px;
 }
 
@@ -300,16 +275,23 @@ ol, ul {
 }
 
 .menu-item a:hover {
-  color: #920784;
+  color: #1a1a1a;
 }
 
 .menu-item .title {
-  color: #920784;
+  color: #1a1a1a;
 }
 
 .shadow {
   box-shadow: 0 0 5px 0 rgba(0, 0, 0, 0.05);
   margin-bottom: 10px;
   border-bottom: 1px solid #e6e6e6;
+}
+@media (max-width: 760px) {
+  .writing-center-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .menu-list { padding: 12px 16px; }
+  .menu-title-wrapper { margin-bottom: 4px; }
+  .menu-list li > ul { display: flex; flex-wrap: wrap; column-gap: 16px; }
+  .menu-item { padding-left: 0; }
 }
 </style>

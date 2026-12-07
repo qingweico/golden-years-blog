@@ -4,10 +4,13 @@ import cn.qingweico.security.entity.LoginUser;
 import cn.qingweico.global.RedisConst;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.util.*;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import cn.qingweico.util.uuid.IdUtils;
 import eu.bitwalker.useragentutils.UserAgent;
 import io.jsonwebtoken.Claims;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import javax.servlet.http.Cookie;
+import java.util.Arrays;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import org.apache.commons.lang3.StringUtils;
@@ -47,10 +50,12 @@ public class TokenService {
 
     protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
 
-    private static final Long MILLIS_MINUTE_TEN = 20 * 60 * 1000L;
+    private static final long REFRESH_WINDOW = 5 * MILLIS_MINUTE;
 
     @Resource
     private RedisCache redisCache;
+
+    private final ObjectMapper sessionMapper = new ObjectMapper();
 
     /**
      * 获取用户身份信息
@@ -65,7 +70,7 @@ public class TokenService {
                 // 解析对应的权限以及用户信息
                 String uuid = (String) claims.get(RedisConst.LOGIN_USER_KEY);
                 String userKey = getTokenKey(uuid);
-                return redisCache.getCacheObject(userKey);
+                return readSession(userKey);
             } catch (Exception e) {
                 // swallow
             }
@@ -116,7 +121,7 @@ public class TokenService {
     public void verifyToken(LoginUser loginUser) {
         long expireTime = loginUser.getExpireTime();
         long currentTime = System.currentTimeMillis();
-        if (expireTime - currentTime <= MILLIS_MINUTE_TEN) {
+        if (expireTime - currentTime <= REFRESH_WINDOW) {
             refreshToken(loginUser);
         }
     }
@@ -131,7 +136,7 @@ public class TokenService {
         loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_SECOND);
         // 根据uuid将loginUser缓存
         String userKey = getTokenKey(loginUser.getToken());
-        redisCache.setCacheObject(userKey, loginUser, expireTime, TimeUnit.MINUTES);
+        redisCache.setCacheObject(userKey, loginUser, expireTime, TimeUnit.SECONDS);
     }
 
     /**
@@ -195,9 +200,18 @@ public class TokenService {
         String header = HttpHeaders.AUTHORIZATION;
         String token = request.getHeader(header);
         if (StringUtils.isNotEmpty(token) && token.startsWith(SysConst.TOKEN_PREFIX)) {
-            token = token.replace(SysConst.TOKEN_PREFIX, StringUtils.EMPTY);
+            return token.substring(SysConst.TOKEN_PREFIX.length());
+        }
+        if ("/druid".equals(request.getServletPath()) && request.getCookies() != null) {
+            return Arrays.stream(request.getCookies()).filter(cookie -> "Admin-Token".equals(cookie.getName()))
+                    .map(Cookie::getValue).findFirst().orElse(null);
         }
         return token;
+    }
+
+    public LoginUser readSession(String key) {
+        Object stored = redisCache.getCacheObject(key);
+        return stored == null ? null : sessionMapper.convertValue(stored, LoginUser.class);
     }
 
     private String getTokenKey(String uuid) {

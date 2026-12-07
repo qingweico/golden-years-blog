@@ -4,7 +4,7 @@
 <configuration>
     <settings>
         <!--打印SQL语句-->
-        <setting name="logImpl" value="STDOUT_LOGGING"/>
+        <setting name="logImpl" value="SLF4J"/>
         <!--开启延迟加载-->
         <setting name="lazyLoadingEnabled" value="true"/>
         <!--开启驼峰命名转换-->
@@ -13,6 +13,7 @@
         <setting name="useColumnLabel" value="true"/>
     </settings>
     <plugins>
+        <plugin interceptor="com.github.pagehelper.PageInterceptor"/>
         <plugin interceptor="cn.qingweico.core.config.split.DynamicDataSourceInterceptor"/>
     </plugins>
 </configuration>

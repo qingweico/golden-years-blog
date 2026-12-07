@@ -2,7 +2,7 @@ import request from '@/utils/request'
 
 export function getSystemConfig(params) {
     return request({
-        url: process.env.GATEWAY_API + '/systemConfig/getSystemConfig',
+        url: '/systemConfig/getSystemConfig',
         method: 'get',
         params
     })
@@ -10,7 +10,7 @@ export function getSystemConfig(params) {
 
 export function cleanRedisByKey(params) {
     return request({
-        url: process.env.GATEWAY_API + '/systemConfig/cleanRedisByKey',
+        url: '/systemConfig/cleanRedisByKey',
         method: 'post',
         data: params
     })
@@ -18,7 +18,7 @@ export function cleanRedisByKey(params) {
 
 export function alterSystemConfig(params) {
     return request({
-        url: process.env.GATEWAY_API + '/systemConfig/alterSystemConfig',
+        url: '/systemConfig/alterSystemConfig',
         method: 'post',
         data: params
     })

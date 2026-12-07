@@ -9,10 +9,8 @@ import cn.qingweico.exception.GraceException;
 import cn.qingweico.global.RedisConst;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.result.Response;
-import cn.qingweico.util.DateUtils;
 import cn.qingweico.util.PagedResult;
-import cn.qingweico.util.SnowflakeIdWorker;
-import cn.qingweico.util.redis.RedisUtil;
+import cn.qingweico.core.utils.RedisUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -20,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -43,11 +40,7 @@ public class CategoryServiceImpl extends BaseService implements CategoryService 
     @Transactional(rollbackFor = RuntimeException.class)
     @Override
     public void createCategory(Category category) {
-        String id = SnowflakeIdWorker.nextId();
-        category.setId(id);
         category.setStatus(YesOrNo.YES.getVal());
-        category.setCreateTime(DateUtils.nowDateTime());
-        category.setUpdateTime(DateUtils.nowDateTime());
         if (categoryMapper.insert(category) > 0) {
             String k1 = RedisConst.REDIS_ARTICLE_CATEGORY;
             String k2 = RedisConst.REDIS_ARTICLE_CATEGORY_WITH_ARTICLE_COUNT;
@@ -60,7 +53,6 @@ public class CategoryServiceImpl extends BaseService implements CategoryService 
 
     @Override
     public void modifyCategory(Category category) {
-        category.setUpdateTime(DateUtils.nowDateTime());
         if (categoryMapper.updateById(category) > 0) {
             String k1 = RedisConst.REDIS_ARTICLE_CATEGORY;
             String k2 = RedisConst.REDIS_ARTICLE_CATEGORY_WITH_ARTICLE_COUNT;
@@ -90,8 +82,7 @@ public class CategoryServiceImpl extends BaseService implements CategoryService 
         if (StringUtils.isNotBlank(keyword)) {
             lqw.like(Category::getName, SysConst.DELIMITER_PERCENT + keyword + SysConst.DELIMITER_PERCENT);
         }
-        List<Category> list = categoryMapper.selectList(lqw);
-        return setterPagedGrid(list, page);
+        return queryPage(categoryMapper, lqw, page, pageSize);
     }
 
     @Override

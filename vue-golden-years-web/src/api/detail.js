@@ -15,6 +15,7 @@ export function incPagViews(params) {
     data.articleId = params;
     return request({
         url: process.env.GATEWAY_API + '/portal/article/incPagViews?articleId=' + params,
+        background: true,
         method: 'post',
         data: data
     })
@@ -52,6 +53,7 @@ export function getArticleStarCounts(params) {
 export function isStarThisArticle(params) {
     return request({
         url: process.env.GATEWAY_API + '/portal/article/isStar',
+        background: true,
         method: 'post',
         data: params
     })
@@ -71,6 +73,7 @@ export function getArticleCollectCounts(params) {
 export function isCollectThisArticle(params) {
     return request({
         url: process.env.GATEWAY_API + '/portal/article/isCollect',
+        background: true,
         method: 'post',
         data: params
     })
@@ -115,6 +118,7 @@ export function createFavorites(params) {
 export function incArticleHistory(params) {
     return request({
         url: process.env.GATEWAY_API + '/article/history/inc',
+        background: true,
         method: 'post',
         data: params
     })

@@ -1,6 +1,7 @@
 package cn.qingweico.core.config;
 
-import cn.qingweico.core.interceptor.*;
+import cn.qingweico.core.interceptor.ArticlePageViewsInterceptor;
+import cn.qingweico.core.interceptor.SmsInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -25,16 +26,10 @@ public class InterceptorConfig implements WebMvcConfigurer {
         return new ArticlePageViewsInterceptor();
     }
 
-    @Bean
-    public UserTokenInterceptor userTokenInterceptor() {
-        return new UserTokenInterceptor();
-    }
-
-
     @Override
     public void addInterceptors(@NotNull InterceptorRegistry registry) {
         registry.addInterceptor(smsInterceptor())
-                .addPathPatterns("/u/getSmsCode");
+                .addPathPatterns("/u/getSmsCode", "/u/auth/getSmsCode");
         registry.addInterceptor(articlePageViewsInterceptor())
                 .addPathPatterns("/portal/article/incPagViews");
     }

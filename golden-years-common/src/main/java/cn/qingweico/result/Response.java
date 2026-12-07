@@ -87,11 +87,7 @@ public enum Response {
     // 管理系统 56x ~ 57x
     CATEGORY_EXIST_ERROR(560, false, "文章分类已存在,请换一个分类名!"),
     USERNAME_EMPTY_ERROR(561, false, "用户名不能为空!"),
-    SYS_USERNAME_EXIST_ERROR(562, false, "用户名已存在!"),
     ADMIN_MOBILE_IS_PRESENT(563, false, "手机号已存在!"),
-    ADMIN_PASSWORD_ERROR(564, false, "密码错误!"),
-    SYS_USER_CREATE_ERROR(565, false, "添加系统用户失败!"),
-    ADMIN_PASSWORD_NULL_ERROR(566, false, "密码不能为空!"),
     SYS_USER_NOT_EXIT(567, false, "该用户不存在!"),
     FACE_EMPTY_ERROR(568, false, "人脸信息不能为空!"),
     FACE_LOGIN_ERROR(569, false, "人脸识别失败,请重试!"),

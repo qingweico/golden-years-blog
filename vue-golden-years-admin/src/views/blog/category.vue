@@ -1,334 +1,215 @@
 <template>
   <div class="app-container">
-    <!-- 查询和其他操作 -->
-    <div class="filter-container" style="margin: 10px 0 10px 0;">
-      <el-input
-          clearable
-          @keyup.enter.native="handleFind"
-          class="filter-item"
-          style="width: 200px;"
-          v-model="keyword"
-          placeholder="请输入分类名"
-      ></el-input>
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFind">查找</el-button>
-      <el-button class="filter-item" type="primary" @click="handleAdd" icon="el-icon-edit">添加分类</el-button>
-      <el-button class="filter-item" type="danger" @click="handleDeleteBatch" icon="el-icon-delete">删除选中</el-button>
-      <el-button
-          class="filter-item"
-          type="info"
-          @click="handleArticleSortByCount"
-          icon="el-icon-document">博客数量排序
-      </el-button>
-      <el-button icon="el-icon-refresh" @click="resetQuery">重置</el-button>
-    </div>
-    <el-table :data="tableData"
-              @selection-change="handleSelectionChange"
-              style="width: 100%">
-      <el-table-column type="selection"></el-table-column>
-      <el-table-column label="序号" width="60" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.$index + 1 }}</span>
+    <el-form v-show="showSearch" :model="query" size="small" inline @submit.native.prevent="search">
+      <el-form-item label="分类名称">
+        <el-input v-model="query.keyword" placeholder="请输入分类名称" clearable />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button type="primary" plain size="mini" icon="el-icon-plus" @click="edit()">新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="success"
+          plain
+          size="mini"
+          icon="el-icon-edit"
+          :disabled="selected.length !== 1"
+          @click="edit(selected[0])"
+        >修改</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="danger"
+          plain
+          size="mini"
+          icon="el-icon-delete"
+          :disabled="!selected.length"
+          @click="remove(selected)"
+        >删除</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button type="info" plain size="mini" icon="el-icon-sort" @click="toggleSort">
+          {{ query.sort ? '按创建时间排序' : '按文章数排序' }}
+        </el-button>
+      </el-col>
+      <right-toolbar :show-search.sync="showSearch" @queryTable="load" />
+    </el-row>
+
+    <el-table v-loading="loading" :data="rows" row-key="id" @selection-change="selected = $event">
+      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="分类名称" prop="name" min-width="140" show-overflow-tooltip />
+      <el-table-column label="分类介绍" prop="description" min-width="220" show-overflow-tooltip />
+      <el-table-column label="文章数" prop="articleCount" width="90" align="center">
+        <template slot-scope="{ row }">{{ row.articleCount == null ? '—' : row.articleCount }}</template>
+      </el-table-column>
+      <el-table-column label="状态" width="90" align="center" prop="status">
+        <template slot-scope="{ row }">
+          <el-tag :type="Number(row.status) === 1 ? 'success' : 'info'" size="small">
+            {{ Number(row.status) === 1 ? '可用' : '停用' }}
+          </el-tag>
         </template>
       </el-table-column>
-
-      <el-table-column label="分类名" width="150" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.name }}</span>
-        </template>
+      <el-table-column label="创建时间" prop="createTime" width="164" align="center">
+        <template slot-scope="{ row }">{{ parseTime(row.createTime) || '—' }}</template>
       </el-table-column>
-
-      <el-table-column label="分类介绍" width="150" align="center">
-        <template slot-scope="scope">
-          <span>{{ scope.row.description }}</span>
-        </template>
+      <el-table-column label="更新时间" prop="updateTime" width="164" align="center">
+        <template slot-scope="{ row }">{{ parseTime(row.updateTime) || '—' }}</template>
       </el-table-column>
-
-      <el-table-column label="文章数" width="150" align="center" prop="clickCount">
-        <template slot-scope="scope">
-          <span>{{ scope.row.eachCategoryArticleCount }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="150" align="center" prop="clickCount">
-        <template slot-scope="scope">
-          <el-tag v-if="scope.row.status === 1">可用</el-tag>
-          <el-tag type="danger" v-if="scope.row.status === 0">不可用</el-tag>
-        </template>
-      </el-table-column>
-
-
-      <el-table-column label="创建时间" width="150" align="center" prop="createTime">
-        <template slot-scope="scope">
-          <span>{{ scope.row.createTime }}</span>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="更新时间" width="150" align="center" prop="createTime">
-        <template slot-scope="scope">
-          <span>{{ scope.row.updateTime }}</span>
-        </template>
-      </el-table-column>
-
-
-      <el-table-column label="操作" fixed="right" align="center" min-width="250">
-        <template slot-scope="scope">
-          <el-button @click="handleEdit(scope.row)" type="primary" size="small">编辑</el-button>
-          <el-button @click="handleDelete(scope.row)" type="danger" size="small">删除</el-button>
+      <el-table-column label="操作" width="132" align="center" :fixed="$store.getters.device === 'desktop' ? 'right' : false" class-name="small-padding fixed-width">
+        <template slot-scope="{ row }">
+          <el-button type="text" size="mini" icon="el-icon-edit" @click="edit(row)">修改</el-button>
+          <el-button type="text" size="mini" icon="el-icon-delete" @click="remove([row])">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
 
-    <!--分页-->
-    <div class="block">
-      <el-pagination
-          @current-change="handleCurrentChange"
-          :current-page.sync="currentPage"
-          :page-size="pageSize"
-          layout="total, prev, pager, next, jumper"
-          :total="records"
-      ></el-pagination>
-    </div>
+    <pagination v-show="total > 0" :total="total" :page.sync="query.page" :limit.sync="query.pageSize" @pagination="load" />
 
-    <!-- 添加或修改对话框 -->
-    <el-dialog :title="title" :visible.sync="dialogFormVisible" :before-close="closeDialog">
-      <el-form :model="form" :rules="rules" ref="form">
-        <el-form-item label="分类名称" :label-width="formLabelWidth" prop="name">
-          <el-input v-model="form.name" @input="isChange = true"></el-input>
+    <el-dialog class="content-dialog" :title="form.id ? '修改分类' : '新增分类'" :visible.sync="open" width="min(500px, calc(100vw - 32px))" append-to-body>
+      <el-form ref="form" :model="form" :rules="rules" label-width="90px">
+        <el-form-item label="分类名称" prop="name">
+          <el-input v-model.trim="form.name" placeholder="请输入分类名称" maxlength="10" />
         </el-form-item>
-
-        <el-form-item label="分类介绍" :label-width="formLabelWidth" prop="description">
-          <el-input v-model="form.description" @input="isChange = true"
-                    :autosize="{ minRows: 3, maxRows: 10}"
-                    type="textarea"></el-input>
+        <el-form-item label="分类介绍" prop="description">
+          <el-input
+            v-model.trim="form.description"
+            type="textarea"
+            :rows="3"
+            maxlength="100"
+            show-word-limit
+            placeholder="请输入分类介绍"
+          />
         </el-form-item>
-
-        <el-form-item label="状态" :label-width="formLabelWidth">
-          <el-switch
-              v-model="form.status"
-              active-color="#13ce66"
-              inactive-color="#ff4949">
-          </el-switch>
+        <el-form-item v-if="form.id" label="状态" prop="status">
+          <el-radio-group v-model="form.status">
+            <el-radio :label="1">可用</el-radio>
+            <el-radio :label="0">停用</el-radio>
+          </el-radio-group>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button @click="handleCancel">取 消</el-button>
-        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button type="primary" :loading="saving" @click="save">确 定</el-button>
+        <el-button @click="open = false">取 消</el-button>
       </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
-
-import {
-  deleteCategory,
-  saveOrUpdateCategory,
-  batchDeleteCategory,
-  getCategoryListWithArticleCount
-} from "@/api/blog";
+import { batchDeleteCategory, deleteCategory, getCategoryListWithArticleCount, saveOrUpdateCategory } from '@/api/blog'
+import { getBlogCountByBlogCategory } from '@/api/index'
 
 export default {
+  name: 'Category',
+  beforeRouteLeave(to, from, next) {
+    this.open = false
+    next()
+  },
   data() {
     return {
-      // 多选, 用于批量删除
-      multipleSelection: [],
-      tableData: [],
-      keyword: "",
-      sort: false,
-      currentPage: 1,
-      pageSize: 10,
-      records: 0,
-      totalPage: 0,
-      title: "增加分类",
-      // 控制弹出框
-      dialogFormVisible: false,
-      isChange: false,
-      formLabelWidth: "120px",
-      isEditForm: false,
-      form: {
-        id: null,
-        name: null,
-        oldName: null,
-        description: null,
-        status: false
-      },
+      query: { keyword: '', sort: false, page: 1, pageSize: 10 },
+      rows: [],
+      selected: [],
+      total: 0,
+      showSearch: true,
+      loading: false,
+      saving: false,
+      open: false,
+      form: {},
       rules: {
-        name: [
-          {required: true, message: '分类名称不能为空', trigger: 'blur'},
-          {min: 1, max: 10, message: '长度在1到10个字符'},
-        ],
-        description: [
-          {required: true, message: '分类描述不能为空', trigger: 'blur'},
-          {min: 1, max: 100, message: '长度在1到100个字符'},
-        ]
+        name: [{ required: true, message: '分类名称不能为空', trigger: 'blur' }],
+        description: [{ required: true, message: '分类介绍不能为空', trigger: 'blur' }]
       }
-    };
+    }
   },
   created() {
-    this.categoryList();
+    this.load()
   },
-  watch: {},
   methods: {
-    categoryList() {
-      let params = new URLSearchParams();
-      params.append("keyword", this.keyword.trim());
-      params.append("page", this.currentPage);
-      params.append("sort", this.sort);
-      params.append("pageSize", this.pageSize);
-      getCategoryListWithArticleCount(params).then(res => {
-        this.tableData = res.data.rows;
-        this.records = res.data.records;
-        this.totalPages = res.data.totalPages;
-      })
-    },
-    clearData() {
-      this.form = {
-        id: null,
-        name: null,
-        oldName: null,
-        description: null,
-        status: false,
-      }
-    },
-    // 关闭窗口
-    closeDialog(done) {
-      // 清除本次的校验信息
-      this.$refs.form.clearValidate();
-      if (this.isChange) {
-        this.$confirm("是否放弃本次操作", "提示", {
-          confirmButtonText: "确定",
-          cancelButtonText: "取消",
-          type: "warning"
-        }).then(() => {
-          this.clearStatus();
-          done();
-        }).catch(() => {
-          /**cancel**/
-        });
-      } else {
-        this.clearStatus();
-      }
-    },
-    clearStatus() {
-      this.dialogFormVisible = false;
-      this.clearData();
-      this.isChange = false;
-    },
-    handleFind() {
-      this.categoryList();
-    },
-    handleAdd() {
-      this.title = "增加分类"
-      this.dialogFormVisible = true;
-      this.clearData();
-      this.isEditForm = false;
-    },
-    handleCancel() {
-      this.dialogFormVisible = false;
-      // 清除本次的校验信息
-      this.$refs.form.clearValidate();
-    },
-    // 通过博客数量排序
-    handleArticleSortByCount() {
-      this.$confirm(
-          "此操作将根据博博客数量进行排序, 是否继续?",
-          "提示",
-          {
-            confirmButtonText: "确定",
-            cancelButtonText: "取消",
-            type: "warning"
-          }
-      ).then(() => {
-        this.sort = true;
-        this.categoryList();
-      })
-    },
-    handleDeleteBatch() {
-      const that = this;
-      if (that.multipleSelection.length <= 0) {
-        this.$message.error("请先选中需要删除的内容!")
-        return;
-      }
-      this.$confirm("此操作将把选中的类别删除, 是否继续?", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }).then(() => {
-        let ids = [];
-        for (let item of that.multipleSelection) {
-          ids.push(item.id);
-        }
-        batchDeleteCategory(ids).then(response => {
-          this.$message.success(response.msg);
-          that.multipleSelection = [];
-          this.categoryList();
-        })
-      })
-    },
-    handleEdit(row) {
-      this.title = "编辑分类"
-      this.dialogFormVisible = true;
-      this.isEditForm = true;
-      this.form.id = row.id;
-      this.form.oldName = row.name;
-      this.form.name = row.name;
-      this.form.description = row.description;
-      this.form.status = !!row.status;
-    },
-    handleDelete(row) {
-      this.$confirm("此操作将把分类删除, 是否继续?", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }).then(() => {
-        deleteCategory(row.id).then(result => {
-          this.categoryList();
-          this.$message.success(result.msg);
-        })
-      })
-    },
-    handleCurrentChange(val) {
-      this.currentPage = val;
-      this.categoryList();
-    },
-    // 改变多选
-    handleSelectionChange(val) {
-      this.multipleSelection = val;
-    },
-    getBlogCategoryNameById(categoryId) {
-      let categoryList = this.tableData;
-      alert(JSON.stringify(categoryList))
-      for (let i = 0; i < categoryList.length; i++) {
-        if (categoryId === categoryList[i].id) {
-          return categoryList[i].name;
-        }
-      }
+    search() {
+      this.query.page = 1
+      return this.load()
     },
     resetQuery() {
-      this.keyword = "";
-      this.sort = false;
-      this.categoryList();
+      this.query.keyword = ''
+      this.query.sort = false
+      return this.search()
     },
-    submitForm() {
-      this.$refs.form.validate((valid) => {
-        if (valid) {
-          this.form.status = Number(this.form.status);
-          if (this.isEditForm) {
-            saveOrUpdateCategory(this.form).then(response => {
-              this.$message.success(response.msg);
-              this.dialogFormVisible = false;
-              this.categoryList();
-            });
-          } else {
-            saveOrUpdateCategory(this.form).then(response => {
-              this.$message.success(response.msg);
-              this.dialogFormVisible = false;
-              this.categoryList();
-            });
-          }
+    toggleSort() {
+      this.query.sort = !this.query.sort
+      return this.search()
+    },
+    async load() {
+      this.loading = true
+      try {
+        const { keyword, sort, page, pageSize } = this.query
+        const countsRequest = getBlogCountByBlogCategory()
+          .then(({ data }) => new Map(data.map(item => [String(item.id), Number(item.eachCategoryArticleCount)])))
+          .catch(() => null)
 
+        // The category endpoint pages by creation time. Fetch the matching rows before sorting by count.
+        const sortedCounts = sort ? await countsRequest : null
+        const params = new URLSearchParams({
+          keyword: keyword.trim(),
+          sort,
+          page: sortedCounts ? 1 : page,
+          pageSize: sortedCounts ? Math.max(sortedCounts.size, pageSize) : pageSize
+        })
+        const [{ data }, counts] = await Promise.all([getCategoryListWithArticleCount(params), countsRequest])
+        const rows = data.rows.map(row => ({ ...row, articleCount: counts && counts.get(String(row.id)) }))
+        if (sortedCounts) {
+          rows.sort((a, b) => (b.articleCount || 0) - (a.articleCount || 0))
         }
-      });
+        const offset = (page - 1) * pageSize
+        this.rows = sortedCounts ? rows.slice(offset, offset + pageSize) : rows
+        this.total = data.totalNumber
+      } catch {
+        // Request errors are shown by the shared interceptor.
+      } finally {
+        this.loading = false
+      }
+    },
+    edit(row) {
+      this.form = row
+        ? { id: row.id, name: row.name, oldName: row.name, description: row.description, status: Number(row.status) }
+        : { id: null, name: '', description: '', status: 1 }
+      this.open = true
+      this.$nextTick(() => this.$refs.form.clearValidate())
+    },
+    save() {
+      this.$refs.form.validate(async valid => {
+        if (!valid) return
+        this.saving = true
+        try {
+          const { msg } = await saveOrUpdateCategory(this.form)
+          this.$modal.msgSuccess(msg)
+          this.open = false
+          await this.load()
+        } catch {
+          // Keep the dialog open so the fields can be corrected.
+        } finally {
+          this.saving = false
+        }
+      })
+    },
+    async remove(rows) {
+      try {
+        await this.$modal.confirm('是否删除选中的 ' + rows.length + ' 个分类？')
+        const { msg } = rows.length === 1 ? await deleteCategory(rows[0].id) : await batchDeleteCategory(rows.map(row => row.id))
+        if (rows.length === this.rows.length && this.query.page > 1) this.query.page--
+        this.$modal.msgSuccess(msg)
+        await this.load()
+      } catch {
+        // Cancellation is handled locally.
+      }
     }
   }
-};
+}
 </script>

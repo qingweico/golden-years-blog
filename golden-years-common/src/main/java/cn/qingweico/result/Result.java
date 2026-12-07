@@ -71,7 +71,7 @@ public class Result {
      * @param msg 自定义提示信息
      * @return Result
      */
-    public static Result ok(String msg) {
+    public static Result okMsg(String msg) {
         return new Result(msg);
     }
 
@@ -124,6 +124,10 @@ public class Result {
 
 
     //// private construct
+
+    // 供 Feign 使用 Jackson 反序列化响应。
+    private Result() {
+    }
 
     /**
      * 带有数据的 200 响应信息

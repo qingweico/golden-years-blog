@@ -5,9 +5,7 @@
         <span class="t1">
           登录
         </span>
-        <div class="t2" @click="closeLogin()">
-          X
-        </div>
+        <button type="button" class="t2" aria-label="关闭" @click="closeLogin"><i class="el-icon-close"></i></button>
       </div>
       <!-- 分割线 -->
       <el-divider></el-divider>
@@ -17,53 +15,18 @@
         <div class="passwordLogin" v-if="showPasswordLogin">
           <el-form-item label="用户名" prop="authName">
             <el-input v-model="loginForm.authName" placeholder="请输入用户名或邮箱或手机号"
-                      :disabled="loginType.password"></el-input>
+                     ></el-input>
           </el-form-item>
           <el-form-item label="密码" prop="password">
             <el-input type="password" v-model="loginForm.password" placeholder="请输入密码"
-                      :disabled="loginType.password"></el-input>
+                     ></el-input>
           </el-form-item>
           <el-row class="btn">
             <el-button class="loginBtn" type="primary" @click="startLogin" :loading="loading"
-                       :disabled="loginType.password">登录
+                      >登录
             </el-button>
-            <el-button class="registerBtn" type="info" @click="goRegister" :disabled="loginType.password">注册</el-button>
+            <el-button class="registerBtn" type="text" @click="goRegister">注册</el-button>
           </el-row>
-        </div>
-
-
-        <el-row class="elRow">
-          <el-tooltip content="Github" placement="bottom">
-            <el-button type="info" circle @click="goAuth('github')" :disabled="loginType.github">
-              <span class="iconfont">&#xe64a;</span>
-            </el-button>
-          </el-tooltip>
-
-          <el-tooltip content="QQ" placement="bottom">
-            <el-button type="primary" circle @click="goAuth('qq')" :disabled="loginType.qq">
-              <span class="iconfont">&#xe601;</span>
-            </el-button>
-          </el-tooltip>
-
-          <el-tooltip content="微信" placement="bottom">
-            <el-button type="success" circle @click="goAuth('wechat')" :disabled="loginType.wechat">
-              <span class="iconfont">&#xe66f;</span>
-            </el-button>
-          </el-tooltip>
-          <el-tooltip content="微博" placement="bottom">
-            <el-button type="danger" circle @click="goAuth('weibo')" :disabled="loginType.weibo">
-              <span class="iconfont">&#xe6f5;</span>
-            </el-button>
-          </el-tooltip>
-
-
-        </el-row>
-        <div class="loginTip">目前登录方式支持
-          <span v-if="!loginType.password"> 账号密码 </span>
-          <span v-if="!loginType.weibo"> 微博 </span>
-          <span v-if="!loginType.github"> Github </span>
-          <span v-if="!loginType.qq"> QQ </span>
-          <span v-if="!loginType.wechat"> 微信 </span>
         </div>
       </el-form>
 
@@ -74,9 +37,7 @@
         <span class="t1">
           注册
         </span>
-        <div class="t2" @click="closeLogin()">
-          X
-        </div>
+        <button type="button" class="t2" aria-label="关闭" @click="closeLogin"><i class="el-icon-close"></i></button>
       </div>
       <el-divider></el-divider>
     </div>
@@ -87,7 +48,6 @@
 </template>
 
 <script>
-import {Loading} from 'element-ui';
 import router from "@/router";
 import {localLogin} from "@/api/user";
 import {setCookie} from "@/utils/cookie";
@@ -111,14 +71,6 @@ export default {
       loginForm: {
         authName: "17796706221",
         password: "123456"
-      },
-      // 登录类别
-      loginType: {
-        password: false,
-        weibo: true,
-        github: true,
-        qq: true,
-        wechat: true
       },
       loginRules: {
         authName: [
@@ -164,13 +116,6 @@ export default {
       router.replace("/login");
     },
 
-    goAuth() {
-      this.loading = Loading.service({
-        lock: true,
-        text: '加载中……',
-        background: 'rgba(0, 0, 0, 0.7)'
-      })
-    },
     closeLogin() {
       this.$emit("closeLoginBox", "");
     }
@@ -235,18 +180,6 @@ export default {
 
 .box .registerBtn {
   width: 40%;
-}
-
-.elRow {
-  margin-top: 15px;
-  text-align: center;
-}
-
-.loginTip {
-  margin-top: 10px;
-  font-size: 14px;
-  text-align: center;
-  color: #bababa;
 }
 
 .remarksBox {

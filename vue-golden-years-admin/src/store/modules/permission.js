@@ -121,13 +121,8 @@ export function filterDynamicRoutes(routes) {
   return res
 }
 
-export const loadView = (view) => {
-  if (process.env.NODE_ENV === 'development') {
-    return (resolve) => require([`@/views/${view}`], resolve)
-  } else {
-    // 使用 import 实现生产环境的路由懒加载
-    return () => import(`@/views/${view}`)
-  }
-}
+// Backend menu components use paths relative to src/views.
+const viewModules = require.context('@/views', true, /^\.\/(blog|message|monitor|system|user)\/.*\.vue$/, 'lazy')
+export const loadView = (view) => () => viewModules('./' + view + '.vue')
 
 export default permission

@@ -13,7 +13,7 @@
         <el-descriptions-item v-if="favorite.open === 1">公开</el-descriptions-item>
         <el-descriptions-item>{{ favorite.createTime }} 创建</el-descriptions-item>
         <el-descriptions-item>{{ favorite.updateTime }} 更新</el-descriptions-item>
-        <el-descriptions-item>{{ favorite.favoritesCollectCount }} 条内容</el-descriptions-item>
+        <el-descriptions-item>{{ favorite.inFavorites }} 条内容</el-descriptions-item>
         <el-descriptions-item>
           <div class="operate" @click="editFavorites(favorite)"><i class="el-icon-edit-outline">编辑</i></div>
         </el-descriptions-item>

@@ -10,8 +10,7 @@ import cn.qingweico.user.entity.RegionRatioVO;
 import cn.qingweico.user.mapper.FansMapper;
 import cn.qingweico.user.service.FanService;
 import cn.qingweico.util.PagedResult;
-import cn.qingweico.util.SnowflakeIdWorker;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
@@ -19,6 +18,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author zqw
@@ -43,7 +43,6 @@ public class FanServiceImpl extends ServiceImpl<FansMapper, Fans> implements Fan
     @Override
     public void follow(String authorId, String fanId) {
         Fans fan = new Fans();
-        fan.setId(SnowflakeIdWorker.nextId());
         fan.setAuthorId(authorId);
         fan.setFanId(fanId);
         if (fansMapper.insert(fan) > 0) {
@@ -80,12 +79,8 @@ public class FanServiceImpl extends ServiceImpl<FansMapper, Fans> implements Fan
     }
 
     @Override
-    public Integer queryFansCounts(String authorId, Sex sex) {
-        LambdaQueryWrapper<Fans> lqw = new LambdaQueryWrapper<>();
-        lqw.eq(Fans::getAuthorId, authorId);
-        // TODO
-        lqw.eq(Fans::getFanId, sex.getVal());
-        return fansMapper.selectCount(lqw);
+    public Map<String, Object> queryFansCounts(String authorId) {
+        return fansMapper.countBySex(authorId, Sex.MAN.getVal(), Sex.WOMAN.getVal());
     }
 
     public static final String[] REGIONS = {"北京", "天津", "上海", "重庆", "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "海南", "四川", "贵州", "云南", "陕西", "甘肃", "青海", "台湾", "内蒙古", "广西", "西藏", "宁夏", "新疆", "香港", "澳门"};

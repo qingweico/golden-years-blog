@@ -1,16 +1,15 @@
 package cn.qingweico.security.entity;
 
 
-import cn.qingweico.entity.SysUser;
 import com.alibaba.fastjson.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.io.Serializable;
 import java.util.Collection;
-import java.util.Set;
 
 /**
  * 登录用户身份权限
@@ -19,6 +18,7 @@ import java.util.Set;
  * @date 2023-04-04
  */
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 @Builder
 @RequiredArgsConstructor
 @AllArgsConstructor
@@ -65,27 +65,15 @@ public class LoginUser implements UserDetails, Serializable {
      */
     private String os;
 
-    /**
-     * 权限列表
-     */
-    private Set<String> permissions;
+    private String username;
 
-    /**
-     * 用户信息
-     */
-    private SysUser user;
-    private @Getter Set<SimpleGrantedAuthority> roles;
-
+    @JsonIgnore
     @JSONField(serialize = false)
-    @Override
-    public String getPassword() {
-        return user.getPassword();
-    }
+    @ToString.Exclude
+    private String password;
 
-    @Override
-    public String getUsername() {
-        return user.getUsername();
-    }
+    @Builder.Default
+    private boolean enabled = true;
 
     /**
      * 账户是否未过期,过期无法验证
@@ -118,25 +106,8 @@ public class LoginUser implements UserDetails, Serializable {
         return true;
     }
 
-    /**
-     * 是否可用, 禁用的用户不能身份验证
-     *
-     * @return isEnabled
-     */
-    @JSONField(serialize = false)
-    @Override
-    public boolean isEnabled() {
-        return user.getAvailable() == 1;
-    }
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return null;
-    }
-
-    public LoginUser(String userId, SysUser user, Set<String> permissions) {
-        this.userId = userId;
-        this.user = user;
-        this.permissions = permissions;
+        return java.util.Collections.emptySet();
     }
 }

@@ -1,7 +1,7 @@
 package cn.qingweico.core.interceptor;
 
 import cn.qingweico.core.base.BaseController;
-import cn.qingweico.util.redis.RedisCache;
+import cn.qingweico.util.RedisCache;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**

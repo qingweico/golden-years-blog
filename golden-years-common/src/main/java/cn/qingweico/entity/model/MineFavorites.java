@@ -3,7 +3,7 @@ package cn.qingweico.entity.model;
 
 import lombok.Data;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * @author zqw
@@ -12,6 +12,7 @@ import java.util.Date;
 
 @Data
 public class MineFavorites {
+    private String id;
     private String name;
     private String userId;
     private Integer open;
@@ -27,9 +28,9 @@ public class MineFavorites {
     /**
      * 收藏夹创建时间
      */
-    private Date createTime;
+    private LocalDateTime createTime;
     /**
      * 收藏夹更新时间
      */
-    private Date updateTime;
+    private LocalDateTime updateTime;
 }
