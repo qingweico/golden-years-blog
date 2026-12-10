@@ -36,9 +36,10 @@ public interface CommentsMapper extends BaseMapper<Comments> {
     List<CommentsTree> queryArticleCommentList(@Param("articleId") String articleId,
                                                 @Param("viewerId") String viewerId);
 
-    @Select("SELECT c.id FROM gy_comment c JOIN gy_article a ON a.id = c.article_id "
+    @Select("SELECT c.id, c.user_id AS userId, c.article_id AS articleId, c.content "
+            + "FROM gy_comment c JOIN gy_article a ON a.id = c.article_id "
             + "WHERE c.id = #{id} AND a.status = 2 AND a.is_delete = 0 AND a.is_appoint = 0 FOR UPDATE")
-    String lockPublicComment(@Param("id") String id);
+    Comments lockPublicComment(@Param("id") String id);
 
     @Select("SELECT EXISTS(SELECT 1 FROM gy_comment_like WHERE comment_id = #{id} AND user_id = #{userId})")
     boolean hasLike(@Param("id") String id, @Param("userId") String userId);

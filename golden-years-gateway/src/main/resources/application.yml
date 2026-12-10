@@ -1,11 +1,11 @@
 ############################################################
 #
 # 网关微服务
-# web访问端口号 dev: 7000
+# web访问端口号 dev: 9000
 #
 ############################################################
 server:
-  port: 7000
+  port: 9000
   tomcat:
     uri-encoding: UTF-8
     max-swallow-size: -1  # tomcat默认大小2M,超过2M的文件不会被捕获,需要调整此处大小为100MB或者-1即可
@@ -48,10 +48,16 @@ spring:
           uri: lb://service-admin
           predicates:
             - Path=/login, /logout, /captchaImage, /getInfo, /getRouters, /system/**, /profile/avatar/**, /admin/**, /category/**, /fl/**, /index/**, /auth/**, /monitor/**, /systemConfig/**, /webConfig/**, /druid/**
+        - id: inbox-websocket-route
+          uri: lb:ws://service-article
+          order: -1
+          predicates:
+            - Path=/inbox/socket
+            - Header=Upgrade, (?i)websocket
         - id: article-route
           uri: lb://service-article
           predicates:
-            - Path=/article/**, /portal/article/**, /comment/**, /producer/**, /tag/**, /article/history/**
+            - Path=/article/**, /portal/article/**, /comment/**, /producer/**, /tag/**, /article/history/**, /inbox/**
         - id: files-route
           uri: lb://service-files
           predicates:

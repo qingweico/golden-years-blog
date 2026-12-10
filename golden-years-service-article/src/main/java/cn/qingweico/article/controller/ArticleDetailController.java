@@ -3,8 +3,10 @@ package cn.qingweico.article.controller;
 import cn.qingweico.article.service.impl.GenericUserChannel;
 import cn.qingweico.core.base.BaseController;
 import cn.qingweico.article.service.ArticleDetailService;
+import cn.qingweico.article.service.ArticleLikes;
 import cn.qingweico.article.service.ArticlePortalService;
 import cn.qingweico.entity.Favorites;
+import cn.qingweico.entity.User;
 import cn.qingweico.entity.model.ArticleDetail;
 import cn.qingweico.entity.model.CollectArticle;
 import cn.qingweico.entity.model.ArticleRelated;
@@ -37,6 +39,8 @@ public class ArticleDetailController extends BaseController {
     private ArticlePortalService articlePortalService;
     @Resource
     private ArticleDetailService articleDetailService;
+    @Resource
+    private ArticleLikes articleLikes;
     @Resource
     private GenericUserChannel guc;
 
@@ -72,29 +76,25 @@ public class ArticleDetailController extends BaseController {
     @PostMapping("praise")
     @ApiOperation(value = "文章点赞", notes = "文章点赞", httpMethod = "POST")
     public Result praiseArticleById(@RequestBody ArticleRelated praiseArticle) {
-        String articleId = praiseArticle.getArticleId();
-        String userId = praiseArticle.getUserId();
-        // 设置用户点赞标志位(已点赞)
-        redisCache.set(RedisConst.REDIS_ARTICLE_ALREADY_STAR +
-                SysConst.SYMBOL_COLON + articleId + SysConst.SYMBOL_HYPHEN + userId, "true");
-        // 点赞数增加
-        redisCache.increment(RedisConst.REDIS_ARTICLE_STAR_COUNTS + SysConst.SYMBOL_COLON + articleId, 1);
-        return Result.r(Response.STAR_SUCCESS);
+        return changeStar(praiseArticle, true);
     }
 
     @PostMapping("unstar")
     @ApiOperation(value = "取消文章点赞", notes = "取消文章点赞", httpMethod = "POST")
     public Result cancelStar(@RequestBody ArticleRelated praiseArticle) {
-        String articleId = praiseArticle.getArticleId();
-        String userId = praiseArticle.getUserId();
-        // 设置用户点赞标志位(未点赞)
-        redisCache.del(RedisConst.REDIS_ARTICLE_ALREADY_STAR +
-                SysConst.SYMBOL_COLON + articleId + SysConst.SYMBOL_HYPHEN + userId);
-        // 点赞数减少
-        redisCache.decrement(RedisConst.REDIS_ARTICLE_STAR_COUNTS + SysConst.SYMBOL_COLON + articleId, 1);
-        return Result.r(Response.UN_STAR_SUCCESS);
+        return changeStar(praiseArticle, false);
     }
 
+    private Result changeStar(ArticleRelated article, boolean liked) {
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        if (!articleLikes.setLike(article.getArticleId(), user.getId(), liked)) {
+            return Result.r(Response.ARTICLE_NOT_EXIST);
+        }
+        return Result.r(liked ? Response.STAR_SUCCESS : Response.UN_STAR_SUCCESS);
+    }
 
     @GetMapping("getArticleStarCounts")
     @ApiOperation(value = "获取文章点赞量", notes = "获取文章点赞量", httpMethod = "GET")

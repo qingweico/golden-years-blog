@@ -5,6 +5,7 @@ export function getBlogById(params) {
     return request({
         url: process.env.GATEWAY_API + '/portal/article/detail',
         method: 'get',
+        acceptedCodes: [587],
         params
     })
 }

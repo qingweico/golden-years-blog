@@ -1,5 +1,5 @@
 <template>
-  <article class="portal-detail" :class="{ 'has-catalog': showSidebar }">
+  <article v-if="articleLoaded" class="portal-detail" :class="{ 'has-catalog': showSidebar }">
     <el-dialog :visible.sync="dialogPictureVisible" custom-class="portal-preview" append-to-body fullscreen>
       <img :src="dialogImageUrl" alt="dialogImageUrl" style="margin: 0 auto;"/>
     </el-dialog>
@@ -78,6 +78,7 @@
       <div class="news_pl">
         <ArticleComments
             :comments="data"
+            :highlight-id="$route.query.comment"
             :total="Number(articleDetail.commentCounts) || 0"
             :logged-in="getUserLoginState"
             :can-moderate="Boolean(historyUserId && historyUserId === articleDetail.authorId)"
@@ -162,6 +163,7 @@ export default {
       totalPages: 0,
       records: 0,
       articleDetail: {},
+      articleLoaded: false,
       dialogPictureVisible: false,
       dialogImageUrl: "",
       sysConfig: {}
@@ -206,21 +208,28 @@ export default {
   },
   mounted() {
     let that = this;
-    let params = new URLSearchParams();
-    if (this.articleId) {
-      params.append("articleId", this.articleId);
+    if (!this.articleId) {
+      this.$router.replace('/404');
+      return;
     }
+    let params = new URLSearchParams();
+    params.append("articleId", this.articleId);
     getBlogById(params).then(response => {
+      if (response.code === 587 || !response.data || !response.data.id) {
+        this.$router.replace('/404');
+        return;
+      }
       this.articleDetail = response.data;
+      this.articleLoaded = true;
       document.title = this.articleDetail.title;
+      this.blogContent = this.articleDetail.content;
       incPagViews(this.articleId).catch(() => {});
-      this.getCommentList();
+      this.getCommentList(1, this.$route.query.comment);
       setTimeout(() => {
-        that.blogContent = this.articleDetail.content;
         that.isStarThisArticle();
         that.isCollectThisArticle();
       }, 200)
-    });
+    }).catch(() => this.$router.replace('/500'));
     let after = 0;
     let offset = 110;
     $(window).scroll(function () {
@@ -346,18 +355,25 @@ export default {
       this.$message.success(response.msg);
       this.getCommentList();
     },
-    getCommentList(page = this.currentPage) {
+    getCommentList(page = this.currentPage, focus) {
       const requestId = ++this.commentRequestId;
       let params = new URLSearchParams();
       params.append("articleId", this.articleId);
       params.append("page", page);
       params.append("pageSize", this.pageSize);
+      if (typeof focus === "string" && focus) params.append("focus", focus);
       return getCommentList(params).then(response => {
         if (requestId !== this.commentRequestId) return;
         const content = response.data;
         this.currentPage = content.currentPage;
         this.records = content.totalNumber;
         this.data = content.rows;
+        if (typeof focus === "string" && focus) {
+          this.$nextTick(() => {
+            const target = document.getElementById("comment-" + focus) || document.getElementById("comments-heading");
+            if (target) target.scrollIntoView({block: "center"});
+          });
+        }
       }).catch(() => {});
     }
     ,

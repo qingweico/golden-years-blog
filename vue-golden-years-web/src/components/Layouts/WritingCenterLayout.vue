@@ -2,12 +2,8 @@
   <div id="mainPage" class="mainBody">
     <div id="whiteHeader" class="white-header">
       <div class="head_wrapper">
-        <router-link to="/">
-          <a class="logo">博客首页</a>
-        </router-link>
-        <router-link class="right-me-info" :to="{path: '/homepage', query: {id: userInfo.id}}" aria-label="个人主页">
-          <portal-avatar :src="userInfo.face" :size="40" />
-        </router-link>
+        <router-link class="logo" to="/">博客首页</router-link>
+        <portal-account-menu v-if="getUserLoginState" logout-to="/" />
       </div>
 
     </div>
@@ -100,21 +96,17 @@
 </template>
 
 <script>
-import PortalAvatar from "@/components/PortalAvatar";
+import PortalAccountMenu from "@/components/PortalAccountMenu";
 import {mapGetters, mapMutations} from "vuex";
 import {delCookie, getCookie} from "@/utils/cookie";
 import {authVerify} from "@/api/user";
 
 
 export default {
-  components: { PortalAvatar },
+  components: { PortalAccountMenu },
   name: "WritingCenterLayout",
   data() {
     return {
-      userInfo: {
-        face: '',
-        id: ""
-      },
       saveTitle: ''
     }
   },
@@ -126,8 +118,6 @@ export default {
   created() {
     this.getCurrentPageTitle();
     this.getToken();
-    this.userInfo = this.getUserInfo;
-
   },
 
   methods: {
@@ -147,34 +137,30 @@ export default {
       this.saveTitle = test.substring(start + 1, end);
     },
     getToken() {
-      let token = getCookie("token");
-      if (token !== null) {
-        authVerify(token).then(response => {
-          if (response.success) {
-            this.isLogin = true;
-            this.userInfo = response.data;
-            this.setUserInfo(this.userInfo)
-          } else {
-            this.isLogin = false;
-            delCookie("token");
-            this.$message.error(response.msg);
-            this.$router.push('/');
-          }
-          this.setLoginState(this.isLogin);
-        });
-      } else {
-        this.isLogin = false;
-        this.setLoginState(this.isLogin);
+      const token = getCookie("token");
+      if (token === null) {
+        this.setLoginState(false);
+        this.setUserInfo({});
         this.$message.error("会话失效!");
         this.$router.push('/');
+        return;
       }
+
+      authVerify(token).then(response => {
+        this.setLoginState(response.success);
+        if (response.success) {
+          this.setUserInfo(response.data);
+        } else {
+          delCookie("token");
+          this.setUserInfo({});
+          this.$message.error(response.msg);
+          this.$router.push('/');
+        }
+      });
     },
   },
-  mounted() {
-
-  },
   computed: {
-    ...mapGetters(['getUserInfo']),
+    ...mapGetters(['getUserLoginState']),
   },
 }
 </script>
@@ -199,8 +185,8 @@ export default {
   width: min(1200px, calc(100% - 32px));
   display: flex;
   flex-direction: row;
+  align-items: center;
   justify-content: space-between;
-  cursor: pointer;
   text-align: center;
 }
 
@@ -210,11 +196,6 @@ export default {
   font-size: 22px;
   font-weight: 700;
   line-height: 60px;
-}
-
-.right-me-info {
-  display: flex;
-  align-items: center;
 }
 
 .writing-center-layout {

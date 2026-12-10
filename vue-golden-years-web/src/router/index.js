@@ -17,6 +17,15 @@ export const constantRouterMap = [
             {path: '/archive', component: () => import('@/views/archive')},
             {path: '/classify', component: () => import('@/views/classify')},
             {path: '/rank', component: () => import('@/views/rank')},
+            {
+                path: '/inbox',
+                component: () => import('@/views/inbox/InboxLayout'),
+                redirect: {name: 'portal-notifications', params: {category: 'comments'}},
+                children: [
+                    {path: '/notifications/:category?', name: 'portal-notifications', component: () => import('@/views/inbox/Notifications')},
+                    {path: '/messages', name: 'portal-messages', component: () => import('@/views/inbox/Messages')},
+                ],
+            },
         ]
     },
     {
@@ -109,7 +118,7 @@ export const constantRouterMap = [
 
 const router = new VueRouter({
     // mode: 'history',
-    scrollBehavior: () => ({y: 0}),
+    scrollBehavior: (to, from) => to.name === 'collect' && from.name === 'collect' ? false : {y: 0},
     routes: constantRouterMap
 })
 const VueRouterPush = VueRouter.prototype.push

@@ -20,19 +20,8 @@
           <input ref="searchInput" v-model="keyword" type="search" placeholder="搜索文章" aria-label="搜索文章">
           <button type="submit" aria-label="搜索"><i class="el-icon-search"></i></button>
         </form>
-        <el-dropdown @command="handleCommand" class="userInfoAvatar">
-        <span class="el-dropdown-link">
-          <el-badge class="item" :hidden="!isLogin">
-            <portal-avatar :src="isLogin ? userInfo.face : undefined" :size="34" />
-          </el-badge>
-        </span>
-            <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item command="login" v-show="!isLogin">登录</el-dropdown-item>
-              <el-dropdown-item command="goUserHomePage" v-show="isLogin">个人中心</el-dropdown-item>
-              <el-dropdown-item command="logout" v-show="isLogin">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown>
         <el-button type="primary" icon="el-icon-edit" size="small" @click="goWritingCenter">创作中心</el-button>
+        <portal-account-menu @open="showHead = false" @login="userLogin" />
       </div>
     </nav>
   </header>
@@ -44,7 +33,7 @@
   <!--主体区域; 文章和侧边栏-->
   <div class="content">
     <div class="article">
-      <router-view/>
+      <router-view @login="userLogin"/>
     </div>
   </div>
 
@@ -63,18 +52,18 @@
   </div>
 </template>
 <script>
-import PortalAvatar from "@/components/PortalAvatar";
+import PortalAccountMenu from "@/components/PortalAccountMenu";
 import LoginBox from "@/components/LoginBox";
-import {mapMutations} from 'vuex';
+import {mapGetters, mapMutations} from 'vuex';
 import {delCookie, getCookie} from "@/utils/cookie";
-import {authVerify, deleteUserAccessToken} from "@/api/user";
+import {authVerify} from "@/api/user";
 import {getWebConfig} from "@/api";
 import {getSystemConfig} from "@/api/center";
 
 export default {
   name: "index",
   components: {
-    PortalAvatar,
+    PortalAccountMenu,
     LoginBox
   },
   data() {
@@ -87,12 +76,8 @@ export default {
       // 控制导航栏的弹出
       showHead: false,
       isCdTopVisible: false,
-      // 控制web端导航的隐藏和显示
-      isLogin: false,
       // 显示登录框
       showLogin: false,
-      // 用户信息
-      userInfo: {},
       //控制删除图标的显示
       icon: false,
       labelWidth: "100px",
@@ -103,6 +88,9 @@ export default {
   },
   beforeDestroy() {
     window.removeEventListener("scroll", this.updateBackToTop);
+  },
+  computed: {
+    ...mapGetters({isLogin: "getUserLoginState"}),
   },
   watch: {
     $route: {
@@ -160,27 +148,22 @@ export default {
     },
 
     getToken() {
-      let token = getCookie("token")
-      if (token !== null) {
-        authVerify(token).then(response => {
-          if (response.success) {
-            this.isLogin = true;
-            this.userInfo = response.data;
-            this.setUserInfo(this.userInfo)
-          } else {
-            this.isLogin = false;
-            delCookie("token");
-            this.userInfo = {};
-            this.setUserInfo(this.userInfo);
-          }
-          this.setLoginState(this.isLogin);
-        });
-      } else {
-        this.isLogin = false;
-        this.setLoginState(this.isLogin);
+      const token = getCookie("token");
+      if (token === null) {
+        this.setLoginState(false);
+        return;
       }
-    }
-    ,
+
+      authVerify(token).then(response => {
+        if (response.success) {
+          this.setUserInfo(response.data);
+        } else {
+          delCookie("token");
+          this.setUserInfo({});
+        }
+        this.setLoginState(response.success);
+      });
+    },
 
     openHead() {
       this.showHead = !this.showHead;
@@ -192,48 +175,6 @@ export default {
       this.showLogin = true;
     },
 
-    // 点击头像触发的动作
-    handleCommand(command) {
-      switch (command) {
-        case "logout" : {
-          this.userLogout();
-        }
-          break;
-        case "login" : {
-          this.userLogin();
-        }
-          break;
-        case "goUserHomePage" : {
-          this.goUserHomePage();
-        }
-          break;
-      }
-    },
-    userLogout() {
-      deleteUserAccessToken(getCookie("token"));
-      delCookie("token");
-      let url = window.parent.location.href;
-      let haveToken = url.indexOf("?token")
-      if (haveToken !== -1) {
-        let list = url.split("?token");
-        this.isLogin = false;
-        window.location.href = list[0]
-        let userInfo = {};
-        this.setUserInfo(userInfo);
-        this.$message.success('已退出');
-      } else {
-        this.$message.success('已退出');
-        window.location.reload()
-      }
-
-    },
-    goUserHomePage() {
-      let routeData = this.$router.resolve({
-        path: "/homepage",
-        query: {id: this.userInfo.id}
-      });
-      window.open(routeData.href, '_self');
-    },
     closeLoginBox() {
       this.showLogin = false;
     },

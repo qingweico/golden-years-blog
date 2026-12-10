@@ -71,7 +71,6 @@ body, .portal-dialog {
   width: 40px; height: 40px; cursor: pointer; font-size: 18px;
 }
 .portal-menu { display: none; }
-.portal-tools .userInfoAvatar .portal-avatar { cursor: pointer; vertical-align: middle; }
 .portal-shell a:hover { color: var(--accent); }
 .portal-shell :focus-visible, .portal-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .portal-search:focus-within {
@@ -253,6 +252,12 @@ body, .portal-dialog {
   .portal-feature.has-cover { grid-template-columns: 1fr; }
   .portal-feature { margin-bottom: 32px; }
   .portal-shell .blogs .blog_title { font-size: 20px; }
+}
+@media (max-width: 360px) {
+  .portal-tools { gap: 6px; }
+  .portal-tools > .el-button { padding-inline: 10px; }
+  .portal-search input { padding-left: 8px; }
+  .portal-search button { flex-basis: 32px; }
 }
 .portal-shell .cloud ul a:nth-child(n),
 .portal-shell .category-cloud-label {

@@ -1,6 +1,8 @@
 package cn.qingweico.article.service;
 
 import cn.qingweico.article.mapper.CommentsMapper;
+import cn.qingweico.article.inbox.InboxService;
+import cn.qingweico.entity.Comments;
 import cn.qingweico.entity.model.CommentsTree;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.HashOperations;
@@ -41,6 +43,8 @@ public class CommentLikes {
     private CommentsMapper commentsMapper;
     @Resource
     private TransactionTemplate transactions;
+    @Resource
+    private InboxService inbox;
 
     public void populate(CommentsTree comment, String viewerId) {
         String id = comment.getCommentId();
@@ -55,13 +59,17 @@ public class CommentLikes {
 
     public boolean setLike(String id, String userId, boolean liked) {
         return Boolean.TRUE.equals(transactions.execute(status -> {
-            if (commentsMapper.lockPublicComment(id) == null) {
+            Comments comment = commentsMapper.lockPublicComment(id);
+            if (comment == null) {
                 return false;
             }
             String userField = USER_PREFIX + userId;
             String pending = hashes().get(key(id), userField);
             boolean previous = pending == null
                     ? commentsMapper.hasLike(id, userId) : Boolean.parseBoolean(pending);
+            if (liked) {
+                inbox.commentLiked(comment.getUserId(), userId, comment.getArticleId(), id, comment.getContent());
+            }
             if (previous != liked) {
                 readCount(id);
                 redis.execute(CHANGE, Arrays.asList(key(id), DIRTY),

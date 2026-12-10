@@ -30,7 +30,8 @@ public interface CommentPortalService {
     PagedResult queryArticleComments(String articleId,
                                      String viewerId,
                                      Integer page,
-                                     Integer pageSize);
+                                     Integer pageSize,
+                                     String focus);
 
     /**
      * 查询作者文章下所有的评论

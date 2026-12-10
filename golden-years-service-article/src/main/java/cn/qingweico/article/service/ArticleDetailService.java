@@ -3,6 +3,7 @@ package cn.qingweico.article.service;
 import cn.qingweico.entity.Favorites;
 import cn.qingweico.entity.model.CollectArticle;
 import cn.qingweico.entity.model.MineFavorites;
+import cn.qingweico.util.PagedResult;
 
 import java.util.Collection;
 import java.util.List;
@@ -50,6 +51,7 @@ public interface ArticleDetailService {
      */
     List<MineFavorites> getFavoritesByUserId(String userId, String articleId);
 
+    PagedResult getFavoriteArticles(String userId, String favoritesId, int page, int pageSize);
 
     /**
      * 修改收藏夹信息

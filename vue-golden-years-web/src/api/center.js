@@ -60,7 +60,18 @@ export function getFavorites(params) {
     return request({
         url: process.env.GATEWAY_API + '/article/getFavorites',
         method: 'get',
-        params
+        params,
+        background: true
+    })
+}
+
+/**获取收藏夹中的文章*/
+export function getFavoriteArticles(favoritesId, params) {
+    return request({
+        url: process.env.GATEWAY_API + '/article/favorites/' + encodeURIComponent(favoritesId) + '/articles',
+        method: 'get',
+        params,
+        background: true
     })
 }
 /**修改收藏夹信息*/

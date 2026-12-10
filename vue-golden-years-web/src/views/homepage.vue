@@ -1,5 +1,5 @@
 <template>
-  <article class="profile-page">
+  <article v-if="profileLoaded" class="profile-page">
     <section class="profile-author profile-card" aria-labelledby="profile-name">
       <portal-avatar :src="authorInfo.face" :size="68" class="profile-avatar" />
       <h1 id="profile-name">{{ authorInfo.nickname || '用户主页' }}</h1>
@@ -20,7 +20,8 @@
                    :loading="updatingFollow" size="small" @click="attentionOrNot">
           {{ isFollowUser ? '已关注' : '关注' }}
         </el-button>
-        <el-button icon="el-icon-message" size="small" @click="privateLetter">私信</el-button>
+        <el-button class="profile-message-button" icon="el-icon-message" size="small" aria-label="私信"
+                   @click="privateLetter">私信</el-button>
       </div>
 
       <LoginBox v-if="showLogin" @closeLoginBox="showLogin = false" />
@@ -98,6 +99,7 @@ export default {
   data() {
     return {
       authorInfo: {},
+      profileLoaded: false,
       articles: [],
       categoryNames: Object.create(null),
       isFollowUser: false,
@@ -117,6 +119,9 @@ export default {
     },
     viewerId() {
       return this.getUserLoginState && this.getUserInfo ? this.getUserInfo.id : '';
+    },
+    isOwnProfile() {
+      return Boolean(this.viewerId) && String(this.viewerId) === String(this.authorInfo.id);
     }
   },
   watch: {
@@ -124,20 +129,23 @@ export default {
       immediate: true,
       handler(authorId) {
         this.authorInfo = {};
+        this.profileLoaded = false;
         this.articles = [];
         this.total = 0;
         this.page = 1;
         this.showLogin = false;
         this.loadingArticles = false;
-        this.getFollowStatus();
         if (authorId) {
           this.queryUserInfo();
-          this.getAuthorArticleList();
+        } else {
+          this.$router.replace('/404');
         }
       }
     },
     viewerId() {
-      this.getFollowStatus();
+      if (this.profileLoaded) {
+        this.getFollowStatus();
+      }
     }
   },
   created() {
@@ -174,9 +182,20 @@ export default {
       const authorId = this.authorId;
       return getAuthorInfo(new URLSearchParams({ userId: authorId })).then(({ data }) => {
         if (authorId === this.authorId) {
-          this.authorInfo = data || {};
+          if (!data || !data.id) {
+            this.$router.replace('/404');
+            return;
+          }
+          this.authorInfo = data;
+          this.profileLoaded = true;
+          this.getFollowStatus();
+          this.getAuthorArticleList();
         }
-      }).catch(() => {});
+      }).catch(() => {
+        if (authorId === this.authorId) {
+          this.$router.replace('/500');
+        }
+      });
     },
     getFollowStatus() {
       this.isFollowUser = false;
@@ -212,6 +231,14 @@ export default {
       }
     },
     privateLetter() {
+      if (!this.viewerId) {
+        this.showLogin = true;
+        return;
+      }
+      if (this.authorId) {
+        const query = this.isOwnProfile ? {} : { peer: this.authorId };
+        this.$router.push({ name: 'portal-messages', query });
+      }
     },
     handleCurrentChange(page) {
       this.page = page;
@@ -304,6 +331,13 @@ export default {
 
 .profile-actions .el-button + .el-button {
   margin-left: 0;
+}
+
+.profile-message-button:hover,
+.profile-message-button:focus {
+  border-color: var(--muted);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .profile-main {

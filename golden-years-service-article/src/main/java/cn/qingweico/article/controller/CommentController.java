@@ -6,7 +6,6 @@ import cn.qingweico.entity.User;
 import cn.qingweico.exception.CustomException;
 import cn.qingweico.entity.model.CommentReply;
 import cn.qingweico.global.RedisConst;
-import cn.qingweico.entity.model.UserBasicInfo;
 import cn.qingweico.result.Result;
 import cn.qingweico.result.Response;
 import cn.qingweico.util.PagedResult;
@@ -16,8 +15,6 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * @author zqw
@@ -31,17 +28,16 @@ public class CommentController extends BaseController {
 
     @Resource
     private CommentPortalService commentPortalService;
-    @Resource
-    private ArticlePortalController articlePortalController;
 
     @ApiOperation(value = "发布新评论", notes = "发布新评论", httpMethod = "POST")
     @PostMapping("/publish")
     public Result publish(@RequestBody @Valid CommentReply commentReply) {
 
-        String userId = commentReply.getUserId();
-        Set<String> set = new HashSet<>();
-        set.add(userId);
-        UserBasicInfo ubi = articlePortalController.getUserInfoListByIdsClient(set).get(0);
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        commentReply.setUserId(user.getId());
         commentPortalService.publishComment(commentReply);
         return Result.r(Response.COMMENT_SUCCESS);
     }
@@ -51,6 +47,7 @@ public class CommentController extends BaseController {
     public Result list(@RequestParam String articleId,
                        @RequestParam Integer page,
                        @RequestParam Integer pageSize,
+                       @RequestParam(required = false) String focus,
                        @RequestHeader(value = "Authorization", required = false) String token) {
         checkPagingParams(page, pageSize);
         User viewer = null;
@@ -64,7 +61,7 @@ public class CommentController extends BaseController {
         PagedResult res = commentPortalService.queryArticleComments(articleId,
                 viewer == null ? null : viewer.getId(),
                 page,
-                pageSize);
+                pageSize, focus);
         return Result.ok(res);
     }
 

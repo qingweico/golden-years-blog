@@ -10,7 +10,8 @@ const service = axios.create({
 let requestNum = 0;
 let loading = null;
 
-function finishRequest() {
+function finishRequest(config) {
+    if (!config || !config.foregroundLoading) return;
     requestNum = Math.max(0, requestNum - 1);
     if (requestNum === 0 && loading) {
         loading.close();
@@ -27,17 +28,21 @@ service.interceptors.request.use(config => {
     if (token !== null) {
         config.headers.Authorization = token;
     }
-    if (!loading) {
-        loading = Loading.service({fullscreen: true, text: '正在努力加载中'});
+    if (!config.background) {
+        if (!loading) {
+            loading = Loading.service({fullscreen: true, text: '正在努力加载中'});
+        }
+        config.foregroundLoading = true;
+        requestNum++;
     }
-    requestNum++;
     return config;
 });
 
 service.interceptors.response.use(response => {
-    finishRequest();
+    finishRequest(response.config);
     const res = response.data;
-    if (res && (res.success || (response.config.returnInvalidSession && res.code === 502))) {
+    if (res && (res.success || (response.config.returnInvalidSession && res.code === 502)
+        || (response.config.acceptedCodes && response.config.acceptedCodes.includes(res.code)))) {
         return res;
     }
     const message = (res && res.msg) || '请求失败，请稍后再试';
@@ -45,7 +50,7 @@ service.interceptors.response.use(response => {
     return Promise.reject(new Error(message));
 }, error => {
     if (error.config) {
-        finishRequest();
+        finishRequest(error.config);
     }
     if (axios.isCancel(error)) {
         return Promise.reject(error);

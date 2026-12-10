@@ -1,16 +1,21 @@
 package cn.qingweico.article.service.impl;
 
+import cn.qingweico.article.mapper.ArticleMapper;
 import cn.qingweico.article.mapper.FavoritesMapper;
 import cn.qingweico.article.service.ArticleDetailService;
 import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Favorites;
 import cn.qingweico.entity.model.CollectArticle;
+import cn.qingweico.entity.model.FavoriteArticle;
 import cn.qingweico.entity.model.MineFavorites;
+import cn.qingweico.enums.ArticleReviewStatus;
 import cn.qingweico.enums.FavoritesType;
+import cn.qingweico.enums.YesOrNo;
 import cn.qingweico.exception.GraceException;
 import cn.qingweico.result.Response;
 import cn.qingweico.util.DateUtils;
 import cn.qingweico.util.JsonUtils;
+import cn.qingweico.util.PagedResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
@@ -39,6 +44,8 @@ public class ArticleDetailServiceImpl implements ArticleDetailService {
 
     @Resource
     private FavoritesMapper favoritesMapper;
+    @Resource
+    private ArticleMapper articleMapper;
 
     @Transactional(rollbackFor = RuntimeException.class)
     @Override
@@ -132,6 +139,48 @@ public class ArticleDetailServiceImpl implements ArticleDetailService {
             }
             result.add(item);
         }
+        return result;
+    }
+
+    @Override
+    public PagedResult getFavoriteArticles(String userId, String favoritesId, int page, int pageSize) {
+        Favorites folder = favoritesMapper.selectOne(new LambdaQueryWrapper<Favorites>()
+                .eq(Favorites::getId, favoritesId)
+                .eq(Favorites::getUserId, userId)
+                .select(Favorites::getId, Favorites::getArticles));
+        if (folder == null) {
+            GraceException.error(Response.UNAUTHORIZED);
+        }
+
+        List<String> articleIds = new ArrayList<>(readArticleIds(folder.getArticles()));
+        Collections.reverse(articleIds);
+        int total = articleIds.size();
+        int start = (int) Math.min((page - 1L) * pageSize, total);
+        int end = (int) Math.min(start + (long) pageSize, total);
+        List<String> pageIds = articleIds.subList(start, end);
+        List<FavoriteArticle> rows = new ArrayList<>(pageIds.size());
+
+        if (!pageIds.isEmpty()) {
+            Map<String, Article> articles = articleMapper.selectList(new LambdaQueryWrapper<Article>()
+                            .in(Article::getId, pageIds)
+                            .eq(Article::getArticleStatus, ArticleReviewStatus.APPROVED.getVal())
+                            .eq(Article::getIsDelete, YesOrNo.NO.getVal())
+                            .eq(Article::getIsAppoint, YesOrNo.NO.getVal())
+                            .select(Article::getId, Article::getTitle, Article::getSummary, Article::getCreateTime))
+                    .stream().collect(Collectors.toMap(Article::getId, article -> article));
+            for (String articleId : pageIds) {
+                Article article = articles.get(articleId);
+                rows.add(article == null
+                        ? new FavoriteArticle(articleId, null, null, null, false)
+                        : new FavoriteArticle(articleId, article.getTitle(), article.getSummary(), article.getCreateTime(), true));
+            }
+        }
+
+        PagedResult result = new PagedResult();
+        result.setCurrentPage(page);
+        result.setTotalNumber(total);
+        result.setTotalPage((total + pageSize - 1L) / pageSize);
+        result.setRows(rows);
         return result;
     }
 

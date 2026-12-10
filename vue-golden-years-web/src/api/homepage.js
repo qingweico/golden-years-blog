@@ -14,6 +14,7 @@ export function getAuthorInfo(params) {
     return request({
         url: process.env.GATEWAY_API + '/user/getUserBasicInfo',
         method: 'get',
+        acceptedCodes: [517],
         params
     })
 }

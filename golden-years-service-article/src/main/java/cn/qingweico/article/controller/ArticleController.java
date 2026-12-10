@@ -209,6 +209,22 @@ public class ArticleController extends BaseController {
         return Result.ok(articleDetailService.getFavoritesByUserId(userId, null));
     }
 
+    @GetMapping("favorites/{favoritesId}/articles")
+    @ApiOperation(value = "查看收藏夹中的文章", notes = "按收藏顺序倒序查询当前用户收藏夹中的文章", httpMethod = "GET")
+    public Result favoriteArticles(@PathVariable String favoritesId,
+                                   @RequestParam(defaultValue = "1") Integer page,
+                                   @RequestParam(defaultValue = "10") Integer pageSize) {
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null || StringUtils.isBlank(user.getId())) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        checkPagingParams(page, pageSize);
+        if (pageSize > 100) {
+            return Result.r(Response.REQUEST_PARAM_ERROR);
+        }
+        return Result.ok(articleDetailService.getFavoriteArticles(user.getId(), favoritesId, page, pageSize));
+    }
+
     @PostMapping("alterFavorites")
     @ApiOperation(value = "修改收藏夹信息", notes = "修改收藏夹信息", httpMethod = "POST")
     public Result alterFavorites(@RequestBody @Valid Favorites favorites) {

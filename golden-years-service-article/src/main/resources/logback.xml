@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <configuration>
-    <!-- 指定日志文件的存储地址,使用绝对路径 -->
-    <property name="LOG_HOME" value="C:/logs/golden-years/service-article"/>
+    <!-- 将日志写入应用启动目录下的 log 文件夹 -->
+    <property name="LOG_HOME" value="${user.dir}/log"/>
 
     <!-- Console 输出设置 -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">

@@ -52,7 +52,8 @@
     <ul v-else class="comment-threads">
       <li v-for="root in comments" :key="root.commentId" class="comment-thread">
         <div v-for="(comment, index) in [root].concat(root.childrenComments || [])"
-                 :key="comment.commentId" class="comment-entry" :class="{ 'is-reply': index > 0 }">
+                 :key="comment.commentId" :id="'comment-' + comment.commentId"
+                 class="comment-entry" :class="{ 'is-reply': index > 0, 'is-highlighted': comment.commentId === highlightId }">
           <el-avatar :size="index ? 36 : 52" :src="comment.visitor && comment.visitor.avatar" aria-hidden="true">
             {{ nameOf(comment).charAt(0) }}
           </el-avatar>
@@ -109,6 +110,7 @@ export default {
   name: "ArticleComments",
   props: {
     comments: {type: Array, required: true},
+    highlightId: {type: String, default: ""},
     total: {type: Number, default: 0},
     loggedIn: Boolean,
     canModerate: Boolean,
@@ -252,6 +254,7 @@ export default {
 .comment-thread { padding: 16px 0; }
 .comment-thread + .comment-thread { border-top: 1px solid var(--line); }
 .comment-entry { display: flex; align-items: flex-start; width: auto; margin: 0; overflow: visible; gap: 12px; }
+.comment-entry.is-highlighted { background: #eaf5ed; border-radius: 8px; outline: 1px solid #b5d7bf; }
 .comment-entry.is-reply { margin: 14px 0 0 clamp(12px, 5vw, 49px); padding-left: 12px; border-left: 1px dashed var(--comment-border); }
 .comment-entry .el-avatar { flex: none; background: var(--paper); color: var(--muted); }
 .comment-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }

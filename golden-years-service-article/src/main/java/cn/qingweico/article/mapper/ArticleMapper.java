@@ -16,6 +16,10 @@ import java.util.Map;
 @Repository
 public interface ArticleMapper extends BaseMapper<Article> {
 
+    @Select("SELECT author_id FROM gy_article WHERE id = #{id} "
+            + "AND status = 2 AND is_delete = 0 AND is_appoint = 0 FOR UPDATE")
+    String lockPublicArticleOwner(@Param("id") String id);
+
     /**
      * 定时发布文章(采用定时任务)
      */
