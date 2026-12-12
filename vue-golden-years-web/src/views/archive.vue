@@ -32,7 +32,12 @@
 
         <div class="portal-collection-results">
           <div class="block">
-            <el-empty v-if="!itemByDate.length" description="暂无归档文章"></el-empty>
+            <el-empty v-if="!userId" description="登录后查看自己的文章归档" />
+            <p v-else-if="monthsLoading || articlesLoading" class="archive-status" role="status">正在加载归档…</p>
+            <el-empty v-else-if="loadFailed" description="归档加载失败">
+              <el-button size="small" @click="retryArchive">重新加载</el-button>
+            </el-empty>
+            <el-empty v-else-if="!itemByDate.length" description="暂无归档文章" />
             <el-timeline v-else>
               <el-timeline-item
                   v-for="item in itemByDate"
@@ -94,7 +99,11 @@ export default {
       currentPage: 1,
       pageSize: 5,
       records: 0,
-      articleRequestId: 0
+      articleRequestId: 0,
+      monthRequestId: 0,
+      monthsLoading: false,
+      articlesLoading: false,
+      loadFailed: false
     };
   },
   computed: {
@@ -111,6 +120,10 @@ export default {
       immediate: true,
       handler(userId) {
         this.articleRequestId++;
+        this.monthRequestId++;
+        this.monthsLoading = false;
+        this.articlesLoading = false;
+        this.loadFailed = false;
         this.months = [];
         this.selectContent = "";
         this.itemByDate = [];
@@ -130,14 +143,24 @@ export default {
   },
   methods: {
     async loadMonths(userId) {
+      const requestId = ++this.monthRequestId;
+      this.monthsLoading = true;
+      this.loadFailed = false;
       try {
         const {data} = await getArchiveTimeList(userId);
-        if (userId !== this.userId) return;
+        if (requestId !== this.monthRequestId) return;
         this.months = Array.isArray(data) ? data : [];
         if (this.orderedMonths.length) this.clickTime(this.orderedMonths[0]);
       } catch {
-        if (userId === this.userId) this.months = [];
+        if (requestId === this.monthRequestId) this.loadFailed = true;
+      } finally {
+        if (requestId === this.monthRequestId) this.monthsLoading = false;
       }
+    },
+    retryArchive() {
+      if (!this.userId) return;
+      if (this.selectContent) this.getArchiveArticleList();
+      else this.loadMonths(this.userId);
     },
     clickTime(content) {
       if (content === this.selectContent) return;
@@ -148,8 +171,12 @@ export default {
       this.getArchiveArticleList();
     },
     async getArchiveArticleList() {
+      if (!this.userId || !this.selectContent) return;
       const requestId = ++this.articleRequestId;
+      this.articlesLoading = true;
+      this.loadFailed = false;
       const params = new URLSearchParams({
+        userId: this.userId,
         monthAndYear: this.selectContent,
         page: this.currentPage,
         pageSize: this.pageSize
@@ -161,7 +188,9 @@ export default {
         this.itemByDate = Array.isArray(result.rows) ? result.rows : [];
         this.records = Number(result.totalNumber == null ? result.records : result.totalNumber) || 0;
       } catch {
-        if (requestId === this.articleRequestId) this.itemByDate = [];
+        if (requestId === this.articleRequestId) this.loadFailed = true;
+      } finally {
+        if (requestId === this.articleRequestId) this.articlesLoading = false;
       }
     },
     getBlogCategoryNameById(categoryId) {
@@ -186,6 +215,8 @@ export default {
 </script>
 
 <style scoped>
+.archive-status { padding: 18px; color: var(--muted); }
+
 .archive-article-heading {
   display: flex;
   justify-content: space-between;

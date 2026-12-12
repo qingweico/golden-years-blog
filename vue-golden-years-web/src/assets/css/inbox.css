@@ -387,22 +387,8 @@
   font: inherit;
 }
 .dm-composer-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; color: var(--muted); font-size: 12px; }
-.dm-send-disabled {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-.dm-send-disabled::before {
-  content: "";
-  width: 10px;
-  height: 1px;
-  background: currentColor;
-  transform: rotate(45deg);
-}
+.dm-send-button:disabled { cursor: not-allowed; }
+.dm-send-button > i { pointer-events: none; }
 .dm-send-error { margin-bottom: 6px; padding: 5px 9px; border-left: 2px solid var(--ink); background: var(--paper); font-size: 13px; }
 
 @media (max-width: 740px) {

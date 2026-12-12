@@ -32,9 +32,14 @@
           <i class="el-icon-switch-button" aria-hidden="true"></i><span>退出登录</span>
         </button>
       </template>
-      <button v-else type="button" class="portal-account-action" @click="login">
-        <i class="el-icon-user" aria-hidden="true"></i><span>登录</span>
-      </button>
+      <template v-else>
+        <button type="button" class="portal-account-action" @click="login">
+          <i class="el-icon-user" aria-hidden="true"></i><span>登录</span>
+        </button>
+        <router-link class="portal-account-action" to="/register">
+          <i class="el-icon-user-solid" aria-hidden="true"></i><span>注册</span>
+        </router-link>
+      </template>
     </div>
   </div>
 </template>

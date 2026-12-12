@@ -1,8 +1,8 @@
 <template>
   <div class="login-container">
-    <h3 class="title">流金岁月博客登陆</h3>
-    <el-tabs value="acc_login" @tab-click="handleClick" stretch>
-      <el-tab-pane label="账户登陆" name="acc_login">
+    <h1 class="title">{{ registerMode ? '注册流金岁月博客' : '登录流金岁月博客' }}</h1>
+    <el-tabs v-model="activeName" stretch>
+      <el-tab-pane v-if="!registerMode" label="账号登录" name="acc_login">
         <el-form
             ref="accountLoginForm"
             :model="accountLoginForm"
@@ -44,7 +44,7 @@
           </el-form-item>
         </el-form>
       </el-tab-pane>
-      <el-tab-pane label="手机号登陆/注册" name="phone_login">
+      <el-tab-pane :label="registerMode ? '手机验证码注册' : '手机号登录 / 注册'" name="phone_login">
         <el-form
             ref="phoneLoginForm"
             :model="phoneLoginForm"
@@ -57,30 +57,31 @@
             </el-input>
           </el-form-item>
           <el-form-item prop="smsCode">
-            <el-row :gutter="24">
-              <el-col :span="16">
-                <el-input placeholder="6位数字验证码" oninput="value = value.replace(/[^\d]/g,'')"
-                          maxlength="6" name="smsCode" v-model="phoneLoginForm.smsCode">
-                  <i slot="prefix" class="el-icon-tickets"></i>
-                </el-input>
-              </el-col>
-              <el-col :span="8">
-                <el-button @click="onSendSms" :disabled="sendDisabled" class="primary">{{ sendCodeBtn }}</el-button>
-              </el-col>
-            </el-row>
+            <div class="sms-code-row">
+              <el-input placeholder="6位数字验证码" oninput="value = value.replace(/[^\d]/g,'')"
+                        maxlength="6" name="smsCode" v-model="phoneLoginForm.smsCode">
+                <i slot="prefix" class="el-icon-tickets"></i>
+              </el-input>
+              <el-button :disabled="sendDisabled" :loading="sending" class="sms-code-button" @click="onSendSms">
+                {{ sendCodeBtn }}
+              </el-button>
+            </div>
           </el-form-item>
           <el-form-item>
             <el-button
                 :loading="loading"
                 type="primary"
                 style="width:100%;"
-                @click.native.prevent="handleSubmit">登 录
+                @click.native.prevent="handleSubmit">{{ registerMode ? '注册 / 登录' : '登录' }}
             </el-button>
           </el-form-item>
         </el-form>
       </el-tab-pane>
 
     </el-tabs>
+    <p class="login-switch">
+      <router-link :to="registerMode ? '/login' : '/register'">{{ registerMode ? '已有账号？去登录' : '没有账号？去注册' }}</router-link>
+    </p>
   </div>
 </template>
 
@@ -91,7 +92,7 @@ import {getSmsCode, localLogin, phoneLogin} from "@/api/user";
 import {setCookie} from "@/utils/cookie";
 
 export default {
-  components: {},
+  props: { registerMode: Boolean },
   name: 'login',
   data() {
     const validateUsername = (rule, value, callback) => {
@@ -117,7 +118,7 @@ export default {
       }
     };
     return {
-      activeName: 'acc_login',
+      activeName: this.registerMode ? 'phone_login' : 'acc_login',
       accountLoginForm: {
         username: "",
         password: "",
@@ -145,53 +146,66 @@ export default {
       loading: false,
       sending: false,
       sendDisabled: false,
+      smsTimer: null,
       time: 60,
       sendCodeBtn: "发送验证码"
 
     }
   },
+  watch: {
+    registerMode(isRegister) {
+      this.activeName = isRegister ? 'phone_login' : 'acc_login';
+    }
+  },
   beforeDestroy() {
-
+    clearInterval(this.smsTimer);
   },
   created() {
     this.rememberMe = true;
   },
   methods: {
-    handleClick(tab) {
-      this.activeName = tab.name;
-    },
     handleRememberMeChange(e) {
       this.rememberMe = e.target.checked
     },
     // 发送验证码
     onSendSms() {
-      // 校验手机号码
-      this.$refs.phoneLoginForm.validateField('phone', errorMessage => {
+      if (this.sending || this.sendDisabled) return;
+      this.$refs.phoneLoginForm.validateField('phone', async errorMessage => {
         if (errorMessage) {
           this.$message.error(errorMessage);
-        } else {
-          let mobile = this.phoneLoginForm.phone;
-          getSmsCode(mobile).then((response) => {
-            let timer = setInterval(() => {
-              this.time--;
-              this.sendCodeBtn = `${this.time}s后重发`;
-              this.sendDisabled = true;
-              if (this.time === 0) {
-                this.sendDisabled = false;
-                this.sendCodeBtn = "发送验证码";
-                this.time = 60;
-                clearTimeout(timer);
-              }
-            }, 1000);
-            this.$message.success(response.msg);
-            this.$notify.success({
-              title: '验证码',
-              message: response.data,
-              offset: 100
-            });
-          })
+          return;
         }
-      })
+        if (this.sending || this.sendDisabled) return;
+        this.sending = true;
+        try {
+          const response = await getSmsCode(this.phoneLoginForm.phone, {fullscreenLoading: false});
+          if (this._isDestroyed) return;
+          this.sendDisabled = true;
+          this.sendCodeBtn = `${this.time}s后重发`;
+          this.smsTimer = setInterval(() => {
+            this.time--;
+            if (this.time > 0) {
+              this.sendCodeBtn = `${this.time}s后重发`;
+              return;
+            }
+            clearInterval(this.smsTimer);
+            this.smsTimer = null;
+            this.sendDisabled = false;
+            this.sendCodeBtn = "发送验证码";
+            this.time = 60;
+          }, 1000);
+          this.$message.success(response.msg);
+          this.$notify.success({
+            title: '验证码',
+            message: response.data,
+            offset: 100
+          });
+        } catch {
+          // The request interceptor displays the error message.
+        } finally {
+          this.sending = false;
+        }
+      });
     },
 
     // 登录
@@ -211,7 +225,7 @@ export default {
           let params = {};
           params.auth = this.accountLoginForm.username;
           params.password = this.accountLoginForm.password;
-          localLogin(params).then(response => {
+          localLogin(params, {fullscreenLoading: false}).then(response => {
             // 跳转到首页
             let token = response.data;
             this.$message.success(response.msg);
@@ -231,7 +245,7 @@ export default {
           let params = {};
           params.mobile = this.phoneLoginForm.phone;
           params.smsCode = this.phoneLoginForm.smsCode;
-          phoneLogin(params).then(response => {
+          phoneLogin(params, {fullscreenLoading: false}).then(response => {
             let userStatus = response.data.userStatus;
             let token = response.data.token;
             if (userStatus === 0) {
@@ -265,7 +279,7 @@ export default {
     }
   },
   mounted() {
-    this.$refs.userNameInput.focus()
+    if (this.$refs.userNameInput) this.$refs.userNameInput.focus();
   },
 
 }
@@ -287,6 +301,29 @@ $light_gray: #eee;
     margin: 60px auto;
   }
 
+  .sms-code-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: start;
+    gap: 8px;
+  }
+
+  .sms-code-button {
+    min-width: 124px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 400px) {
+    .sms-code-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sms-code-button {
+      width: 100%;
+    }
+  }
+
+  .login-switch { text-align: center; padding-bottom: 24px; }
   .title {
     font-size: 26px;
     color: $dark_gray;

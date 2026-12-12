@@ -34,8 +34,8 @@
         <p v-if="threadsLoading && !threads.length" class="dm-sidebar-note" role="status">正在加载会话…</p>
         <div v-else-if="!threads.length && !threadError" class="dm-sidebar-note dm-list-empty">
           <p>暂无会话。搜索昵称并选择联系人后即可发送私信。</p>
-          <button type="button" class="inbox-primary" disabled>
-            发送 <i class="dm-send-disabled" aria-hidden="true"></i>
+          <button type="button" class="inbox-primary dm-send-button" disabled>
+            发送 <i class="el-icon-position" aria-hidden="true"></i>
           </button>
         </div>
         <div v-if="threadError" class="dm-sidebar-note" role="status">
@@ -112,9 +112,9 @@
                   @keydown.ctrl.enter.prevent="send" @keydown.meta.enter.prevent="send"></textarea>
         <div class="dm-composer-tools">
           <span>{{ draft.length }}/2000<span class="dm-keyboard"> · Ctrl / ⌘ + Enter 发送</span></span>
-          <button type="submit" class="inbox-primary" :disabled="!canSend">
+          <button type="submit" class="inbox-primary dm-send-button" :disabled="!canSend">
             {{ sending ? '发送中…' : '发送' }}
-            <i :class="canSend || sending ? 'el-icon-position' : 'dm-send-disabled'" aria-hidden="true"></i>
+            <i class="el-icon-position" aria-hidden="true"></i>
           </button>
         </div>
       </form>

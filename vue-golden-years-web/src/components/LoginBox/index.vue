@@ -48,7 +48,6 @@
 </template>
 
 <script>
-import router from "@/router";
 import {localLogin} from "@/api/user";
 import {setCookie} from "@/utils/cookie";
 
@@ -113,7 +112,7 @@ export default {
       });
     },
     goRegister () {
-      router.replace("/login");
+      this.$router.push("/register");
     },
 
     closeLogin() {

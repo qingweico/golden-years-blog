@@ -59,7 +59,7 @@ public class PassportController extends BaseController {
         String random = RandomStringUtils.random(6, false, true);
         // 把验证码存入redis中, 用于后续验证; 验证码两分钟内有效
         redisCache.set(RedisConst.MOBILE_SMS_CODE + SysConst.SYMBOL_COLON + mobile, random, 2 * 60);
-        return Result.r(Response.SMS_SEND_SUCCESS);
+        return Result.ok(Response.SMS_SEND_SUCCESS, random);
     }
 
     @ApiOperation(value = "手机号码登陆", notes = "手机号码登陆", httpMethod = "POST")

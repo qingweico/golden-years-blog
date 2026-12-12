@@ -16,13 +16,14 @@ public class UserInfoBO {
     private String id;
 
     @NotBlank(message = "用户昵称不能为空")
-    @Length(max = 20, message = "用户昵称不能超过20位")
+    @Length(max = 20, message = "昵称不能超过 20 个字符")
     private String nickname;
 
     @NotBlank(message = "用户头像不能为空")
     private String face;
 
     @NotBlank(message = "真实姓名不能为空")
+    @Length(max = 20, message = "真实姓名不能超过 20 个字符")
     private String realName;
 
     @Email

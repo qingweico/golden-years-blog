@@ -55,27 +55,30 @@ export function getLoginLogList(params) {
 }
 
 /**账户密码登录*/
-export function localLogin(params) {
+export function localLogin(params, {fullscreenLoading} = {}) {
     return request({
         url: process.env.GATEWAY_API + '/u/auth/passwd',
+        fullscreenLoading,
         method: 'post',
         data: params
     })
 }
 
 /**手机号登陆*/
-export function phoneLogin(params) {
+export function phoneLogin(params, {fullscreenLoading} = {}) {
     return request({
         url: process.env.GATEWAY_API + '/u/auth/mobile',
+        fullscreenLoading,
         method: 'post',
         data: params
     })
 }
 
 /**获取手机验证码*/
-export function getSmsCode(params) {
+export function getSmsCode(params, {fullscreenLoading} = {}) {
     return request({
         url: process.env.GATEWAY_API + '/u/auth/getSmsCode?mobile=' + params,
+        fullscreenLoading,
         method: 'get',
     })
 }
@@ -96,3 +99,10 @@ export function alterMobile(params) {
     })
 }
 
+
+export function getAccountInfo() {
+    return request({
+        url: process.env.GATEWAY_API + '/user/getAccountInfo',
+        method: 'get'
+    })
+}

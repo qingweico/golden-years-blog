@@ -23,6 +23,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
@@ -154,11 +155,13 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
     }
 
     @Override
-    public PagedResult getArticleListByTime(String yearAndMonth, Integer page, Integer pageSize) {
+    public PagedResult getArticleListByTime(YearMonth month, String userId, Integer page, Integer pageSize) {
         LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<>(Article.class);
         setDefaultArticleCondition(query);
         query.select(Article::getId, Article::getTitle, Article::getCategoryId, Article::getCreateTime)
-                .apply("DATE_FORMAT(create_time, '%Y-%m') = {0}", yearAndMonth)
+                .eq(StringUtils.isNotBlank(userId), Article::getAuthorId, userId)
+                .ge(Article::getCreateTime, month.atDay(1).atStartOfDay())
+                .lt(Article::getCreateTime, month.plusMonths(1).atDay(1).atStartOfDay())
                 .orderByDesc(Article::getId);
         PagedResult result = queryPage(articleMapper, query, page, pageSize);
         List<ArticleArchive> rows = new ArrayList<>();

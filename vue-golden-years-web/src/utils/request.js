@@ -28,7 +28,7 @@ service.interceptors.request.use(config => {
     if (token !== null) {
         config.headers.Authorization = token;
     }
-    if (!config.background) {
+    if (!config.background && config.fullscreenLoading !== false) {
         if (!loading) {
             loading = Loading.service({fullscreen: true, text: '正在努力加载中'});
         }

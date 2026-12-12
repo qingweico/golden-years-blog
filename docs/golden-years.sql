@@ -32,12 +32,6 @@ CREATE TABLE `gy_article`  (
 -- ----------------------------
 -- Records of gy_article
 -- ----------------------------
-INSERT INTO `gy_article` VALUES ('2129113946777587714', '2312', '<p>2312</p>', '2129088166957936642', 2, '', 2, 0, 'U00000000000000001', '2312', 0, 0, 0, 0, 0, 0, '2026-12-05 15:21:36', '2026-12-05 16:20:13', '[\"2129113946593038338\",\"gytest-java\",\"2129109044659634178\"]', NULL);
-INSERT INTO `gy_article` VALUES ('gytest-post-1', '【测试】Java 接口分页笔记', '<p>本篇用于验证关键词搜索、分页和评论。搜索关键词：分页。</p>', '910001', 2, NULL, 2, 0, 'gytest-author', 'Java 接口分页示例。', 28, 1, 3, 2, 0, 0, '2026-12-04 10:51:29', '2026-12-05 10:51:29', '[\"gytest-java\"]', NULL);
-INSERT INTO `gy_article` VALUES ('gytest-post-2', '【测试】Vue 分类与标签筛选', '<p>同时包含 Java 和 Vue 标签，用于验证多标签展示。</p>', '910001', 2, NULL, 2, 0, 'gytest-author', 'Vue 列表与标签筛选示例。', 16, 1, 2, 1, 0, 0, '2026-12-03 10:51:29', '2026-12-05 10:51:29', '[\"gytest-java\", \"gytest-vue\"]', NULL);
-INSERT INTO `gy_article` VALUES ('gytest-post-3', '【测试】周末读书随笔', '<p>记录周末读书所得，用于验证生活分类和另一位作者。</p>', '910002', 2, NULL, 2, 0, 'gytest-reader', '周末读书笔记。', 11, 0, 1, 0, 0, 0, '2026-12-02 10:51:29', '2026-12-05 10:51:29', '[\"gytest-notes\"]', NULL);
-INSERT INTO `gy_article` VALUES ('gytest-post-4', '【测试】待审核的接口设计草稿', '<p>供后台审核流程使用。</p>', '910001', 2, NULL, 2, 0, 'gytest-author', '待审核文章示例。', 0, 0, 0, 0, 0, 0, '2026-12-01 10:51:29', '2026-12-05 10:51:29', '[\"gytest-java\"]', NULL);
-INSERT INTO `gy_article` VALUES ('gytest-post-5', '【测试】审核未通过的随笔', '<p>供后台重新审核流程使用。</p>', '910002', 2, NULL, 2, 0, 'gytest-reader', '审核未通过的文章示例。', 0, 0, 0, 0, 0, 0, '2026-11-30 10:51:29', '2026-12-05 10:51:29', '[\"gytest-notes\"]', NULL);
 
 -- ----------------------------
 -- Table structure for gy_category
@@ -59,10 +53,6 @@ CREATE TABLE `gy_category`  (
 -- ----------------------------
 -- Records of gy_category
 -- ----------------------------
-INSERT INTO `gy_category` VALUES ('2129088166957936642', '12312', '312321', 0, '2026-12-05 13:39:10', '2026-12-05 13:39:44', '123', '123');
-INSERT INTO `gy_category` VALUES ('2129094041646821378', '1231', '23', 1, '2026-12-05 14:02:31', '2026-12-05 14:02:31', '123', '123');
-INSERT INTO `gy_category` VALUES ('910001', '测试技术', '技术分类测试', 1, '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest', 'gytest');
-INSERT INTO `gy_category` VALUES ('910002', '测试生活', '生活分类测试', 1, '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest', 'gytest');
 
 -- ----------------------------
 -- Table structure for gy_collect
@@ -83,10 +73,6 @@ CREATE TABLE `gy_collect`  (
 -- ----------------------------
 -- Records of gy_collect
 -- ----------------------------
-INSERT INTO `gy_collect` VALUES ('2129114221978456065', '123', 'U00000000000000001', '123123', '[]', '1', '2026-12-05 15:22:42', '2026-12-05 19:34:22');
-INSERT INTO `gy_collect` VALUES ('2129114448084996097', '12', 'U00000000000000001', '1212', '[\"2129113946777587714\"]', '1', '2026-12-05 15:23:36', '2026-12-05 19:34:15');
-INSERT INTO `gy_collect` VALUES ('gytest-folder-1', '测试技术收藏', 'gytest-reader', '包含两篇已发布的技术文章', '[\"gytest-post-1\", \"gytest-post-2\"]', '1', '2026-12-05 10:51:29', '2026-12-05 10:51:29');
-INSERT INTO `gy_collect` VALUES ('gytest-folder-2', '测试空收藏', 'gytest-author', '用于验证空收藏夹', '[]', '0', '2026-12-05 10:51:29', '2026-12-05 10:51:29');
 
 -- ----------------------------
 -- Table structure for gy_comment
@@ -109,36 +95,6 @@ CREATE TABLE `gy_comment`  (
 -- ----------------------------
 -- Records of gy_comment
 -- ----------------------------
-INSERT INTO `gy_comment` VALUES ('2129181397963931649', 'U00000000000000001', '0', '2129113946777587714', '121', 0, '2026-12-05 19:49:38', '2026-12-05 19:49:38', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129184296605458433', 'U00000000000000001', '2129181397963931649', '2129113946777587714', '123', 0, '2026-12-05 20:01:09', '2026-12-05 20:01:09', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129184305933590530', 'U00000000000000001', '2129181397963931649', '2129113946777587714', '123', 0, '2026-12-05 20:01:11', '2026-12-05 20:01:12', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129184311759478785', 'U00000000000000001', '2129181397963931649', '2129113946777587714', '123', 0, '2026-12-05 20:01:12', '2026-12-05 20:01:13', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129184665611935745', 'U00000000000000002', '2129181397963931649', '2129113946777587714', '21321', 0, '2026-12-05 20:02:37', '2026-12-05 20:02:37', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129184933661515778', 'U00000000000000002', '2129181397963931649', '2129113946777587714', '好的', 0, '2026-12-05 20:03:41', '2026-12-05 20:03:41', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185055665430530', 'U00000000000000002', '0', '2129113946777587714', '😃', 0, '2026-12-05 20:04:10', '2026-12-05 20:04:10', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185085352714241', 'U00000000000000002', '0', '2129113946777587714', '😡', 0, '2026-12-05 20:04:17', '2026-12-05 20:04:17', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185170119598081', 'U00000000000000002', '0', '2129113946777587714', '1', 0, '2026-12-05 20:04:37', '2026-12-05 20:04:38', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185175987429377', 'U00000000000000002', '0', '2129113946777587714', '2', 0, '2026-12-05 20:04:38', '2026-12-05 20:04:39', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185184296345602', 'U00000000000000002', '0', '2129113946777587714', '4', 0, '2026-12-05 20:04:40', '2026-12-05 20:04:41', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185193695780866', 'U00000000000000002', '0', '2129113946777587714', '5', 0, '2026-12-05 20:04:43', '2026-12-05 20:04:43', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185203904716802', 'U00000000000000002', '0', '2129113946777587714', '5555', 0, '2026-12-05 20:04:45', '2026-12-05 20:04:46', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185213287374849', 'U00000000000000002', '0', '2129113946777587714', '555', 0, '2026-12-05 20:04:47', '2026-12-05 20:04:48', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185223982850050', 'U00000000000000002', '0', '2129113946777587714', '1', 0, '2026-12-05 20:04:50', '2026-12-05 20:04:50', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185235693346818', 'U00000000000000002', '0', '2129113946777587714', '223213123', 0, '2026-12-05 20:04:53', '2026-12-05 20:04:53', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129185247139602433', 'U00000000000000002', '0', '2129113946777587714', '445', 0, '2026-12-05 20:04:55', '2026-12-05 20:04:56', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129187717031010305', 'U00000000000000002', '0', '2129113946777587714', '', 0, '2026-12-05 20:14:44', '2026-12-05 20:14:45', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129188515714572289', 'U00000000000000003', '2129181397963931649', '2129113946777587714', '哈哈哈', 0, '2026-12-05 20:17:55', '2026-12-05 20:17:55', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129192408762687489', 'U00000000000000003', '0', '2129113946777587714', '123😂1', 0, '2026-12-05 20:33:23', '2026-12-05 20:33:23', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129192482595020802', 'U00000000000000003', '2129187717031010305', '2129113946777587714', 'https://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.htmlhttps://waline.js.org/guide/get-started/client.html', 0, '2026-12-05 20:33:41', '2026-12-05 20:33:41', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129196771379912706', 'U00000000000000003', '0', '2129113946777587714', '🚀🚀', 0, '2026-12-05 20:50:43', '2026-12-05 20:50:44', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129198224093880322', 'U00000000000000003', '0', '2129113946777587714', '1', 0, '2026-12-05 20:56:29', '2026-12-05 20:56:30', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129198250081787906', 'U00000000000000003', '0', '2129113946777587714', '1211', 0, '2026-12-05 20:56:36', '2026-12-05 20:56:36', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129198262056525825', 'U00000000000000003', '0', '2129113946777587714', '121', 0, '2026-12-05 20:56:38', '2026-12-05 20:56:39', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129198271904751617', 'U00000000000000003', '0', '2129113946777587714', '121', 0, '2026-12-05 20:56:41', '2026-12-05 20:56:41', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('2129198302724497410', 'U00000000000000003', '2129192482595020802', '2129113946777587714', '121', 0, '2026-12-05 20:56:48', '2026-12-05 20:56:49', 'U00000000000000001', NULL);
-INSERT INTO `gy_comment` VALUES ('gytest-comment-1', 'gytest-reader', NULL, 'gytest-post-1', '这个分页示例很清楚。', 1, '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest-author', NULL);
-INSERT INTO `gy_comment` VALUES ('gytest-comment-2', 'gytest-author', 'gytest-comment-1', 'gytest-post-1', '谢谢，空结果也使用相同的分页结构。', 0, '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest-author', NULL);
-INSERT INTO `gy_comment` VALUES ('gytest-comment-3', 'gytest-reader', NULL, 'gytest-post-2', '我分别试了两个标签的筛选。', 0, '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest-author', NULL);
 
 -- ----------------------------
 -- Table structure for gy_comment_like
@@ -154,6 +110,25 @@ CREATE TABLE `gy_comment_like`  (
 -- ----------------------------
 -- Records of gy_comment_like
 -- ----------------------------
+
+-- ----------------------------
+-- Table structure for gy_direct_message
+-- ----------------------------
+DROP TABLE IF EXISTS `gy_direct_message`;
+CREATE TABLE `gy_direct_message`  (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sender_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `recipient_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `client_id` varchar(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `body` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `read_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_direct_message_request`(`sender_id` ASC, `client_id` ASC) USING BTREE,
+  INDEX `idx_direct_message_out`(`sender_id` ASC, `recipient_id` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_direct_message_in`(`recipient_id` ASC, `sender_id` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_direct_message_unread`(`recipient_id` ASC, `read_at` ASC, `sender_id` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for gy_fans
@@ -187,9 +162,6 @@ CREATE TABLE `gy_friend_link`  (
 -- ----------------------------
 -- Records of gy_friend_link
 -- ----------------------------
-INSERT INTO `gy_friend_link` VALUES ('2129118917166362625', '1231', 'https://example.com/', 1);
-INSERT INTO `gy_friend_link` VALUES ('gytest-link-1', '测试示例站点', 'https://example.org/', 0);
-INSERT INTO `gy_friend_link` VALUES ('gytest-link-2', '测试备用站点', 'https://example.com/', 1);
 
 -- ----------------------------
 -- Table structure for gy_history
@@ -207,9 +179,31 @@ CREATE TABLE `gy_history`  (
 -- ----------------------------
 -- Records of gy_history
 -- ----------------------------
-INSERT INTO `gy_history` VALUES ('2129167658753716226', 'U00000000000000001', '2129113946777587714', '2026-12-05 20:01:22');
-INSERT INTO `gy_history` VALUES ('2129184605138460674', 'U00000000000000002', '2129113946777587714', '2026-12-05 20:15:15');
-INSERT INTO `gy_history` VALUES ('2129188440221294594', 'U00000000000000003', '2129113946777587714', '2026-12-05 20:56:23');
+
+-- ----------------------------
+-- Table structure for gy_inbox_notice
+-- ----------------------------
+DROP TABLE IF EXISTS `gy_inbox_notice`;
+CREATE TABLE `gy_inbox_notice`  (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `recipient_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `actor_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `kind` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `subject_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `article_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `comment_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `preview` varchar(240) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '',
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `read_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_inbox_notice_event`(`recipient_id` ASC, `kind` ASC, `actor_id` ASC, `subject_id` ASC) USING BTREE,
+  INDEX `idx_inbox_notice_list`(`recipient_id` ASC, `kind` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_inbox_notice_unread`(`recipient_id` ASC, `read_at` ASC, `kind` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of gy_inbox_notice
+-- ----------------------------
 
 -- ----------------------------
 -- Table structure for gy_sys_config
@@ -253,12 +247,6 @@ CREATE TABLE `gy_tag`  (
 -- ----------------------------
 -- Records of gy_tag
 -- ----------------------------
-INSERT INTO `gy_tag` VALUES ('2129093913154310145', '123123', '0', NULL, '1', '2026-12-05 14:02:00', '2026-12-05 14:02:00', 'system', 'system');
-INSERT INTO `gy_tag` VALUES ('2129109044659634178', 'ggg', '1', NULL, '1', '2026-12-05 15:02:07', '2026-12-05 15:02:07', 'system', 'system');
-INSERT INTO `gy_tag` VALUES ('2129113946593038338', '1232132', '1', 'U00000000000000001', '0', '2026-12-05 15:21:36', '2026-12-05 15:21:36', 'system', 'system');
-INSERT INTO `gy_tag` VALUES ('gytest-java', '测试 Java', '1', NULL, '1', '2026-12-05 10:51:29', '2026-12-05 12:30:51', 'gytest', 'gytest');
-INSERT INTO `gy_tag` VALUES ('gytest-notes', '测试随笔', '1', NULL, '1', '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest', 'gytest');
-INSERT INTO `gy_tag` VALUES ('gytest-vue', '测试 Vue', '1', NULL, '1', '2026-12-05 10:51:29', '2026-12-05 12:31:00', 'gytest', 'gytest');
 
 -- ----------------------------
 -- Table structure for gy_user
@@ -268,7 +256,7 @@ CREATE TABLE `gy_user`  (
   `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '主键',
   `username` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户名',
   `mobile` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '手机',
-  `nickname` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '昵称',
+  `nickname` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '昵称',
   `password` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '密码',
   `face` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '头像',
   `email` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '邮箱',
@@ -280,6 +268,7 @@ CREATE TABLE `gy_user`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
   `create_by` varchar(18) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '创建者',
   `update_by` varchar(18) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '更新者',
+  `real_name` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '真实姓名',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `mobile`(`mobile` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
@@ -287,28 +276,6 @@ CREATE TABLE `gy_user`  (
 -- ----------------------------
 -- Records of gy_user
 -- ----------------------------
-INSERT INTO `gy_user` VALUES ('gytest-author', 'gytest-author', NULL, '测试作者', 'GyTest!0eced2d660', NULL, 'gytest-author@example.test', NULL, NULL, NULL, '1', '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest', 'gytest');
-INSERT INTO `gy_user` VALUES ('gytest-reader', 'gytest-reader', NULL, '测试读者', 'GyTest!0eced2d660', NULL, 'gytest-reader@example.test', NULL, NULL, NULL, '1', '2026-12-05 10:51:29', '2026-12-05 10:51:29', 'gytest', 'gytest');
-INSERT INTO `gy_user` VALUES ('U00000000000000001', 'user01', '13800000001', '17796706221', '123456', NULL, 'user01@example.com', '1', '1990-01-01', 'Beijing', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000002', 'user02', '13800000002', 'nickname2', 'password2', NULL, 'user02@example.com', '1', '1992-02-02', 'Shanghai', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000003', 'user03', '13800000003', 'nickname3', 'password3', NULL, 'user03@example.com', '1', '1993-03-03', 'Guangdong', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000004', 'user04', '13800000004', 'nickname4', 'password4', NULL, 'user04@example.com', '1', '1994-04-04', 'Zhejiang', '0', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000005', 'user05', '13800000005', 'nickname5', 'password5', NULL, 'user05@example.com', '1', '1995-05-05', 'Jiangsu', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000006', 'user06', '13800000006', 'nickname6', 'password6', NULL, 'user06@example.com', '1', '1996-06-06', 'Fujian', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000007', 'user07', '13800000007', 'nickname7', 'password7', NULL, 'user07@example.com', '1', '1997-07-07', 'Hunan', '0', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000008', 'user08', '13800000008', 'nickname8', 'password8', NULL, 'user08@example.com', '1', '1998-08-08', 'Hubei', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000009', 'user09', '13800000009', 'nickname9', 'password9', NULL, 'user09@example.com', '1', '1999-09-09', 'Chongqing', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000010', 'user10', '13800000010', 'nickname10', 'password10', NULL, 'user10@example.com', '1', '2000-10-10', 'Sichuan', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000011', 'user11', '13800000011', 'nickname11', 'password11', NULL, 'user11@example.com', '1', '1991-01-11', 'Henan', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000012', 'user12', '13800000012', 'nickname12', 'password12', NULL, 'user12@example.com', '1', '1992-02-12', 'Hebei', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000013', 'user13', '13800000013', 'nickname13', 'password13', NULL, 'user13@example.com', '1', '1993-03-13', 'Shandong', '0', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000014', 'user14', '13800000014', 'nickname14', 'password14', NULL, 'user14@example.com', '1', '1994-04-14', 'Anhui', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000015', 'user15', '13800000015', 'nickname15', 'password15', NULL, 'user15@example.com', '1', '1995-05-15', 'Jiangxi', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000016', 'user16', '13800000016', 'nickname16', 'password16', NULL, 'user16@example.com', '1', '1996-06-16', 'Guangxi', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000017', 'user17', '13800000017', 'nickname17', 'password17', NULL, 'user17@example.com', '1', '1997-07-17', 'Hainan', '0', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000018', 'user18', '13800000018', 'nickname18', 'password18', NULL, 'user18@example.com', '1', '1998-08-18', 'Tianjin', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000019', 'user19', '13800000019', 'nickname19', 'password19', NULL, 'user19@example.com', '1', '1999-09-19', 'Guizhou', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
-INSERT INTO `gy_user` VALUES ('U00000000000000020', 'user20', '13800000020', 'nickname20', 'password20', NULL, 'user20@example.com', '1', '2000-10-20', 'Yunnan', '1', '2024-11-23 22:55:09', '2024-11-23 22:55:09', '', '');
 
 -- ----------------------------
 -- Table structure for gy_user_login_log
@@ -328,14 +295,6 @@ CREATE TABLE `gy_user_login_log`  (
 -- ----------------------------
 -- Records of gy_user_login_log
 -- ----------------------------
-INSERT INTO `gy_user_login_log` VALUES ('2129109357613498370', 'U00000000000000001', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 15:03:22');
-INSERT INTO `gy_user_login_log` VALUES ('2129120236090376194', 'U00000000000000001', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 15:46:36');
-INSERT INTO `gy_user_login_log` VALUES ('2129167309309460481', 'U00000000000000001', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 18:53:39');
-INSERT INTO `gy_user_login_log` VALUES ('2129167418512359426', 'U00000000000000001', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 18:54:05');
-INSERT INTO `gy_user_login_log` VALUES ('2129184603972550657', 'U00000000000000002', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 20:02:23');
-INSERT INTO `gy_user_login_log` VALUES ('2129188439365763073', 'U00000000000000003', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 20:17:37');
-INSERT INTO `gy_user_login_log` VALUES ('7534811743424499712', 'gytest-reader', '内网IP', '127.0.0.1', 'Mozilla', 'Windows 10', '2026-12-05 10:51:50');
-INSERT INTO `gy_user_login_log` VALUES ('7534813305425252352', 'U00000000000000001', '内网IP', '127.0.0.1', 'Chrome 15', 'Windows 10', '2026-12-05 10:58:02');
 
 -- ----------------------------
 -- Table structure for gy_web_visit
@@ -403,7 +362,6 @@ CREATE TABLE `sys_config`  (
 -- ----------------------------
 -- Records of sys_config
 -- ----------------------------
-INSERT INTO `sys_config` VALUES (100, '123', '123', '1123', 'Y', 'admin', '2026-12-05 16:24:42', '', NULL, NULL);
 
 -- ----------------------------
 -- Table structure for sys_dept
@@ -431,7 +389,6 @@ CREATE TABLE `sys_dept`  (
 -- Records of sys_dept
 -- ----------------------------
 INSERT INTO `sys_dept` VALUES (100, 0, '0', 'Golden Years', 0, NULL, NULL, NULL, '0', '0', '', NULL, '', NULL);
-INSERT INTO `sys_dept` VALUES (200, 100, '0,100', '123', 1, '132', '17796706221', '17796706221@163.com', '0', '0', 'admin', '2026-12-05 16:23:39', 'admin', '2026-12-05 16:23:46');
 
 -- ----------------------------
 -- Table structure for sys_dict_data
@@ -513,7 +470,7 @@ INSERT INTO `sys_dict_type` VALUES (1, '用户性别', 'sys_user_sex', '0', 'adm
 INSERT INTO `sys_dict_type` VALUES (2, '菜单状态', 'sys_show_hide', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '菜单状态列表');
 INSERT INTO `sys_dict_type` VALUES (3, '系统开关', 'sys_normal_disable', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '系统开关列表');
 INSERT INTO `sys_dict_type` VALUES (4, '任务状态', 'sys_job_status', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '任务状态列表');
-INSERT INTO `sys_dict_type` VALUES (5, '任务分组', 'sys_job_group', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '任务分组列表');
+INSERT INTO `sys_dict_type` VALUES (5, '任务分组', 'sys_job_group', '0', 'admin', '2026-12-05 09:44:19', 'admin', '2026-12-12 19:28:16', '任务分组列表');
 INSERT INTO `sys_dict_type` VALUES (6, '系统是否', 'sys_yes_no', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '系统是否列表');
 INSERT INTO `sys_dict_type` VALUES (7, '通知类型', 'sys_notice_type', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '通知类型列表');
 INSERT INTO `sys_dict_type` VALUES (8, '通知状态', 'sys_notice_status', '0', 'admin', '2026-12-05 09:44:19', '', NULL, '通知状态列表');
@@ -583,42 +540,12 @@ CREATE TABLE `sys_logininfor`  (
   PRIMARY KEY (`info_id`) USING BTREE,
   INDEX `idx_sys_logininfor_s`(`status` ASC) USING BTREE,
   INDEX `idx_sys_logininfor_lt`(`login_time` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 131 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '系统访问记录' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 134 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '系统访问记录' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of sys_logininfor
 -- ----------------------------
-INSERT INTO `sys_logininfor` VALUES (100, '123', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '1', '后台认证失败', '2026-12-05 10:00:14');
-INSERT INTO `sys_logininfor` VALUES (101, '123', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '0', '后台登录成功', '2026-12-05 10:03:15');
-INSERT INTO `sys_logininfor` VALUES (102, '123', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '0', '后台登录成功', '2026-12-05 10:05:53');
-INSERT INTO `sys_logininfor` VALUES (103, '123', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '0', '后台登录成功', '2026-12-05 10:09:27');
-INSERT INTO `sys_logininfor` VALUES (104, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 10:14:36');
-INSERT INTO `sys_logininfor` VALUES (105, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 10:14:37');
-INSERT INTO `sys_logininfor` VALUES (106, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 10:14:38');
-INSERT INTO `sys_logininfor` VALUES (107, '123', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 12:24:30');
-INSERT INTO `sys_logininfor` VALUES (108, 'admin', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:02:11');
-INSERT INTO `sys_logininfor` VALUES (109, '123', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '0', '后台登录成功', '2026-12-05 13:05:46');
-INSERT INTO `sys_logininfor` VALUES (110, '123', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 13:16:19');
-INSERT INTO `sys_logininfor` VALUES (111, '123', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 13:16:21');
-INSERT INTO `sys_logininfor` VALUES (112, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:19:40');
-INSERT INTO `sys_logininfor` VALUES (113, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:19:48');
-INSERT INTO `sys_logininfor` VALUES (114, 'codex-invalid-diagnostic-user', '127.0.0.1', '内网IP', 'Mozilla', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:20:50');
-INSERT INTO `sys_logininfor` VALUES (115, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:21:38');
-INSERT INTO `sys_logininfor` VALUES (116, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:21:39');
-INSERT INTO `sys_logininfor` VALUES (117, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:21:40');
-INSERT INTO `sys_logininfor` VALUES (118, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:21:42');
-INSERT INTO `sys_logininfor` VALUES (119, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 13:21:43');
-INSERT INTO `sys_logininfor` VALUES (120, '123', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 13:21:54');
-INSERT INTO `sys_logininfor` VALUES (121, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 14:49:10');
-INSERT INTO `sys_logininfor` VALUES (122, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 14:49:19');
-INSERT INTO `sys_logininfor` VALUES (123, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 14:49:29');
-INSERT INTO `sys_logininfor` VALUES (124, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 14:51:10');
-INSERT INTO `sys_logininfor` VALUES (125, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 14:52:13');
-INSERT INTO `sys_logininfor` VALUES (126, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '1', '后台认证失败', '2026-12-05 14:52:31');
-INSERT INTO `sys_logininfor` VALUES (127, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 14:53:38');
-INSERT INTO `sys_logininfor` VALUES (128, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 14:56:48');
-INSERT INTO `sys_logininfor` VALUES (129, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 15:36:20');
-INSERT INTO `sys_logininfor` VALUES (130, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-05 16:23:04');
+INSERT INTO `sys_logininfor` VALUES (133, 'admin', '127.0.0.1', '内网IP', 'Chrome 15', 'Windows 10', '0', '后台登录成功', '2026-12-12 20:04:36');
 
 -- ----------------------------
 -- Table structure for sys_menu
@@ -782,30 +709,11 @@ CREATE TABLE `sys_oper_log`  (
   INDEX `idx_sys_oper_log_bt`(`business_type` ASC) USING BTREE,
   INDEX `idx_sys_oper_log_s`(`status` ASC) USING BTREE,
   INDEX `idx_sys_oper_log_ot`(`oper_time` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 119 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '操作日志记录' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 122 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '操作日志记录' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of sys_oper_log
 -- ----------------------------
-INSERT INTO `sys_oper_log` VALUES (100, '定时任务', 1, 'cn.qingweico.admin.ruoyi.quartz.controller.SysJobController.add()', 'POST', 1, '123', NULL, '/monitor/job', '127.0.0.1', '内网IP', '{\"concurrent\":\"1\",\"createBy\":\"123\",\"cronExpression\":\"0 0 3 * * ?\",\"invokeTarget\":\"adminCacheTask.refresh()\",\"jobGroup\":\"DEFAULT\",\"jobId\":100,\"jobName\":\"GY smoke 099c9bfd66f9\",\"misfirePolicy\":\"3\",\"nextValidTime\":\"2026-12-06 03:00:00\",\"params\":{},\"status\":\"1\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 10:05:56', 37);
-INSERT INTO `sys_oper_log` VALUES (101, '定时任务', 2, 'cn.qingweico.admin.ruoyi.quartz.controller.SysJobController.run()', 'PUT', 1, '123', NULL, '/monitor/job/run', '127.0.0.1', '内网IP', '{\"jobGroup\":\"DEFAULT\",\"jobId\":100,\"misfirePolicy\":\"0\",\"params\":{}}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 10:05:57', 6);
-INSERT INTO `sys_oper_log` VALUES (102, '定时任务', 3, 'cn.qingweico.admin.ruoyi.quartz.controller.SysJobController.remove()', 'DELETE', 1, '123', NULL, '/monitor/job/100', '127.0.0.1', '内网IP', '{}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 10:05:57', 11);
-INSERT INTO `sys_oper_log` VALUES (103, '用户头像', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysProfileController.avatar()', 'POST', 1, '123', NULL, '/system/user/profile/avatar', '127.0.0.1', '内网IP', '', '{\"msg\":\"操作成功\",\"imgUrl\":\"/profile/avatar/2026/12/05/blob_20261205122543A001.png\",\"code\":200}', 0, NULL, '2026-12-05 12:25:43', 146);
-INSERT INTO `sys_oper_log` VALUES (104, '用户头像', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysProfileController.avatar()', 'POST', 1, '123', NULL, '/system/user/profile/avatar', '127.0.0.1', '内网IP', '', '{\"msg\":\"操作成功\",\"imgUrl\":\"/profile/avatar/2026/12/05/blob_20261205122549A002.png\",\"code\":200}', 0, NULL, '2026-12-05 12:25:49', 14);
-INSERT INTO `sys_oper_log` VALUES (105, '菜单管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysMenuController.edit()', 'PUT', 1, '123', NULL, '/system/menu', '127.0.0.1', '内网IP', '{\"children\":[],\"icon\":\"tool\",\"isCache\":\"0\",\"isFrame\":\"1\",\"menuId\":2000,\"menuName\":\"内容管理\",\"menuType\":\"M\",\"orderNum\":3,\"params\":{},\"parentId\":0,\"path\":\"blog\",\"perms\":\"\",\"status\":\"0\",\"updateBy\":\"123\",\"visible\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 12:30:41', 54);
-INSERT INTO `sys_oper_log` VALUES (106, '岗位管理', 5, 'cn.qingweico.admin.ruoyi.web.controller.system.SysPostController.export()', 'POST', 1, '123', NULL, '/system/post/export', '127.0.0.1', '内网IP', '{\"pageSize\":\"10\",\"pageNum\":\"1\"}', NULL, 0, NULL, '2026-12-05 13:55:48', 375);
-INSERT INTO `sys_oper_log` VALUES (107, '菜单管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysMenuController.edit()', 'PUT', 1, '123', NULL, '/system/menu', '127.0.0.1', '内网IP', '{\"children\":[],\"component\":\"blog/tag\",\"icon\":\"dict\",\"isCache\":\"0\",\"isFrame\":\"1\",\"menuId\":2004,\"menuName\":\"标签管理\",\"menuType\":\"C\",\"orderNum\":4,\"params\":{},\"parentId\":2000,\"path\":\"tag\",\"perms\":\"blog:tag:list\",\"status\":\"0\",\"updateBy\":\"123\",\"visible\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 13:56:47', 27);
-INSERT INTO `sys_oper_log` VALUES (108, '菜单管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysMenuController.edit()', 'PUT', 1, '123', NULL, '/system/menu', '127.0.0.1', '内网IP', '{\"children\":[],\"component\":\"system/WebConfig/index\",\"icon\":\"international\",\"isCache\":\"0\",\"isFrame\":\"1\",\"menuId\":2005,\"menuName\":\"网站设置\",\"menuType\":\"C\",\"orderNum\":5,\"params\":{},\"parentId\":2000,\"path\":\"webConfig\",\"perms\":\"blog:website:list\",\"status\":\"0\",\"updateBy\":\"123\",\"visible\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 13:57:02', 33);
-INSERT INTO `sys_oper_log` VALUES (109, '用户头像', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysProfileController.avatar()', 'POST', 1, 'admin', NULL, '/system/user/profile/avatar', '127.0.0.1', '内网IP', '', '{\"msg\":\"操作成功\",\"imgUrl\":\"/profile/avatar/2026/12/05/blob_20261205145543A001.png\",\"code\":200}', 0, NULL, '2026-12-05 14:55:43', 46);
-INSERT INTO `sys_oper_log` VALUES (110, '菜单管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysMenuController.edit()', 'PUT', 1, 'admin', NULL, '/system/menu', '127.0.0.1', '内网IP', '{\"children\":[],\"component\":\"message/comment\",\"icon\":\"message\",\"isCache\":\"0\",\"isFrame\":\"1\",\"menuId\":2002,\"menuName\":\"评论管理\",\"menuType\":\"C\",\"orderNum\":2,\"params\":{},\"parentId\":2000,\"path\":\"comment\",\"perms\":\"blog:comment:list\",\"status\":\"0\",\"updateBy\":\"admin\",\"visible\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 14:56:04', 20);
-INSERT INTO `sys_oper_log` VALUES (111, '菜单管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysMenuController.edit()', 'PUT', 1, 'admin', NULL, '/system/menu', '127.0.0.1', '内网IP', '{\"children\":[],\"component\":\"blog/friendLink\",\"icon\":\"link\",\"isCache\":\"0\",\"isFrame\":\"1\",\"menuId\":2008,\"menuName\":\"友链管理\",\"menuType\":\"C\",\"orderNum\":8,\"params\":{},\"parentId\":2000,\"path\":\"friendLink\",\"perms\":\"blog:friendLink:list\",\"status\":\"0\",\"updateBy\":\"admin\",\"visible\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 15:40:49', 51);
-INSERT INTO `sys_oper_log` VALUES (112, '部门管理', 1, 'cn.qingweico.admin.ruoyi.web.controller.system.SysDeptController.add()', 'POST', 1, 'admin', NULL, '/system/dept', '127.0.0.1', '内网IP', '{\"ancestors\":\"0,100\",\"children\":[],\"createBy\":\"admin\",\"deptName\":\"123\",\"email\":\"17796706221@163.com\",\"leader\":\"132\",\"orderNum\":1,\"params\":{},\"parentId\":100,\"phone\":\"17796706221\",\"status\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:23:39', 73);
-INSERT INTO `sys_oper_log` VALUES (113, '部门管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysDeptController.edit()', 'PUT', 1, 'admin', NULL, '/system/dept', '127.0.0.1', '内网IP', '{\"ancestors\":\"0,100\",\"children\":[],\"deptId\":200,\"deptName\":\"123\",\"email\":\"17796706221@163.com\",\"leader\":\"132\",\"orderNum\":1,\"params\":{},\"parentId\":100,\"parentName\":\"Golden Years\",\"phone\":\"17796706221\",\"status\":\"0\",\"updateBy\":\"admin\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:23:46', 23);
-INSERT INTO `sys_oper_log` VALUES (114, '岗位管理', 1, 'cn.qingweico.admin.ruoyi.web.controller.system.SysPostController.add()', 'POST', 1, 'admin', NULL, '/system/post', '127.0.0.1', '内网IP', '{\"createBy\":\"admin\",\"flag\":false,\"params\":{},\"postCode\":\"123\",\"postId\":1,\"postName\":\"123\",\"postSort\":0,\"remark\":\"213\",\"status\":\"0\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:24:16', 13);
-INSERT INTO `sys_oper_log` VALUES (115, '岗位管理', 2, 'cn.qingweico.admin.ruoyi.web.controller.system.SysPostController.edit()', 'PUT', 1, 'admin', NULL, '/system/post', '127.0.0.1', '内网IP', '{\"createBy\":\"admin\",\"createTime\":\"2026-12-05 16:24:16\",\"flag\":false,\"params\":{},\"postCode\":\"123\",\"postId\":1,\"postName\":\"123\",\"postSort\":0,\"remark\":\"213\",\"status\":\"0\",\"updateBy\":\"admin\"}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:24:18', 7);
-INSERT INTO `sys_oper_log` VALUES (116, '字典类型', 9, 'cn.qingweico.admin.ruoyi.web.controller.system.SysDictTypeController.refreshCache()', 'DELETE', 1, 'admin', NULL, '/system/dict/type/refreshCache', '127.0.0.1', '内网IP', '{}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:24:22', 4);
-INSERT INTO `sys_oper_log` VALUES (117, '字典类型', 9, 'cn.qingweico.admin.ruoyi.web.controller.system.SysDictTypeController.refreshCache()', 'DELETE', 1, 'admin', NULL, '/system/dict/type/refreshCache', '127.0.0.1', '内网IP', '{}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:24:22', 2);
-INSERT INTO `sys_oper_log` VALUES (118, '参数管理', 1, 'cn.qingweico.admin.ruoyi.web.controller.system.SysConfigController.add()', 'POST', 1, 'admin', NULL, '/system/config', '127.0.0.1', '内网IP', '{\"configKey\":\"123\",\"configName\":\"123\",\"configType\":\"Y\",\"configValue\":\"1123\",\"createBy\":\"admin\",\"params\":{}}', '{\"msg\":\"操作成功\",\"code\":200}', 0, NULL, '2026-12-05 16:24:42', 9);
 
 -- ----------------------------
 -- Table structure for sys_post
@@ -828,7 +736,6 @@ CREATE TABLE `sys_post`  (
 -- ----------------------------
 -- Records of sys_post
 -- ----------------------------
-INSERT INTO `sys_post` VALUES (1, '123', '123', 0, '0', 'admin', '2026-12-05 16:24:16', 'admin', '2026-12-05 16:24:18', '213');
 
 -- ----------------------------
 -- Table structure for sys_role

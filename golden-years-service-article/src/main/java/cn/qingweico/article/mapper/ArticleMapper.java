@@ -32,7 +32,7 @@ public interface ArticleMapper extends BaseMapper<Article> {
      * @param userId 用户id
      * @return List<String>
      */
-    List<String> queryArchiveTimeList(String userId);
+    List<String> queryArchiveTimeList(@Param("userId") String userId);
 
     /**
      * 通过标签获取博客数量

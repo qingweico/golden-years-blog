@@ -9,10 +9,10 @@
 		  and is_appoint = 1;
 	</update>
 	<select id="queryArchiveTimeList" resultType="java.lang.String">
-		SELECT DATE_FORMAT(create_time, '%Y-%m') as `timestamp`
-		from gy_article
-		where author_id = #{userId}
-		GROUP BY MONTH (create_time), YEAR (create_time), `timestamp`
-		ORDER by `timestamp` DESC;
+		SELECT DISTINCT DATE_FORMAT(create_time, '%Y-%m') AS archive_month
+		FROM gy_article
+		WHERE author_id = #{userId}
+		  AND status = 2 AND is_delete = 0 AND is_appoint = 0
+		ORDER BY archive_month DESC
 	</select>
 </mapper>

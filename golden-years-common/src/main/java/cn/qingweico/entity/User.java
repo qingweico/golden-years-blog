@@ -1,8 +1,7 @@
 package cn.qingweico.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -47,6 +46,10 @@ public class User extends BaseEntity {
      * 用户昵称
      */
     private String nickname;
+
+    @JsonIgnore
+    @ToString.Exclude
+    private String realName;
     /**
      * 邮箱地址
      */

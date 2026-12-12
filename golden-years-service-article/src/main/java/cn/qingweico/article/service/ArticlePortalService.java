@@ -2,10 +2,10 @@ package cn.qingweico.article.service;
 
 import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Category;
-import cn.qingweico.entity.Tag;
 import cn.qingweico.entity.model.ArticleDetail;
 import cn.qingweico.util.PagedResult;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 
@@ -92,14 +92,13 @@ public interface ArticlePortalService {
     /**
      * 根据时间范围归类文章
      *
-     * @param yearAndMonth 年份和月份
+     * @param month    年份和月份
+     * @param userId   作者 ID，可为空
      * @param page         起始查询页面
      * @param pageSize     每页查询的数量
      * @return PagedGridResult
      */
-    PagedResult getArticleListByTime(String yearAndMonth,
-                                     Integer page,
-                                     Integer pageSize);
+    PagedResult getArticleListByTime(YearMonth month, String userId, Integer page, Integer pageSize);
 
 
     /**

@@ -11,6 +11,7 @@ import cn.qingweico.entity.model.UserArticleRank;
 import cn.qingweico.entity.model.UserBasicInfo;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.global.RedisConst;
+import cn.qingweico.result.Response;
 import cn.qingweico.result.Result;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
@@ -26,6 +27,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -145,10 +148,18 @@ public class ArticlePortalController extends BaseController {
 
     @GetMapping("getArticleByTime")
     @ApiOperation(value = "通过时间归类文章", notes = "通过时间归类文章", httpMethod = "GET")
-    public Result queryArticleByTime(@RequestParam Integer page, @RequestParam Integer pageSize, @RequestParam String monthAndYear) {
+    public Result queryArticleByTime(@RequestParam Integer page,
+                                     @RequestParam Integer pageSize,
+                                     @RequestParam String monthAndYear,
+                                     @RequestParam(required = false) String userId) {
         checkPagingParams(page, pageSize);
-        PagedResult articleArchiveVOList = articlePortalService.getArticleListByTime(monthAndYear, page, pageSize);
-        return Result.ok(articleArchiveVOList);
+        YearMonth month;
+        try {
+            month = YearMonth.parse(monthAndYear);
+        } catch (DateTimeParseException e) {
+            return Result.r(Response.REQUEST_PARAM_ERROR);
+        }
+        return Result.ok(articlePortalService.getArticleListByTime(month, userId, page, pageSize));
     }
 
     @GetMapping("getArchiveTimeList")

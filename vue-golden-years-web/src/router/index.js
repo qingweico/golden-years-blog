@@ -34,6 +34,12 @@ export const constantRouterMap = [
         component: () => import('@/views/User/Login'),
     },
     {
+        path: '/register',
+        name: 'register',
+        component: () => import('@/views/User/Login'),
+        props: { registerMode: true },
+    },
+    {
         path: '/center',
         component: WritingCenterLayout,
         hidden: true,

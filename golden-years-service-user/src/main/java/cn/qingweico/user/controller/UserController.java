@@ -83,12 +83,12 @@ public class UserController extends BaseController {
 
     @ApiOperation(value = "获得用户账户信息", notes = "获得用户账户信息", httpMethod = "GET")
     @GetMapping("/getAccountInfo")
-    public Result getAccountInfo(String userId) {
-        if (StringUtils.isBlank(userId)) {
+    public Result getAccountInfo() {
+        User loginUser = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (loginUser == null) {
             return Result.r(Response.UN_LOGIN);
         }
-        // 根据用户id查询用户账户信息
-        User user = getUser(userId);
+        User user = userService.queryUserById(loginUser.getId());
         UserAccountInfoVO userAccountInfoVO = new UserAccountInfoVO();
         BeanUtils.copyProperties(user, userAccountInfoVO);
         return Result.ok(userAccountInfoVO);
@@ -125,7 +125,11 @@ public class UserController extends BaseController {
     @ApiOperation(value = "更新用户信息", notes = "更新用户信息", httpMethod = "POST")
     @PostMapping("/updateUserInfo")
     public Result updateUserInfo(@RequestBody @Valid UserInfoBO userInfoBO) {
-        // 执行更新操作
+        User loginUser = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (loginUser == null) {
+            return Result.r(Response.UN_LOGIN);
+        }
+        userInfoBO.setId(loginUser.getId());
         userService.updateUserInfo(userInfoBO);
         return Result.r(Response.UPDATE_SUCCESS);
     }
