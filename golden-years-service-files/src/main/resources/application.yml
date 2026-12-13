@@ -15,6 +15,12 @@ server:
 #
 ############################################################
 spring:
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  output:
+    ansi:
+      enabled: always
   application:
     name: service-files
   datasource:
@@ -61,10 +67,6 @@ spring:
     time-zone: GMT+8
   profiles:
     active: dev
-  servlet:
-    multipart:
-      max-file-size: 2MB
-      max-request-size: 2MB
   cloud:
     nacos:
       discovery:

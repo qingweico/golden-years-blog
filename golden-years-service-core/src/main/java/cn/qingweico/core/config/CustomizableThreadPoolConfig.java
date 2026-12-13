@@ -1,6 +1,6 @@
 package cn.qingweico.core.config;
 
-import cn.qingweico.util.pool.ThreadPoolBuilder;
+import cn.qingweico.concurrent.pool.ThreadPoolBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

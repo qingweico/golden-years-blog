@@ -3,15 +3,12 @@ package cn.qingweico.util;
 import cn.qingweico.global.Symbol;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
-import sun.misc.BASE64Encoder;
 
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
-import javax.xml.bind.Binder;
 import java.io.*;
 import java.net.URLDecoder;
 import java.nio.file.Files;
-import java.util.Arrays;
 
 /**
  * @author zqw

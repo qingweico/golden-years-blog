@@ -1,5 +1,5 @@
 <template>
-  <el-avatar :src="src || undefined" :size="size"
+  <el-avatar :key="src" :src="src || undefined" :size="size"
              icon="el-icon-user-solid" class="portal-avatar" />
 </template>
 

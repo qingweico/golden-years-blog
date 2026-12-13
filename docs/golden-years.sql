@@ -148,6 +148,98 @@ CREATE TABLE `gy_fans`  (
 -- ----------------------------
 
 -- ----------------------------
+-- Table structure for gy_file_manage
+-- ----------------------------
+DROP TABLE IF EXISTS `gy_file_manage`;
+CREATE TABLE `gy_file_manage`  (
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `original_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `extension` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '',
+  `content_type` varchar(127) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `size_bytes` bigint UNSIGNED NOT NULL,
+  `storage` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `object_key` varchar(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `purpose` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `public_access` tinyint(1) NOT NULL DEFAULT 0,
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'pending',
+  `created_by` varchar(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_file_storage_key`(`storage` ASC, `object_key` ASC) USING BTREE,
+  INDEX `idx_file_created`(`create_time` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_file_storage_created`(`storage` ASC, `create_time` ASC, `id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of gy_file_manage
+-- ----------------------------
+INSERT INTO `gy_file_manage` VALUES ('2132064709787127810', '5ef2e89f14195aa594bff21b.png', 'png', 'image/png', 180026, 'local', '2026/12/2132064709787127810.png', 'file', 0, 'ready', 'admin:1', '2026-12-13 18:46:53', '2026-12-13 18:46:53');
+INSERT INTO `gy_file_manage` VALUES ('2132075071190204418', '5ef2eb1814195aa594c0532d.png', 'png', 'image/png', 21215, 'local', '2026/12/2132075071190204418.png', 'avatar', 1, 'ready', 'user:2132068441895645185', '2026-12-13 19:28:03', '2026-12-13 19:28:03');
+INSERT INTO `gy_file_manage` VALUES ('2132075464129380353', '5ef2e89f14195aa594bff21b.png', 'png', 'image/png', 180026, 'local', '2026/12/2132075464129380353.png', 'avatar', 1, 'ready', 'user:2132068441895645185', '2026-12-13 19:29:37', '2026-12-13 19:29:37');
+INSERT INTO `gy_file_manage` VALUES ('2132077684002521090', 'IMG_3963.PNG', 'png', 'image/png', 1006426, 'local', '2026/12/2132077684002521090.png', 'avatar', 1, 'ready', 'user:2132068441895645185', '2026-12-13 19:38:26', '2026-12-13 19:38:26');
+
+-- ----------------------------
+-- Table structure for gy_file_storage_rule
+-- ----------------------------
+DROP TABLE IF EXISTS `gy_file_storage_rule`;
+CREATE TABLE `gy_file_storage_rule`  (
+  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `storage_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `check_size` tinyint(1) NOT NULL DEFAULT 1,
+  `min_size_kb` int UNSIGNED NULL DEFAULT NULL,
+  `max_size_kb` int UNSIGNED NULL DEFAULT NULL,
+  `min_size_message` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `max_size_message` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `check_suffix` tinyint(1) NOT NULL DEFAULT 0,
+  `suffixes` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `suffix_message` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`code`) USING BTREE,
+  INDEX `fk_file_rule_storage`(`storage_code` ASC) USING BTREE,
+  CONSTRAINT `fk_file_rule_storage` FOREIGN KEY (`storage_code`) REFERENCES `gy_file_storage_type` (`code`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of gy_file_storage_rule
+-- ----------------------------
+INSERT INTO `gy_file_storage_rule` VALUES ('article-image', '文章图片', 'local', 1, 1, NULL, 2048, NULL, NULL, 1, 'jpg;jpeg;png', '仅支持 JPG 或 PNG 图片', '2026-12-13 16:47:26', '2026-12-13 16:47:26');
+INSERT INTO `gy_file_storage_rule` VALUES ('avatar', '用户头像', 'local', 1, 1, NULL, 2048, NULL, NULL, 1, 'jpg;jpeg;png', '仅支持 JPG 或 PNG 图片', '2026-12-13 16:47:26', '2026-12-13 16:47:26');
+INSERT INTO `gy_file_storage_rule` VALUES ('file', '后台附件', 'local', 1, 1, NULL, 20480, NULL, NULL, 0, NULL, NULL, '2026-12-13 16:47:26', '2026-12-13 16:47:26');
+INSERT INTO `gy_file_storage_rule` VALUES ('website-image', '网站图片', 'local', 1, 1, NULL, 2048, NULL, NULL, 1, 'jpg;jpeg;png', '仅支持 JPG 或 PNG 图片', '2026-12-13 16:47:26', '2026-12-13 16:47:26');
+
+-- ----------------------------
+-- Table structure for gy_file_storage_type
+-- ----------------------------
+DROP TABLE IF EXISTS `gy_file_storage_type`;
+CREATE TABLE `gy_file_storage_type`  (
+  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `provider` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `local_directory` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `endpoint` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `bucket` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `access_key_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `access_key_secret` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `public_base_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `object_prefix` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '',
+  `group_by_date` tinyint(1) NOT NULL DEFAULT 1,
+  `enabled_upload` tinyint(1) NOT NULL DEFAULT 0,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`code`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of gy_file_storage_type
+-- ----------------------------
+INSERT INTO `gy_file_storage_type` VALUES ('aliyun-oss', '阿里云 OSS', 'aliyun-oss', NULL, NULL, NULL, NULL, NULL, NULL, '', 1, 0, '2026-12-13 16:47:26', '2026-12-13 16:47:26');
+INSERT INTO `gy_file_storage_type` VALUES ('local', '本地存储', 'local', 'D:/data/golden-years/files', NULL, NULL, NULL, NULL, 'http://localhost:9000', '', 1, 1, '2026-12-13 16:47:26', '2026-12-13 18:32:23');
+
+-- ----------------------------
 -- Table structure for gy_friend_link
 -- ----------------------------
 DROP TABLE IF EXISTS `gy_friend_link`;
@@ -660,6 +752,16 @@ INSERT INTO `sys_menu` VALUES (2005, '网站设置', 2000, 5, 'webConfig', 'syst
 INSERT INTO `sys_menu` VALUES (2006, '博客设置', 2000, 6, 'systemConfig', 'system/SystemConfig/index', NULL, 1, 0, 'C', '0', '0', 'blog:config:list', 'switch', '', NULL, '', NULL, '');
 INSERT INTO `sys_menu` VALUES (2007, '博客用户', 2000, 7, 'users', 'user/user', NULL, 1, 0, 'C', '0', '0', 'blog:user:list', 'user', '', NULL, '', NULL, '');
 INSERT INTO `sys_menu` VALUES (2008, '友链管理', 2000, 8, 'friendLink', 'blog/friendLink', NULL, 1, 0, 'C', '0', '0', 'blog:friendLink:list', 'link', '', NULL, 'admin', '2026-12-05 15:40:49', '');
+INSERT INTO `sys_menu` VALUES (2009, '附件管理', 1, 10, 'file', 'system/file/index', NULL, 1, 1, 'C', '0', '0', 'system:file:list', 'documentation', '', '2026-12-13 16:21:02', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2010, '文件上传规则', 1, 11, 'fileStorageRule', 'system/fileStorageRule/index', NULL, 1, 1, 'C', '0', '0', 'system:fileStorageRule:list', 'list', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2011, '文件存储配置', 1, 12, 'fileStorageType', 'system/fileStorageType/index', NULL, 1, 1, 'C', '0', '0', 'system:fileStorageType:list', 'server', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2013, '文件存储配置新增', 2011, 1, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:fileStorageType:add', '#', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2014, '文件上传规则新增', 2010, 1, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:fileStorageRule:add', '#', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2015, '文件存储配置修改', 2011, 2, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:fileStorageType:edit', '#', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2016, '文件上传规则修改', 2010, 2, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:fileStorageRule:edit', '#', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2017, '文件存储配置删除', 2011, 3, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:fileStorageType:remove', '#', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2018, '文件上传规则删除', 2010, 3, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:fileStorageRule:remove', '#', '', '2026-12-13 17:28:42', '', NULL, '');
+INSERT INTO `sys_menu` VALUES (2020, '附件删除', 2009, 1, '#', '', NULL, 1, 0, 'F', '0', '0', 'system:file:remove', '#', '', '2026-12-13 18:09:41', '', NULL, '');
 
 -- ----------------------------
 -- Table structure for sys_notice
@@ -822,7 +924,7 @@ CREATE TABLE `sys_user`  (
 -- ----------------------------
 -- Records of sys_user
 -- ----------------------------
-INSERT INTO `sys_user` VALUES (1, 100, 'admin', '123', '00', '', '', '1', '/profile/avatar/2026/12/05/blob_20261205145543A001.png', '$2a$10$3nX/YswHyVoD0ahYnLApp.uLATKtZrpOKJDtNBm4LswGHlJDDiXJO', '0', '0', NULL, '2024-11-23 20:21:39', '1', '2024-11-23 20:21:37', '1', '2024-11-23 20:21:34', NULL);
+INSERT INTO `sys_user` VALUES (1, 100, 'admin', '123', '00', '', '', '1', '/profile/avatar/2026/12/13/blob_20261213193739A003.png', '$2a$10$3nX/YswHyVoD0ahYnLApp.uLATKtZrpOKJDtNBm4LswGHlJDDiXJO', '0', '0', NULL, '2024-11-23 20:21:39', '1', '2024-11-23 20:21:37', '1', '2024-11-23 20:21:34', NULL);
 
 -- ----------------------------
 -- Table structure for sys_user_post

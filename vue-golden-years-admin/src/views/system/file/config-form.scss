@@ -1,0 +1,39 @@
+.file-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .el-select {
+    width: 100%;
+  }
+
+  .hint {
+    margin: 5px 0 0;
+    color: #788493;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    margin-bottom: 4px;
+    border-top: 1px solid #ebeef5;
+    color: #303133;
+    font-weight: 600;
+  }
+
+  .el-switch + span {
+    margin-left: 8px;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

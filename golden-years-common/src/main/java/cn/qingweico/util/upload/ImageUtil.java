@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -22,7 +21,6 @@ import java.util.Random;
 @Slf4j
 public class ImageUtil {
 
-    private static final String BASE_PATH = Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource("")).getPath();
     private static final SimpleDateFormat SIMPLE_DATE_FORMAT = new SimpleDateFormat("yyyyMMdd");
     private static final String SEPARATOR = System.getProperty("file.separator");
 
@@ -53,9 +51,6 @@ public class ImageUtil {
         makeDirFile(targetAddress);
         String relativeAddress = targetAddress + realFileName + extension;
         File dest = new File(getImageBasePath() + relativeAddress);
-        log.debug("上传图片的相对路径: " + "----------> " + relativeAddress);
-        log.debug("上传图片的绝对路径: " + "----------> " + dest);
-        log.debug("当前classpath的绝对路径 : " + "----------> " + BASE_PATH);
         try {
             //生成正常大小的图片
             if (ImageFormEnum.NORMAL.toString().equals(imageHolder.getImageForm())) {
@@ -73,9 +68,9 @@ public class ImageUtil {
             } else {
                 throw new RuntimeException("请设置上传图片的形式!");
             }
-
+            log.debug("图片保存成功, 保存路径 {}", FileLogUtils.singleLine(dest.getAbsolutePath()));
         } catch (IOException e) {
-            log.error(e.toString());
+            log.error("图片保存失败, 保存路径 {}", FileLogUtils.singleLine(dest.getAbsolutePath()), e);
         }
         return relativeAddress;
     }

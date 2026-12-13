@@ -113,6 +113,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         String randomFace = FACE[(int) (Math.random() * 3)];
         user.setMobile(mobile);
+        user.setUsername(mobile);
         user.setNickname(mobile);
         user.setFace(randomFace);
         user.setPassword(DEFAULT_PASSWORD);
@@ -121,7 +122,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setSex(Sex.SECRET.getVal());
         user.setCreateTime(DateUtils.nowDateTime());
         user.setUpdateTime(DateUtils.nowDateTime());
-        if (userMapper.insert(user) < 0) {
+        if (userMapper.insert(user) != 1) {
             GraceException.error(Response.SYSTEM_OPERATION_ERROR);
         }
         return user;

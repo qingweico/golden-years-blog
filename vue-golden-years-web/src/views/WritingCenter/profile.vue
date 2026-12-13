@@ -11,7 +11,7 @@
             <input type="file" aria-label="更换头像" aria-describedby="profile-photo-help"
                    accept="image/jpeg,image/png" @change="uploadFace">
           </label>
-          <p id="profile-photo-help">建议 200 × 200 像素，JPG 或 PNG，大小不超过 2 MB。</p>
+          <p id="profile-photo-help">建议 200 × 200 像素，JPG 或 PNG。</p>
         </div>
       </div>
 
@@ -67,6 +67,7 @@ export default {
     return {
       loading: false,
       form: {},
+      uploadedFace: "",
       infoRules: {
         email: [
           {
@@ -100,7 +101,10 @@ export default {
   },
   created() {
     this.form = {...this.getUserInfo()};
-    getAccountInfo().then(({data}) => { this.form = {...this.form, ...data}; }).catch(() => {});
+    getAccountInfo().then(({data}) => {
+      this.form = {...this.form, ...data};
+      if (this.uploadedFace) this.$set(this.form, "face", this.uploadedFace);
+    }).catch(() => {});
   },
   methods: {
     ...mapGetters(['getUserInfo']),
@@ -108,11 +112,6 @@ export default {
     uploadFace(event) {
       const file = event.target.files[0];
       if (!file) return;
-      if (file.size > 2 * 1024 * 1024) {
-        this.$message.error("头像大小不能超过 2 MB");
-        event.target.value = "";
-        return;
-      }
       //创建一个form对象
       let multiForm = new FormData();
       // append 向form表单添加数据
@@ -123,7 +122,8 @@ export default {
           message: response.msg,
           offset: 100
         });
-        this.$set(this.form, "face", response.data);
+        this.uploadedFace = response.data;
+        this.$set(this.form, "face", this.uploadedFace);
       }).catch(() => {}).finally(() => { event.target.value = ""; });
     },
     getProvince(data) {

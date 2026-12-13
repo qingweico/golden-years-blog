@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty name="SERVICE_NAME" source="spring.application.name" defaultValue="service-article"/>
+    <include resource="logging/service-logback.xml"/>
+</configuration>

@@ -36,6 +36,12 @@ gy:
     count: 10
 
 spring:
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  output:
+    ansi:
+      enabled: always
   application:
     name: service-user
   datasource:

@@ -11,6 +11,14 @@
 
 	<artifactId>golden-years-common</artifactId>
 	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>jakarta.xml.bind</groupId>
+			<artifactId>jakarta.xml.bind-api</artifactId>
+		</dependency>
 		<!-- SpringBoot Start -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -110,11 +118,13 @@
 		<dependency>
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
+			<version>${google-guava.version}</version>
 		</dependency>
 		<!-- joda-time 时间工具 -->
 		<dependency>
 			<groupId>joda-time</groupId>
 			<artifactId>joda-time</artifactId>
+			<version>${joda-time.version}</version>
 		</dependency>
 		<!-- 第三方云厂商相关依赖 -->
 		<dependency>
@@ -204,8 +214,4 @@
 			<version>1.19</version>
 		</dependency>
 	</dependencies>
-	<properties>
-		<maven.compiler.source>8</maven.compiler.source>
-		<maven.compiler.target>8</maven.compiler.target>
-	</properties>
 </project>

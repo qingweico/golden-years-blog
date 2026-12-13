@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 
@@ -19,6 +20,7 @@ import org.springframework.context.annotation.FilterType;
         DruidDataSourceAutoConfigure.class,
         DataSourceTransactionManagerAutoConfiguration.class,
         HibernateJpaAutoConfiguration.class})
+@EnableFeignClients(basePackages = "cn.qingweico.files.clients")
 @ComponentScan(basePackages = "cn.qingweico", excludeFilters =
         @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
                 classes = {DruidDataSourceConfig.class, DruidMonitor.class}))

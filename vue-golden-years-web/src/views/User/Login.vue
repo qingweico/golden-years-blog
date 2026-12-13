@@ -246,29 +246,28 @@ export default {
           params.mobile = this.phoneLoginForm.phone;
           params.smsCode = this.phoneLoginForm.smsCode;
           phoneLogin(params, {fullscreenLoading: false}).then(response => {
-            let userStatus = response.data.userStatus;
-            let token = response.data.token;
-            if (userStatus === 0) {
-              // 用户未激活
+            const {userStatus, token} = response.data || {};
+            const status = String(userStatus);
+            if (!token || (status !== '0' && status !== '1')) {
+              this.$message.error("登录响应异常，请重新登录");
+              this.loading = false;
+              return;
+            }
+
+            setCookie("token", token, 7);
+            if (this.registerMode || status === '1') {
+              this.$message.success(response.msg);
+              this.$router.push('/');
+            } else {
               this.$confirm('是否完善您的个人信息', '确认信息', {
                 distinguishCancelAndClose: true,
                 confirmButtonText: '等会再说',
                 cancelButtonText: '完善个人信息'
               }).then(() => {
-                // 直接去向首页
-                setCookie("token", token, 7);
                 this.$router.push('/');
-              }).catch(() => {
-                // 储存token
-                setCookie("token", token, 7);
-                // 去个人中心完善信息
-                this.$router.push('/center/account');
+              }, action => {
+                this.$router.push(action === 'cancel' ? '/center/account' : '/');
               });
-            } else if (userStatus === 1) {
-              // 用户已激活
-              this.$message.success(response.msg);
-              setCookie("token", token, 7);
-              this.$router.push('/');
             }
             this.loading = false;
           }, () => {

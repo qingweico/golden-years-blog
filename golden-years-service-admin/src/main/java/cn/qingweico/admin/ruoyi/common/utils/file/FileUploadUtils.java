@@ -4,7 +4,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.Objects;
+import cn.qingweico.util.upload.FileLogUtils;
 import org.apache.commons.io.FilenameUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
 import cn.qingweico.admin.ruoyi.common.config.RuoYiConfig;
 import cn.qingweico.admin.ruoyi.common.constant.Constants;
@@ -22,6 +25,8 @@ import cn.qingweico.admin.ruoyi.common.utils.uuid.Seq;
  */
 public class FileUploadUtils
 {
+    private static final Logger log = LoggerFactory.getLogger(FileUploadUtils.class);
+
     /**
      * 默认大小 50M
      */
@@ -114,6 +119,7 @@ public class FileUploadUtils
 
         String absPath = getAbsoluteFile(baseDir, fileName).getAbsolutePath();
         file.transferTo(Paths.get(absPath));
+        log.info("后台文件上传成功, 保存路径 {}", FileLogUtils.singleLine(absPath));
         return getPathFileName(baseDir, fileName);
     }
 

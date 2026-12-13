@@ -16,6 +16,9 @@ server:
 #
 ############################################################
 spring:
+  output:
+    ansi:
+      enabled: always
   application:
     name: service-gateway
   redis:

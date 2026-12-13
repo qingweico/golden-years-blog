@@ -75,19 +75,18 @@ public class QiniuUtil {
             // 调用put方法上传
             Response res = uploadManager.put(array, fileName, getUpToken(fileName));
             String resultFileName = (String) res.jsonToMap().get("key");
-            // 返回文件全路径
-            return domain + resultFileName;
+            String location = domain + resultFileName;
+            log.info("七牛云文件上传成功, 保存路径 {}", logPath(location));
+            return location;
         } catch (QiniuException e) {
-            Response r = e.response;
-            log.error(r.toString());
-            try {
-                // 响应的文本信息
-                log.info(r.bodyString());
-            } catch (QiniuException e1) {
-                // ignore
-            }
+            String reason = e.code() > 0 ? "存储服务返回状态码 " + e.code() : "未收到存储服务的响应";
+            log.error("七牛云文件上传失败, 文件名\"{}\", 原因 {}", logPath(fileName), reason);
+            return null;
         }
-        return null;
+    }
+
+    private static String logPath(String path) {
+        return FileLogUtils.singleLine(path).split("[?#]", 2)[0];
     }
 
     /**

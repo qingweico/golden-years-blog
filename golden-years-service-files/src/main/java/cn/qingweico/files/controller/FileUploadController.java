@@ -1,128 +1,179 @@
 package cn.qingweico.files.controller;
 
-import cn.qingweico.enums.FileUploadType;
-import cn.qingweico.files.resource.FileResource;
-import cn.qingweico.files.service.UploaderService;
-import cn.qingweico.global.SysConst;
+import cn.qingweico.core.base.BaseController;
+import cn.qingweico.entity.User;
+import cn.qingweico.files.clients.FileAdminAccess;
+import cn.qingweico.files.model.FileRecord;
+import cn.qingweico.files.repository.FileManageRepository;
+import cn.qingweico.files.service.FileService;
+import cn.qingweico.global.RedisConst;
 import cn.qingweico.result.Response;
 import cn.qingweico.result.Result;
-import cn.qingweico.util.upload.QiniuUtil;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
-import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-/**
- * @author zqw
- * @date 2021/9/8
- */
-@Slf4j
-@Api(value = "文件上传的接口定义", tags = {"文件上传的接口定义"})
-@RequestMapping("fs")
 @RestController
-public class FileUploadController {
-    @Resource
-    private UploaderService uploaderService;
-    @Resource
-    private FileResource fileResource;
-    @Resource
-    private QiniuUtil qiniuUtil;
+@RequestMapping("/fs")
+@Slf4j
+public class FileUploadController extends BaseController {
+    private static final String MANAGE = "system:file:list";
+    private final FileService uploads;
+    private final FileManageRepository repository;
+    private final FileAdminAccess admin;
 
-
-    @ApiOperation(value = "上传用户头像", notes = "上传用户头像", httpMethod = "POST")
-    @PostMapping("/uploadFace")
-    public Result uploadFace(MultipartFile file) throws IOException {
-        String path = null;
-
-        Integer uploadMethod = 1;
-        if (file != null) {
-            // 获得上传文件名称
-            String fileName = file.getOriginalFilename();
-
-            // 判断文件名不能为空
-            if (StringUtils.isNotBlank(fileName)) {
-                // 获得文件扩展名
-                String fileExtension = fileName.substring(fileName.lastIndexOf(SysConst.SYMBOL_POINT) + 1);
-                // 判断文件扩展名类型
-                if (!fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPEG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_PNG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_BLOB)) {
-                    return Result.r(Response.FILE_FORMATTER_FAILED);
-                }
-                if (FileUploadType.ALI_YUN.getVal().equals(uploadMethod)) {
-                    // TODO
-                    String userId = "001";
-                    path = uploaderService.uploadOss(file, userId, fileExtension);
-                } else if (FileUploadType.QI_NIU_YUN.getVal().equals(uploadMethod)) {
-                    path = qiniuUtil.upload(file.getInputStream(), fileName);
-                }
-            } else {
-                return Result.r(Response.FILE_UPLOAD_NULL_ERROR);
-            }
-        } else {
-            return Result.r(Response.FILE_UPLOAD_FAILED);
-        }
-        log.info("path = {}", path);
-
-        String finalPath;
-        if (StringUtils.isNotBlank(path)) {
-            if (FileUploadType.FAST_DFS.getVal().equals(uploadMethod)) {
-                finalPath = fileResource.getFsHost() + path;
-            } else if (FileUploadType.ALI_YUN.getVal().equals(uploadMethod)) {
-                finalPath = fileResource.getOssHost() + path;
-            } else {
-                finalPath = path;
-            }
-        } else {
-            return Result.r(Response.FILE_UPLOAD_FAILED);
-        }
-        return Result.ok(Response.UPLOAD_SUCCESS, finalPath);
+    public FileUploadController(FileService uploads, FileManageRepository repository, FileAdminAccess admin) {
+        this.uploads = uploads;
+        this.repository = repository;
+        this.admin = admin;
     }
 
+    @PostMapping("/uploadFace")
+    public Result uploadFace(@RequestParam("file") MultipartFile file,
+                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token) throws IOException {
+        boolean adminUpload = token != null && token.regionMatches(true, 0, "Bearer ", 0, 7);
+        String actor = adminUpload ? admin.require(token, "blog:website:list") : requirePortalUser();
+        String purpose = adminUpload ? "website-image" : "avatar";
+        return Result.ok(Response.UPLOAD_SUCCESS, uploads.uploadImage(file, purpose, actor));
+    }
 
-
-    @ApiOperation(value = "上传多个文件", notes = "上传多个文件", httpMethod = "POST")
     @PostMapping("/uploadSomeFiles")
-    public Result uploadSomeFiles(MultipartFile[] files) throws IOException {
-
-        List<String> imageUrlList = new ArrayList<>();
-
-        if (files != null) {
-            for (MultipartFile file : files) {
-                String path = null;
-
-                if (file != null) {
-                    // 获得上传文件名称
-                    String fileName = file.getOriginalFilename();
-                    // 判断文件名不能为空
-                    if (StringUtils.isNotBlank(fileName)) {
-                        // 获得文件扩展名
-                        String fileExtension = fileName.substring(fileName.lastIndexOf(SysConst.SYMBOL_POINT) + 1);
-                        // 判断文件扩展名类型
-                        if (!fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPEG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_PNG)) {
-                            continue;
-                        }
-                        // 执行文件上传
-                    } else {
-                        continue;
-                    }
-                } else {
-                    continue;
-                }
-                log.info("path = {}", path);
-
-                String finalPath = "";
-                imageUrlList.add(finalPath);
-            }
+    public Result uploadSomeFiles(@RequestParam("files") MultipartFile[] files) throws IOException {
+        String actor = requirePortalUser();
+        if (files.length == 0 || files.length > 10) {
+            log.warn("文章图片上传被拒绝, 本次选择了 {} 张, 每次只能上传 1 至 10 张", files.length);
+            throw new IllegalArgumentException("每次请选择 1 到 10 张图片");
         }
-        return Result.ok(Response.UPLOAD_SUCCESS, imageUrlList);
+        List<String> urls = new ArrayList<>();
+        for (MultipartFile file : files) {
+            urls.add(uploads.uploadImage(file, "article-image", actor));
+        }
+        return Result.ok(Response.UPLOAD_SUCCESS, urls);
+    }
+
+    @GetMapping("/admin/files")
+    public Result list(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                       @RequestParam(defaultValue = "") String name,
+                       @RequestParam(defaultValue = "") String storage,
+                       @RequestParam(defaultValue = "1") int pageNum,
+                       @RequestParam(defaultValue = "10") int pageSize) {
+        admin.require(token, MANAGE);
+        checkPagingParams(pageNum, pageSize);
+        return Result.ok(repository.list(name.trim(), storage.trim(), pageNum, Math.min(pageSize, 100)));
+    }
+
+    @GetMapping("/admin/files/storage")
+    public Result storageOptions(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token) {
+        admin.require(token, MANAGE);
+        return Result.ok(uploads.storageOptions());
+    }
+
+    @PostMapping("/admin/files")
+    public Result upload(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                         @RequestParam("file") MultipartFile file,
+                         @RequestParam(required = false) String storage) throws IOException {
+        return Result.ok(uploads.uploadFile(file, storage, admin.require(token, MANAGE)));
+    }
+
+    @DeleteMapping("/admin/files/{id}")
+    public Result remove(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                         @PathVariable String id) {
+        String actor = admin.require(token, "system:file:remove");
+        try {
+            uploads.remove(id);
+            return Result.ok(Response.DELETE_SUCCESS);
+        } catch (IOException failure) {
+            log.warn("文件删除失败, file ID: {}, 操作人 {}", id, actor, failure);
+            return Result.error("删除文件失败，已保留附件记录，请检查存储后重试");
+        }
+    }
+
+    @GetMapping("/admin/files/{id}/download")
+    public ResponseEntity<InputStreamResource> download(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+            @PathVariable String id) throws IOException {
+        admin.require(token, MANAGE);
+        FileRecord file = find(id, false);
+        ContentDisposition disposition = ContentDisposition.builder("attachment")
+                .filename(file.getOriginalName(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .contentLength(file.getSizeBytes())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(new InputStreamResource(uploads.open(file)));
+    }
+
+    @GetMapping("/media/{id}")
+    public ResponseEntity<InputStreamResource> media(@PathVariable String id) throws IOException {
+        FileRecord file = find(id, true);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.getContentType()))
+                .contentLength(file.getSizeBytes())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                .body(new InputStreamResource(uploads.open(file)));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Result invalid(IllegalArgumentException error) {
+        return Result.error(error.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Result> requestTooLarge() {
+        log.warn("文件上传被拒绝, 请求大小超过服务接收上限");
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Result.error("上传请求超过服务接收上限"));
+    }
+
+    @ExceptionHandler(IOException.class)
+    public ResponseEntity<Result> storageFailed(IOException error, HttpServletRequest request) {
+        if (!"POST".equals(request.getMethod())) {
+            log.warn("读取文件失败", error);
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Result.error("文件存储暂不可用，请稍后重试"));
+    }
+
+    private FileRecord find(String id, boolean publicOnly) {
+        FileRecord result = repository.findReady(id, publicOnly);
+        if (result == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "附件不存在");
+        }
+        return result;
+    }
+
+    private String requirePortalUser() {
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null || !StringUtils.hasText(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return "user:" + user.getId();
     }
 }
-

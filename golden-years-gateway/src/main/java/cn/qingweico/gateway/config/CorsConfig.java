@@ -33,8 +33,6 @@ public class CorsConfig {
         corsConfiguration.addAllowedMethod("*");
         // 允许所有请求来源进行跨域
         corsConfiguration.addAllowedOrigin("*");
-        // 允许携带cookie进行跨域
-        corsConfiguration.setAllowCredentials(true);
         // 2任意路径都允许第1步配置的跨域
         source.registerCorsConfiguration("/**", corsConfiguration);
         return new CorsWebFilter(source);

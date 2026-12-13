@@ -65,7 +65,7 @@ public enum Response {
     FILE_UPLOAD_FAILED(511, false, "文件上传失败!"),
     FILE_FORMATTER_FAILED(512, false, "文件图片格式不支持!"),
     ILLEGAL_MOBILE_NUMBER_FORMAT(513, false, "手机号码格式错误!"),
-    FILE_MAX_SIZE_ERROR(514, false, "仅支持2MB大小以下的图片上传!"),
+    FILE_MAX_SIZE_ERROR(514, false, "上传文件超过允许的大小"),
     FILE_NOT_EXIST_ERROR(515, false, "你所查看的文件不存在!"),
     USER_NOT_EXIST_ERROR(517, false, "用户不存在!"),
     INCORRECT_INFORMATION(518, false, "请检查您的信息!"),
