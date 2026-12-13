@@ -4,6 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import cn.qingweico.convert.ByteUnitConverter;
+import cn.qingweico.convert.TimeUnitConverter;
 import cn.qingweico.util.upload.FileLogUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.slf4j.Logger;
@@ -103,12 +106,14 @@ public class FileUploadUtils
      * @throws IOException 比如读写文件出错时
      * @throws InvalidExtensionException 文件校验异常
      */
-    public static final String upload(String baseDir, MultipartFile file, String[] allowedExtension)
+    public static String upload(String baseDir, MultipartFile file, String[] allowedExtension)
             throws FileSizeLimitExceededException, IOException, FileNameLengthLimitExceededException,
             InvalidExtensionException
     {
-        int fileNamelength = Objects.requireNonNull(file.getOriginalFilename()).length();
-        if (fileNamelength > FileUploadUtils.DEFAULT_FILE_NAME_LENGTH)
+        long started = System.nanoTime();
+        String originalName = Objects.requireNonNull(file.getOriginalFilename());
+        int fileNameLength = originalName.length();
+        if (fileNameLength > FileUploadUtils.DEFAULT_FILE_NAME_LENGTH)
         {
             throw new FileNameLengthLimitExceededException(FileUploadUtils.DEFAULT_FILE_NAME_LENGTH);
         }
@@ -119,7 +124,10 @@ public class FileUploadUtils
 
         String absPath = getAbsoluteFile(baseDir, fileName).getAbsolutePath();
         file.transferTo(Paths.get(absPath));
-        log.info("后台文件上传成功, 保存路径 {}", FileLogUtils.singleLine(absPath));
+        log.info("文件上传成功, 上传入口: 后台, 文件名称: {}, 文件大小: {}, 耗时: {}, 保存路径: {}",
+                FileLogUtils.singleLine(originalName), ByteUnitConverter.convert(file.getSize()),
+                TimeUnitConverter.convertMills(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)),
+                FileLogUtils.singleLine(absPath));
         return getPathFileName(baseDir, fileName);
     }
 

@@ -76,11 +76,11 @@ public class QiniuUtil {
             Response res = uploadManager.put(array, fileName, getUpToken(fileName));
             String resultFileName = (String) res.jsonToMap().get("key");
             String location = domain + resultFileName;
-            log.info("七牛云文件上传成功, 保存路径 {}", logPath(location));
+            log.info("文件上传成功, 存储服务: 七牛云, 文件名称: {}, 保存路径: {}", logPath(fileName), logPath(location));
             return location;
         } catch (QiniuException e) {
             String reason = e.code() > 0 ? "存储服务返回状态码 " + e.code() : "未收到存储服务的响应";
-            log.error("七牛云文件上传失败, 文件名\"{}\", 原因 {}", logPath(fileName), reason);
+            log.error("文件上传失败, 存储服务: 七牛云, 文件名称: {}, 原因: {}", logPath(fileName), reason);
             return null;
         }
     }

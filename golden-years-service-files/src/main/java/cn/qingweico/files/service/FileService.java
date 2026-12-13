@@ -1,6 +1,7 @@
 package cn.qingweico.files.service;
 
 import cn.qingweico.convert.ByteUnitConverter;
+import cn.qingweico.convert.TimeUnitConverter;
 import cn.qingweico.files.model.FileRecord;
 import cn.qingweico.files.model.FileStorageType;
 import cn.qingweico.files.model.FileUploadOptions;
@@ -8,8 +9,6 @@ import cn.qingweico.files.model.FileUploadOptions.StorageOption;
 import cn.qingweico.files.model.FileUploadRule;
 import cn.qingweico.files.repository.FileManageRepository;
 import cn.qingweico.files.repository.FileStorageConfigRepository;
-import cn.qingweico.io.FileUtils;
-import cn.qingweico.util.text.Convert;
 import cn.qingweico.util.upload.FileLogUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.extern.slf4j.Slf4j;
@@ -23,21 +22,13 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.BufferedInputStream;
-import java.io.DataInputStream;
-import java.io.EOFException;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.net.SocketTimeoutException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.NoSuchFileException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -156,12 +147,12 @@ public class FileService {
         record.setCreatedBy(actor);
         record.setOriginalName(name);
         record.setSizeBytes(size);
-        log.info("文件上传开始, file ID: {}, {}\"{}\", 大小 {}", id, purposeName(record.getPurpose()),
-                logValue(name), ByteUnitConverter.convert(size));
 
         String stage = "读取上传配置";
         try {
             FileUploadRule rule = uploadRule(record.getPurpose());
+            log.info("文件上传开始, fileId: {}, 使用的文件上传规则: {}, 文件名称: {}, 文件大小: {}",
+                    id, logValue(rule.getName()), logValue(name), ByteUnitConverter.convert(size));
             storage = StringUtils.hasText(storage) ? storage.trim() : rule.getStorageCode();
             FileStorageType config = uploadStorage(storage);
             record.setStorage(config.getCode());
@@ -184,19 +175,22 @@ public class FileService {
 
                 stage = "登记附件";
                 repository.insert(record, config);
-                stage = "写入存储「" + logValue(config.getName()) + "」";
+                stage = "写入存储 (" + logValue(config.getName()) + ")";
                 location = writeFile(record, config, input);
                 stage = "更新附件状态";
                 repository.finish(id, "ready");
                 record.setStatus("ready");
             }
-            log.info("文件上传成功, file ID: {}, 耗时 {} 毫秒, 保存路径 {}", id, elapsedMs(started), FileLogUtils.singleLine(location));
+            log.info("文件上传成功, fileId: {}, 耗时: {}, 保存路径: {}",
+                    id, TimeUnitConverter.convertMills(elapsedMs(started)), FileLogUtils.singleLine(location));
             return config;
         } catch (IllegalArgumentException rejected) {
-            log.warn("文件上传被拒绝, file ID: {}, 原因 {}", id, logValue(rejected.getMessage()));
+            log.warn("文件上传被拒绝, fileId: {}, 耗时: {}, 原因: {}",
+                    id, TimeUnitConverter.convertMills(elapsedMs(started)), logValue(rejected.getMessage()));
             throw rejected;
         } catch (IOException | RuntimeException failure) {
-            log.error("文件上传失败, file ID: {}, 失败环节 {}, 原因 {}", id, stage, failureReason(failure));
+            log.error("文件上传失败, fileId: {}, 耗时: {}, 失败环节: {}, 原因: {}",
+                    id, TimeUnitConverter.convertMills(elapsedMs(started)), stage, failureReason(failure));
             throw failure;
         }
     }
@@ -224,20 +218,10 @@ public class FileService {
                 repository.finish(record.getId(), "failed");
             } catch (RuntimeException updateFailure) {
                 failure.addSuppressed(updateFailure);
-                log.error("无法将文件标记为上传失败, file ID: {}, 原因 {}", record.getId(), failureReason(updateFailure));
+                log.error("无法将文件标记为上传失败, fileId: {}, 原因: {}", record.getId(), failureReason(updateFailure));
             }
             throw failure;
         }
-    }
-
-    private static String purposeName(String purpose) {
-        return switch (purpose) {
-            case "avatar" -> "用户头像";
-            case "article-image" -> "文章图片";
-            case "website-image" -> "网站图片";
-            case MANAGED_FILE -> "后台附件";
-            default -> "文件";
-        };
     }
 
     private static String failureReason(Throwable error) {

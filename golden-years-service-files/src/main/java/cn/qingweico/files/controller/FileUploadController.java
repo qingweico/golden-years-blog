@@ -66,7 +66,7 @@ public class FileUploadController extends BaseController {
     public Result uploadSomeFiles(@RequestParam("files") MultipartFile[] files) throws IOException {
         String actor = requirePortalUser();
         if (files.length == 0 || files.length > 10) {
-            log.warn("文章图片上传被拒绝, 本次选择了 {} 张, 每次只能上传 1 至 10 张", files.length);
+            log.warn("文件上传被拒绝, 规则编码: article-image, 本次选择: {} 张, 原因: 每次只能上传 1 至 10 张", files.length);
             throw new IllegalArgumentException("每次请选择 1 到 10 张图片");
         }
         List<String> urls = new ArrayList<>();
@@ -148,7 +148,7 @@ public class FileUploadController extends BaseController {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Result> requestTooLarge() {
-        log.warn("文件上传被拒绝, 请求大小超过服务接收上限");
+        log.warn("文件上传被拒绝, 原因: 请求大小超过服务接收上限");
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Result.error("上传请求超过服务接收上限"));
     }
 
