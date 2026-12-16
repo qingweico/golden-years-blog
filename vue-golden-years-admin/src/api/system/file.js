@@ -3,14 +3,14 @@ import request from '@/utils/request'
 const root = '/fs/admin/files'
 const transferTimeout = 120000
 
-export function listFiles({ unusedArticleImages, unusedFeedbackImages, ...params }) {
-  let url = root
-  if (unusedFeedbackImages) {
-    url += '/unused-feedback-images'
-  } else if (unusedArticleImages) {
-    url += '/unused-article-images'
-  }
-  return request({ url, method: 'get', params })
+const unusedPaths = {
+  'article-image': '/unused-article-images',
+  'comment-image': '/unused-comment-images',
+  'feedback-image': '/unused-feedback-images'
+}
+
+export function listFiles({ scope, ...params }) {
+  return request({ url: root + (unusedPaths[scope] || ''), method: 'get', params })
 }
 export const getFileUploadOptions = () => request({ url: root + '/storage', method: 'get' })
 

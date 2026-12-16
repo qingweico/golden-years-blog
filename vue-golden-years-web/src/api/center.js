@@ -1,13 +1,15 @@
 import request from '@/utils/request'
 
-/**创作中心; 上传文章有关图片*/
-export function uploadBlogPic(params) {
+export const uploadBlogPic = data => postImages('/fs/uploadSomeFiles', data)
+export const uploadCommentPic = data => postImages('/fs/comment/images', data)
+
+function postImages(path, data) {
     return request({
-        url: process.env.GATEWAY_API + '/fs/uploadSomeFiles',
+        url: process.env.GATEWAY_API + path,
         timeout: 120000,
         background: true,
         method: 'post',
-        data: params,
+        data,
         headers: {'Content-Type': 'multipart/form-data'}
     })
 }

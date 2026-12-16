@@ -65,14 +65,23 @@ public class FileUploadController extends BaseController {
 
     @PostMapping("/uploadSomeFiles")
     public Result uploadSomeFiles(@RequestParam("files") MultipartFile[] files) throws IOException {
+        return uploadImages(files, FileUploadRule.ARTICLE, 10);
+    }
+
+    @PostMapping("/comment/images")
+    public Result uploadCommentImage(@RequestParam("files") MultipartFile[] files) throws IOException {
+        return uploadImages(files, FileUploadRule.COMMENT, 1);
+    }
+
+    private Result uploadImages(MultipartFile[] files, String purpose, int maxCount) throws IOException {
         String actor = requirePortalUser();
-        if (files.length == 0 || files.length > 10) {
-            log.warn("文件上传被拒绝, 规则编码: article-image, 本次选择: {} 张, 原因: 每次只能上传 1 至 10 张", files.length);
-            throw new IllegalArgumentException("每次请选择 1 到 10 张图片");
+        if (files.length == 0 || files.length > maxCount) {
+            log.warn("文件上传被拒绝, 规则编码: {}, 本次选择: {} 张, 最多允许: {} 张", purpose, files.length, maxCount);
+            throw new IllegalArgumentException(maxCount == 1 ? "每条评论支持一张图片" : "每次请选择 1 到 " + maxCount + " 张图片");
         }
         List<String> urls = new ArrayList<>();
         for (MultipartFile file : files) {
-            urls.add(uploads.uploadImage(file, "article-image", actor));
+            urls.add(uploads.uploadImage(file, purpose, actor));
         }
         return Result.ok(Response.UPLOAD_SUCCESS, urls);
     }
@@ -125,16 +134,17 @@ public class FileUploadController extends BaseController {
                 .body(new InputStreamResource(uploads.open(file)));
     }
 
-    @GetMapping({"/admin/files", "/admin/files/{filter:unused-article-images|unused-feedback-images}"})
+    @GetMapping({"/admin/files", "/admin/files/{filter:unused-article-images|unused-comment-images|unused-feedback-images}"})
     public Result list(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
                        @PathVariable(required = false) String filter,
                        @RequestParam(defaultValue = "") String name,
                        @RequestParam(defaultValue = "") String storage,
+                       @RequestParam(defaultValue = "") String purpose,
                        @RequestParam(defaultValue = "1") int pageNum,
                        @RequestParam(defaultValue = "10") int pageSize) {
         admin.require(token, MANAGE);
         checkPagingParams(pageNum, pageSize);
-        return Result.ok(repository.list(name.trim(), storage.trim(), pageNum, Math.min(pageSize, 100), filter));
+        return Result.ok(repository.list(name.trim(), storage.trim(), purpose.trim(), pageNum, Math.min(pageSize, 100), filter));
     }
 
     @GetMapping("/admin/files/storage")

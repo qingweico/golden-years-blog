@@ -101,7 +101,7 @@
 <script>
 import showdown from "showdown";
 import {FilterXSS} from "xss";
-import {uploadArticleImages} from "@/utils/articleImages";
+import {uploadCommentImage} from "@/utils/articleImages";
 
 const markdown = new showdown.Converter({simpleLineBreaks: true, strikethrough: true});
 const commentHtml = new FilterXSS({
@@ -168,8 +168,7 @@ export default {
       if (files.length !== 1) return this.$message.warning("每条评论支持一张图片");
       this.uploading = true;
       try {
-        const [url] = await uploadArticleImages(files);
-        this.imgSrc = url;
+        this.imgSrc = await uploadCommentImage(files[0]);
       } catch (error) {
         this.$message.error(error.message || "图片上传失败，请重试");
       } finally {

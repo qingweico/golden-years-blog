@@ -20,6 +20,8 @@ import java.util.stream.Collectors;
 @Getter
 @Setter
 public class FileUploadRule {
+    public static final String ARTICLE = "article-image";
+    public static final String COMMENT = "comment-image";
     public static final String FEEDBACK = "feedback-image";
 
     @NotBlank(message = "请填写规则编码")
@@ -51,8 +53,8 @@ public class FileUploadRule {
     private LocalDateTime updateTime;
 
     public static boolean isImageRule(String code) {
-        return "avatar".equalsIgnoreCase(code) || "article-image".equalsIgnoreCase(code)
-                || "website-image".equalsIgnoreCase(code) || FEEDBACK.equalsIgnoreCase(code);
+        return "avatar".equalsIgnoreCase(code) || "website-image".equalsIgnoreCase(code)
+                || ARTICLE.equalsIgnoreCase(code) || COMMENT.equalsIgnoreCase(code) || FEEDBACK.equalsIgnoreCase(code);
     }
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

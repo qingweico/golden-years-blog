@@ -13,15 +13,14 @@
         <el-input v-model.trim="query.name" placeholder="请输入文件名" clearable />
       </el-form-item>
       <el-form-item label="存储方式" prop="storage">
-        <el-select v-model="query.storage" placeholder="全部" clearable>
+        <el-select v-model="query.storage" placeholder="全部" clearable style="width: 160px">
           <el-option v-for="storage in storages" :key="storage.code" :value="storage.code" :label="storage.name" />
         </el-select>
       </el-form-item>
-      <el-form-item prop="unusedArticleImages">
-        <el-checkbox v-model="query.unusedArticleImages" :disabled="query.unusedFeedbackImages" @change="search">未引用的文章或评论图片</el-checkbox>
-      </el-form-item>
-      <el-form-item prop="unusedFeedbackImages">
-        <el-checkbox v-model="query.unusedFeedbackImages" :disabled="query.unusedArticleImages" @change="search">未关联的反馈截图</el-checkbox>
+      <el-form-item label="用途" prop="purpose" label-width="42px">
+        <el-select v-model="query.purpose" placeholder="全部" clearable :disabled="query.scope !== 'all'" style="width: 140px">
+          <el-option v-for="(label, code) in purposes" :key="code" :value="code" :label="label" />
+        </el-select>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
@@ -36,8 +35,15 @@
       <right-toolbar :show-search.sync="showSearch" @queryTable="load" />
     </el-row>
 
+    <el-tabs :value="query.scope" @tab-click="switchScope">
+      <el-tab-pane label="全部附件" name="all" />
+      <el-tab-pane label="未引用的文章图片" name="article-image" />
+      <el-tab-pane label="未引用的评论图片" name="comment-image" />
+      <el-tab-pane label="未引用的反馈截图" name="feedback-image" />
+    </el-tabs>
+
     <el-alert
-      v-if="query.unusedArticleImages"
+      v-if="query.scope === 'article-image' || query.scope === 'comment-image'"
       class="mb8"
       title="只检查已保存的内容。图片可能仍在编辑中，删除前请核对上传时间和用途。"
       type="warning"
@@ -45,9 +51,9 @@
       show-icon
     />
     <el-alert
-      v-if="query.unusedFeedbackImages"
+      v-if="query.scope === 'feedback-image'"
       class="mb8"
-      title="仅显示上传超过 24 小时、尚未关联反馈的截图。删除时会再次检查引用。"
+      title="仅显示上传超过 24 小时、尚未被反馈引用的截图。删除时会再次检查引用。"
       type="warning"
       :closable="false"
       show-icon
@@ -61,7 +67,7 @@
         <template slot-scope="{ row }">{{ storageName(row.storage) }}</template>
       </el-table-column>
       <el-table-column label="用途" width="136" align="center">
-        <template slot-scope="{ row }">{{ purposes[row.purpose] || '附件' }}</template>
+        <template slot-scope="{ row }">{{ purposes[row.purpose] || row.purpose }}</template>
       </el-table-column>
       <el-table-column label="访问权限" width="90" align="center">
         <template slot-scope="{ row }">{{ row.purpose === 'feedback-image' ? '反馈详情' : (row.publicAccess ? '公开' : '后台') }}</template>
@@ -166,7 +172,7 @@ export default {
   components: { FilePreviewDialog },
   data() {
     return {
-      query: { name: '', storage: '', unusedArticleImages: false, unusedFeedbackImages: false, pageNum: 1, pageSize: 10 },
+      query: { name: '', storage: '', purpose: '', scope: 'all', pageNum: 1, pageSize: 10 },
       showSearch: true,
       rows: [],
       total: 0,
@@ -181,7 +187,14 @@ export default {
       progress: 0,
       downloading: {},
       removing: {},
-      purposes: { 'feedback-image': '反馈截图', avatar: '头像', 'article-image': '文章或评论图片', 'website-image': '网站图片' },
+      purposes: {
+        file: '后台附件',
+        'article-image': '文章图片',
+        'comment-image': '评论图片',
+        'feedback-image': '反馈截图',
+        avatar: '用户头像',
+        'website-image': '网站图片'
+      },
       statuses: {
         pending: { label: '处理中', type: 'warning' },
         ready: { label: '可下载', type: 'success' },
@@ -229,7 +242,7 @@ export default {
       const current = ++this.listRequest
       this.loading = true
       try {
-        const { data } = await listFiles({ ...this.query })
+        const { data } = await listFiles(this.query)
         if (current !== this.listRequest) return
         const lastPage = Math.max(1, data.totalPage)
         if (this.query.pageNum > lastPage) {
@@ -247,12 +260,19 @@ export default {
         if (current === this.listRequest) this.loading = false
       }
     },
+    switchScope(tab) {
+      if (tab.name === this.query.scope) return
+      this.query.scope = tab.name
+      this.query.purpose = tab.name === 'all' ? '' : tab.name
+      this.search()
+    },
     search() {
       this.query.pageNum = 1
       this.load()
     },
     resetQuery() {
       this.$refs.queryForm.resetFields()
+      this.query.scope = 'all'
       this.search()
     },
     storageName(value) {
