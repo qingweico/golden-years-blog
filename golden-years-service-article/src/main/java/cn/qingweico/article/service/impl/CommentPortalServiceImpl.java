@@ -14,6 +14,7 @@ import cn.qingweico.article.service.CommentPortalService;
 import cn.qingweico.article.service.CommentLikes;
 import cn.qingweico.article.inbox.InboxService;
 import cn.qingweico.result.Response;
+import cn.qingweico.util.ArticleImages;
 import cn.qingweico.util.DateUtils;
 import cn.qingweico.util.PagedResult;
 import cn.qingweico.util.RedisCache;
@@ -51,14 +52,23 @@ public class CommentPortalServiceImpl extends BaseService implements CommentPort
     public void publishComment(CommentReply commentReply) {
         String articleId = commentReply.getArticleId();
         String userId = commentReply.getUserId();
-        String content = commentReply.getContent();
+        String content = Objects.toString(commentReply.getContent(), "");
+        String imgSrc = commentReply.getImgSrc();
         String pid = commentReply.getParent();
         ArticleDetail articleDetail = articlePortalService.queryDetail(articleId);
         if (articleDetail == null) {
             GraceException.error(Response.ARTICLE_NOT_EXIST);
         }
-        if (content == null || content.trim().isEmpty()) {
-            GraceException.error(Response.REQUEST_PARAM_ERROR);
+        if (imgSrc == null || imgSrc.isBlank()) {
+            imgSrc = null;
+            if (content.isBlank()) GraceException.error(Response.REQUEST_PARAM_ERROR);
+        } else {
+            String id = imgSrc.substring(imgSrc.lastIndexOf('/') + 1);
+            if (!id.matches("[0-9]{1,32}")) GraceException.error(Response.COMMENT_IMAGE_INVALID);
+            String base = commentsMapper.lockCommentImageBaseUrl(id, userId);
+            if (base == null || base.isBlank() || !imgSrc.equals(ArticleImages.mediaUrl(base, id))) {
+                GraceException.error(Response.COMMENT_IMAGE_INVALID);
+            }
         }
         boolean reply = pid != null && !pid.isEmpty() && !"0".equals(pid);
         String recipient = articleDetail.getAuthorId();
@@ -76,6 +86,7 @@ public class CommentPortalServiceImpl extends BaseService implements CommentPort
         comments.setUserId(userId);
         comments.setLikes(0);
         comments.setContent(content);
+        comments.setImgSrc(imgSrc);
         comments.setParentId(reply ? pid : "0");
         comments.setCreateTime(DateUtils.nowDateTime());
         if (commentsMapper.insert(comments) > 0) {
@@ -157,10 +168,9 @@ public class CommentPortalServiceImpl extends BaseService implements CommentPort
                                          Integer page,
                                          Integer pageSize) {
         LambdaQueryWrapper<Comments> wrapper = new LambdaQueryWrapper<>();
-        wrapper.orderByDesc(Comments::getCreateTime);
-        wrapper.eq(Comments::getAuthorId, authorId);
-        List<Comments> res = commentsMapper.selectList(wrapper);
-        return setterPagedGrid(res, page);
+        wrapper.eq(Comments::getAuthorId, authorId)
+                .orderByDesc(Comments::getCreateTime, Comments::getId);
+        return queryPage(commentsMapper, wrapper, page, pageSize);
     }
 
     @Override

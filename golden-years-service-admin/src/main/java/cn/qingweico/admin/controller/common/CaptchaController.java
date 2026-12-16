@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  * 验证码操作处理
  *
  * @author zqw
- * @data 2023-09-23
+ * @date 2023-09-23
  */
 @RestController
 public class CaptchaController {

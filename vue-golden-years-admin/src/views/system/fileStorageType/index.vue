@@ -96,7 +96,7 @@
           </el-form-item>
         </template>
         <p v-if="locationLocked" class="wide location-note">
-          <i class="el-icon-lock" /> 此位置已有文件。更换存储位置时，请新增一条存储配置。
+          <i class="el-icon-lock" /> 有文件记录正在使用此位置。要更换位置，请新增一条存储配置。
         </p>
 
         <div class="section wide">文件路径与访问</div>
@@ -186,7 +186,8 @@ export default {
     },
     open(row) {
       this.editing = Boolean(row)
-      this.locationLocked = Boolean(row && row.inUse && (row.localDirectory || row.endpoint || row.bucket))
+      const { inUse, locationInUse = inUse, localDirectory, endpoint, bucket } = row || {}
+      this.locationLocked = Boolean(locationInUse && (localDirectory || endpoint || bucket))
       this.form = {
         name: '', code: '', provider: 'local', enabledUpload: true, groupByDate: true, localDirectory: '',
         endpoint: '', bucket: '', objectPrefix: '', publicBaseUrl: '', credentialsConfigured: false,

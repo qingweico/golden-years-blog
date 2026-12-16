@@ -1,6 +1,7 @@
 package cn.qingweico.article.service.impl;
 
 import cn.qingweico.article.mapper.ArticleMapper;
+import cn.qingweico.article.service.ArticleDetailCache;
 import cn.qingweico.article.service.ArticleService;
 import cn.qingweico.article.service.TagService;
 import cn.qingweico.core.service.BaseService;
@@ -41,6 +42,9 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
 
     @Resource
     private ArticleMapper articleMapper;
+
+    @Resource
+    private ArticleDetailCache detailCache;
 
     @Resource
     private TagService tagService;
@@ -98,7 +102,7 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(articleId);
         article.setIsAppoint(ArticleAppointType.IMMEDIATELY.getVal());
-        if (articleMapper.updateById(article) < 0) {
+        if (updateAndInvalidateDetail(article) < 0) {
             log.error("timelyPublishArticle error");
             GraceException.error(Response.SYSTEM_OPERATION_ERROR);
         }
@@ -128,7 +132,7 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(articleId);
         article.setArticleStatus(pendingStatus);
-        articleMapper.updateById(article);
+        updateAndInvalidateDetail(article);
         // 如果审核通过, 则查询article相关的字段并放入es中
         if (ArticleReviewStatus.APPROVED.getVal().equals(pendingStatus)) {
             Article result = articleMapper.selectById(articleId);
@@ -156,7 +160,15 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
                 )) {
             article.setArticleStatus(ArticleReviewStatus.REVIEWING.getVal());
         }
-        articleMapper.updateById(article);
+        updateAndInvalidateDetail(article);
+    }
+
+    private int updateAndInvalidateDetail(Article article) {
+        int affected = articleMapper.updateById(article);
+        if (affected > 0) {
+            detailCache.invalidateAfterCommit(article.getId());
+        }
+        return affected;
     }
 
     private String serializeTags(NewArticleBO article) {
@@ -236,7 +248,9 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
 
     @Override
     public void deleteArticle(String articleId) {
-        articleMapper.deleteById(articleId);
+        if (articleMapper.deleteById(articleId) > 0) {
+            detailCache.invalidateAfterCommit(articleId);
+        }
     }
 
     @Override
@@ -244,7 +258,7 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(articleId);
         article.setArticleStatus(ArticleReviewStatus.REVIEWING.getVal());
-        articleMapper.updateById(article);
+        updateAndInvalidateDetail(article);
     }
 
     @Override
@@ -252,7 +266,7 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(articleId);
         article.setIsDelete(YesOrNo.NO.getVal());
-        articleMapper.updateById(article);
+        updateAndInvalidateDetail(article);
     }
 
     @Override
@@ -260,7 +274,7 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(articleId);
         article.setIsDelete(YesOrNo.YES.getVal());
-        articleMapper.updateById(article);
+        updateAndInvalidateDetail(article);
     }
 
 
@@ -269,7 +283,7 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(articleId);
         article.setArticleStatus(ArticleReviewStatus.WITHDRAW.getVal());
-        articleMapper.updateById(article);
+        updateAndInvalidateDetail(article);
 
     }
 

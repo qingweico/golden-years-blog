@@ -17,6 +17,12 @@
           <el-option v-for="storage in storages" :key="storage.code" :value="storage.code" :label="storage.name" />
         </el-select>
       </el-form-item>
+      <el-form-item prop="unusedArticleImages">
+        <el-checkbox v-model="query.unusedArticleImages" :disabled="query.unusedFeedbackImages" @change="search">未引用的文章或评论图片</el-checkbox>
+      </el-form-item>
+      <el-form-item prop="unusedFeedbackImages">
+        <el-checkbox v-model="query.unusedFeedbackImages" :disabled="query.unusedArticleImages" @change="search">未关联的反馈截图</el-checkbox>
+      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -30,6 +36,22 @@
       <right-toolbar :show-search.sync="showSearch" @queryTable="load" />
     </el-row>
 
+    <el-alert
+      v-if="query.unusedArticleImages"
+      class="mb8"
+      title="只检查已保存的内容。图片可能仍在编辑中，删除前请核对上传时间和用途。"
+      type="warning"
+      :closable="false"
+      show-icon
+    />
+    <el-alert
+      v-if="query.unusedFeedbackImages"
+      class="mb8"
+      title="仅显示上传超过 24 小时、尚未关联反馈的截图。删除时会再次检查引用。"
+      type="warning"
+      :closable="false"
+      show-icon
+    />
     <el-table v-loading="loading" :data="rows" row-key="id" empty-text="暂无附件">
       <el-table-column label="文件名" prop="originalName" min-width="200" show-overflow-tooltip />
       <el-table-column label="大小" width="100" align="right">
@@ -38,11 +60,11 @@
       <el-table-column label="存储方式" min-width="130" align="center" show-overflow-tooltip>
         <template slot-scope="{ row }">{{ storageName(row.storage) }}</template>
       </el-table-column>
-      <el-table-column label="用途" width="100" align="center">
+      <el-table-column label="用途" width="136" align="center">
         <template slot-scope="{ row }">{{ purposes[row.purpose] || '附件' }}</template>
       </el-table-column>
       <el-table-column label="访问权限" width="90" align="center">
-        <template slot-scope="{ row }">{{ row.publicAccess ? '公开' : '后台' }}</template>
+        <template slot-scope="{ row }">{{ row.purpose === 'feedback-image' ? '反馈详情' : (row.publicAccess ? '公开' : '后台') }}</template>
       </el-table-column>
       <el-table-column label="状态" width="90" align="center">
         <template slot-scope="{ row }">
@@ -52,13 +74,20 @@
       <el-table-column label="上传时间" width="165" align="center">
         <template slot-scope="{ row }">{{ parseTime(row.createTime) }}</template>
       </el-table-column>
-      <el-table-column label="操作" :width="$auth.hasPermi('system:file:remove') ? 150 : 90" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="操作" :width="$auth.hasPermi('system:file:remove') ? 210 : 150" align="center" class-name="small-padding fixed-width">
         <template slot-scope="{ row }">
           <el-button
             type="text"
             size="mini"
+            icon="el-icon-view"
+            :disabled="row.purpose === 'feedback-image' || row.status !== 'ready' || removing[row.id]"
+            @click="$refs.filePreview.open(row)"
+          >预览</el-button>
+          <el-button
+            type="text"
+            size="mini"
             icon="el-icon-download"
-            :disabled="row.status !== 'ready' || removing[row.id]"
+            :disabled="row.purpose === 'feedback-image' || row.status !== 'ready' || removing[row.id]"
             :loading="downloading[row.id]"
             @click="download(row)"
           >下载</el-button>
@@ -123,18 +152,21 @@
         <el-button type="primary" :disabled="!files.length || !uploadStorage" :loading="uploading" @click="upload">上传</el-button>
       </div>
     </el-dialog>
+    <file-preview-dialog ref="filePreview" />
   </div>
 </template>
 
 <script>
 import { saveAs } from 'file-saver'
 import { downloadFile, listFiles, getFileUploadOptions, uploadFile, removeFile } from '@/api/system/file'
+import FilePreviewDialog from './FilePreviewDialog.vue'
 
 export default {
   name: 'File',
+  components: { FilePreviewDialog },
   data() {
     return {
-      query: { name: '', storage: '', pageNum: 1, pageSize: 10 },
+      query: { name: '', storage: '', unusedArticleImages: false, unusedFeedbackImages: false, pageNum: 1, pageSize: 10 },
       showSearch: true,
       rows: [],
       total: 0,
@@ -149,7 +181,7 @@ export default {
       progress: 0,
       downloading: {},
       removing: {},
-      purposes: { avatar: '头像', 'article-image': '文章图片', 'website-image': '网站图片' },
+      purposes: { 'feedback-image': '反馈截图', avatar: '头像', 'article-image': '文章或评论图片', 'website-image': '网站图片' },
       statuses: {
         pending: { label: '处理中', type: 'warning' },
         ready: { label: '可下载', type: 'success' },
@@ -207,7 +239,10 @@ export default {
         this.rows = data.rows
         this.total = data.totalNumber
       } catch {
-        // The global request handler displays failures.
+        if (current === this.listRequest) {
+          this.rows = []
+          this.total = 0
+        }
       } finally {
         if (current === this.listRequest) this.loading = false
       }

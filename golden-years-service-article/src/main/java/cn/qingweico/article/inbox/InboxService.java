@@ -36,12 +36,16 @@ public class InboxService {
     }
 
     public void commentLiked(String owner, String actor, String article, String comment, String content) {
-        notice(owner, actor, "COMMENT_LIKE", comment, article, comment, content);
+        notice(owner, actor, "COMMENT_LIKE", comment, article, comment, commentPreview(content));
     }
 
     public void commentPublished(String owner, String actor, String article, String comment,
                                  boolean reply, String content) {
-        notice(owner, actor, reply ? "REPLY" : "ARTICLE_COMMENT", comment, article, comment, content);
+        notice(owner, actor, reply ? "REPLY" : "ARTICLE_COMMENT", comment, article, comment, commentPreview(content));
+    }
+
+    private static String commentPreview(String content) {
+        return content == null || content.isBlank() ? "[图片]" : content;
     }
 
     private void notice(String recipient, String actor, String kind, String subject, String article,

@@ -81,7 +81,10 @@ public class CommentController extends BaseController {
                                   @RequestParam Integer page,
                                   @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
-        PagedResult res = commentPortalService.queryUserComments(userId,
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) return Result.r(Response.TICKET_INVALID);
+        if (!userId.equals(user.getId())) return Result.r(Response.NO_AUTH);
+        PagedResult res = commentPortalService.queryUserComments(user.getId(),
                 page,
                 pageSize);
         return Result.ok(res);

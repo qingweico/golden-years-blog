@@ -75,8 +75,8 @@
             </div>
           </div>
         </div>
-        <span v-if="!loading && total && currentPage >= totalPage">我也是有底线的</span>
-        <span v-if="!loading && total === 0">什么内容也没有</span>
+        <span v-if="!loading && total && currentPage >= totalPage">我也是有底线的~</span>
+      <span v-if="!loading && total === 0">什么内容也没有</span>
       </div>
     </div>
     <!--blog context end-->

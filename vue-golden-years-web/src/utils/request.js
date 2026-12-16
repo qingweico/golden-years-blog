@@ -41,6 +41,9 @@ service.interceptors.request.use(config => {
 service.interceptors.response.use(response => {
     finishRequest(response.config);
     const res = response.data;
+    if (response.config.responseType === 'blob') {
+        return res;
+    }
     if (res && (res.success || (response.config.returnInvalidSession && res.code === 502)
         || (response.config.acceptedCodes && response.config.acceptedCodes.includes(res.code)))) {
         return res;

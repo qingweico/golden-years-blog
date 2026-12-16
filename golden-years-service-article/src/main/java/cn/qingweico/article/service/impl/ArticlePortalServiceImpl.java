@@ -1,9 +1,11 @@
 package cn.qingweico.article.service.impl;
 
-import cn.qingweico.core.service.BaseService;
 import cn.qingweico.article.mapper.ArticleMapper;
 import cn.qingweico.article.mapper.CategoryMapper;
+import cn.qingweico.article.service.ArticleDetailCache;
 import cn.qingweico.article.service.ArticlePortalService;
+import cn.qingweico.core.config.split.DynamicDataSourceHolder;
+import cn.qingweico.core.service.BaseService;
 import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Category;
 import cn.qingweico.entity.model.ArticleArchive;
@@ -12,7 +14,6 @@ import cn.qingweico.entity.model.ArticleDetail;
 import cn.qingweico.enums.ArticleReviewStatus;
 import cn.qingweico.enums.YesOrNo;
 import cn.qingweico.global.RedisConst;
-import cn.qingweico.global.SysConst;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
 import cn.qingweico.util.RedisCache;
@@ -21,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 import java.time.YearMonth;
@@ -40,6 +42,12 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
 
     @Resource
     private ArticleMapper articleMapper;
+
+    @Resource
+    private ArticleDetailCache detailCache;
+
+    @Resource
+    private TransactionTemplate transactions;
 
     @Resource
     private CategoryMapper categoryMapper;
@@ -94,21 +102,16 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
 
     @Override
     public ArticleDetail queryDetail(String articleId) {
-        String cacheKey = RedisConst.REDIS_ARTICLE_DETAIL + SysConst.SYMBOL_COLON + articleId;
-        String cachedArticleDetail = redisCache.get(cacheKey);
-        if (StringUtils.isNotBlank(cachedArticleDetail)) {
-            ArticleDetail cached = JsonUtils.jsonToPojo(cachedArticleDetail, ArticleDetail.class);
-            if (cached != null && cached.getCreateTime() != null) {
-                return cached;
-            }
-        }
+        return detailCache.get(articleId, () -> loadPublicDetail(articleId));
+    }
 
+    private ArticleDetail loadPublicDetail(String articleId) {
         LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<>();
         query.eq(Article::getId, articleId);
         query.eq(Article::getIsDelete, YesOrNo.NO.getVal());
         query.eq(Article::getIsAppoint, YesOrNo.NO.getVal());
         query.eq(Article::getArticleStatus, ArticleReviewStatus.APPROVED.getVal());
-        Article article = articleMapper.selectOne(query);
+        Article article = selectPublicArticleFromMaster(query);
         if (article == null) {
             return null;
         }
@@ -117,8 +120,18 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
         if (article.getCreateTime() != null) {
             detail.setCreateTime(Date.from(article.getCreateTime().toInstant(ZoneOffset.ofHours(8))));
         }
-        redisCache.set(cacheKey, JsonUtils.objectToJson(detail));
         return detail;
+    }
+
+    private Article selectPublicArticleFromMaster(LambdaQueryWrapper<Article> query) {
+        // A replica may still have the previous body when an edit has just committed.
+        String previous = DynamicDataSourceHolder.getDbType();
+        DynamicDataSourceHolder.setDbType(DynamicDataSourceHolder.DB_MASTER);
+        try {
+            return transactions.execute(status -> articleMapper.selectOne(query));
+        } finally {
+            DynamicDataSourceHolder.setDbType(previous);
+        }
     }
 
     @Override

@@ -21,7 +21,7 @@ import java.util.Map;
 public interface CommentsMapper extends BaseMapper<Comments> {
 
     @org.apache.ibatis.annotations.Select("SELECT c.id, c.user_id AS userId, u.nickname AS nickname, "
-            + "c.article_id AS articleId, c.pid AS parentId, c.content, c.create_time AS createTime "
+            + "c.article_id AS articleId, c.pid AS parentId, c.content, c.img_src AS imgSrc, c.create_time AS createTime "
             + "FROM gy_comment c LEFT JOIN gy_user u ON c.user_id COLLATE utf8mb4_bin = u.id COLLATE utf8mb4_bin "
             + "WHERE (#{nickname} = '' OR u.nickname LIKE CONCAT('%', #{nickname}, '%')) "
             + "ORDER BY c.create_time DESC, c.id DESC LIMIT #{offset}, #{size}")
@@ -40,6 +40,17 @@ public interface CommentsMapper extends BaseMapper<Comments> {
             + "FROM gy_comment c JOIN gy_article a ON a.id = c.article_id "
             + "WHERE c.id = #{id} AND a.status = 2 AND a.is_delete = 0 AND a.is_appoint = 0 FOR UPDATE")
     Comments lockPublicComment(@Param("id") String id);
+
+    // 与文件删除互斥。只有当前用户上传成功的公开图片才能作为评论附件。
+    @Select("""
+            SELECT (SELECT t.public_base_url FROM gy_file_storage_type t WHERE t.code = f.storage)
+            FROM gy_file_manage f
+            WHERE f.id = #{id} AND f.created_by = CONCAT('user:', #{userId})
+              AND f.status = 'ready' AND f.public_access = 1 AND f.purpose = 'article-image'
+              AND f.content_type IN ('image/jpeg', 'image/png')
+            FOR UPDATE
+            """)
+    String lockCommentImageBaseUrl(@Param("id") String fileId, @Param("userId") String userId);
 
     @Select("SELECT EXISTS(SELECT 1 FROM gy_comment_like WHERE comment_id = #{id} AND user_id = #{userId})")
     boolean hasLike(@Param("id") String id, @Param("userId") String userId);

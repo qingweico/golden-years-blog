@@ -76,25 +76,51 @@ public class FileManageRepository {
                 .stream().findFirst().orElse(null);
     }
 
+    // 筛选和删除共用引用范围。域名可以变化，文件 ID 必须完整匹配。
+    private static final String IMAGE_USAGE = """
+            CASE WHEN EXISTS (SELECT 1 FROM gy_user WHERE face REGEXP %1$s) THEN '用户头像'
+                 WHEN EXISTS (SELECT 1 FROM sys_user WHERE avatar REGEXP %1$s) THEN '管理员头像'
+                 WHEN EXISTS (SELECT 1 FROM gy_website_config WHERE logo REGEXP %1$s) THEN '网站 Logo'
+                 WHEN EXISTS (SELECT 1 FROM gy_article WHERE cover REGEXP %1$s OR content REGEXP %1$s)
+                 THEN '文章封面或正文'
+                 WHEN EXISTS (SELECT 1 FROM gy_comment WHERE img_src REGEXP %1$s) THEN '评论附图' END
+            """;
+    private static final String MEDIA_END = "([^A-Za-z0-9_-]|$)";
+
     public String findImageUsage(String id) {
-        // The gateway host may have changed since upload. Match the complete media ID in URLs and markup.
-        String media = "/fs/media/" + Pattern.quote(id) + "([^A-Za-z0-9_-]|$)";
-        return jdbc.queryForObject("SELECT CASE "
-                        + "WHEN EXISTS (SELECT 1 FROM gy_user WHERE face REGEXP ?) THEN '用户头像' "
-                        + "WHEN EXISTS (SELECT 1 FROM sys_user WHERE avatar REGEXP ?) THEN '管理员头像' "
-                        + "WHEN EXISTS (SELECT 1 FROM gy_website_config WHERE logo REGEXP ?) THEN '网站 Logo' "
-                        + "WHEN EXISTS (SELECT 1 FROM gy_article WHERE cover REGEXP ? OR content REGEXP ?) "
-                        + "THEN '文章封面或正文' END",
-                String.class, media, media, media, media, media);
+        String media = "/fs/media/" + Pattern.quote(id) + MEDIA_END;
+        return jdbc.queryForObject("SELECT " + IMAGE_USAGE.formatted("?"),
+                String.class, media, media, media, media, media, media);
+    }
+
+    public boolean isFeedbackImageLinked(String id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM gy_feedback_image WHERE file_id=?)", Boolean.class, id));
     }
 
     public void remove(String id) {
         jdbc.update("DELETE FROM gy_file_manage WHERE id = ?", id);
     }
 
-    public PagedResult list(String name, String storage, int page, int pageSize) {
-        String where = " FROM gy_file_manage WHERE (? = '' OR LOCATE(?, original_name) > 0) "
+    public PagedResult list(String name, String storage, int page, int pageSize, boolean unusedArticleImages) {
+        return list(name, storage, page, pageSize, unusedArticleImages ? "unused-article-images" : null);
+    }
+
+    public PagedResult list(String name, String storage, int page, int pageSize, String filter) {
+        String where = " FROM gy_file_manage f WHERE (? = '' OR LOCATE(?, original_name) > 0) "
                 + "AND (? = '' OR storage = ?)";
+        if ("unused-feedback-images".equals(filter)) {
+            // 避免将用户正在提交或准备重试的截图列为待清理附件。
+            where += " AND f.purpose='feedback-image' AND f.public_access=0 AND f.status='ready'"
+                    + " AND f.create_time < DATE_SUB(NOW(), INTERVAL 1 DAY)"
+                    + " AND NOT EXISTS (SELECT 1 FROM gy_feedback_image i WHERE i.file_id=f.id)";
+        } else if ("unused-article-images".equals(filter)) {
+            // MySQL 的 sys_user.avatar 与业务表排序规则不同，显式转换后再指定正则的比较规则。
+            String media = "CONVERT(CONCAT('/fs/media/', f.id, '" + MEDIA_END
+                    + "') USING utf8mb4) COLLATE utf8mb4_unicode_ci";
+            where += " AND f.purpose = 'article-image' AND f.public_access = 1 AND f.status = 'ready' AND "
+                    + IMAGE_USAGE.formatted(media) + " IS NULL";
+        }
         Long total = jdbc.queryForObject("SELECT COUNT(*)" + where, Long.class, name, name, storage, storage);
         PagedResult result = new PagedResult();
         result.setCurrentPage(page);

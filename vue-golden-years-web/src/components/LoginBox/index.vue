@@ -53,6 +53,7 @@ import {setCookie} from "@/utils/cookie";
 
 export default {
   name: "share",
+  props: { stayOnPage: Boolean },
   data() {
     return {
       loading: false,
@@ -102,6 +103,10 @@ export default {
             let token = response.data;
             setCookie("token", token, 7);
             this.$message.success(response.msg);
+            if (this.stayOnPage) {
+              this.$emit('logged-in');
+              return;
+            }
             this.$router.replace('/');
             window.location.reload();
             this.loading = false;

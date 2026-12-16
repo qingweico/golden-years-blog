@@ -67,7 +67,7 @@ public class FileStorageConfigService {
             return;
         }
         Assert.isTrue(storage.isEnabledUpload(), "规则「" + rule.getName() + "」需要启用的默认存储");
-        if (FileUploadRule.isImageRule(rule.getCode())) {
+        if (FileUploadRule.isImageRule(rule.getCode()) && !FileUploadRule.FEEDBACK.equalsIgnoreCase(rule.getCode())) {
             Assert.hasText(storage.getPublicBaseUrl(), "规则「" + rule.getName() + "」需要配置图片访问地址");
         }
     }
@@ -100,7 +100,7 @@ public class FileStorageConfigService {
             configs.addStorage(type);
             return;
         }
-        if (!previous.sameLocation(type) && configs.hasFiles(type.getCode())) {
+        if (!previous.sameLocation(type) && configs.locationInUse(type.getCode())) {
             Assert.isTrue(!StringUtils.hasText(previous.getLocalDirectory())
                     && !StringUtils.hasText(previous.getEndpoint()) && !StringUtils.hasText(previous.getBucket()),
                     "存储已有文件，请为新位置新增存储配置");

@@ -24,10 +24,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
 
 import javax.annotation.Resource;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -176,9 +178,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public void saveUserToken(User user, String token) {
-        // 保存token以及用户信息到redis中
-        redisCache.set(RedisConst.REDIS_USER_TOKEN + SysConst.SYMBOL_COLON + user.getId(), token);
-        redisCache.set(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + user.getId(), JsonUtils.objectToJson(user));
+        String userInfo = JsonUtils.objectToJson(user);
+        Assert.state(userInfo != null, "无法将登录用户信息序列化为 JSON");
+        redisCache.mSet(Map.of(
+                RedisConst.REDIS_USER_TOKEN + SysConst.SYMBOL_COLON + user.getId(), token,
+                RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + user.getId(), userInfo));
     }
 
 

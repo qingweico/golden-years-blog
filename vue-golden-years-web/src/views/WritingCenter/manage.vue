@@ -171,19 +171,22 @@
 
         <el-row>
         </el-row>
-        <el-form-item label="内容" :label-width="formLabelWidth" prop="content">
-          <!--富文本编辑器-->
-          <quill-editor v-if="sysConfig.editorModel === 0" ref="textEditor"
-                        @change="onEditorChange" v-model="richTextContent" class="editor"
-                        :options="editorOption"></quill-editor>
-          <!--Markdown编辑器-->
-          <mavon-editor v-if="sysConfig.editorModel === 1" ref="md" :value="initContent"
-                        autofocus @imgAdd="$imgAdd" @change="change" class="editor"/>
+        <el-form-item label="内容" :label-width="formLabelWidth" prop="content"
+                      v-loading="uploadingImage" element-loading-text="正在上传图片"
+                      @change.native.capture="selectImages" @paste.native.capture="transferImages"
+                      @dragover.native.prevent @drop.native.capture="transferImages">
+          <input ref="articleImageInput" type="file" multiple hidden accept="image/png,image/jpeg">
+          <quill-editor v-if="dialogFormVisible && sysConfig.editorModel === 0" ref="textEditor"
+                        @ready="setupQuill" @change="contentChange" v-model="richTextContent"
+                        class="editor" :options="editorOption"/>
+          <mavon-editor v-if="dialogFormVisible && sysConfig.editorModel === 1" ref="md" :value="initContent"
+                        autofocus @change="change" class="editor"/>
         </el-form-item>
         <div class="publish-bottom">
           <div class="buttons">
             <button class="white-btn" type="button" @click="closeDialog">取消</button>
-            <button class="white-btn" type="button" @click="preview">预览</button>
+            <button class="white-btn" type="button" :disabled="uploadingImage || publishing"
+                    @click="previewVisible = true">预览</button>
             <button class="white-btn" type="button" v-if="!isEdit" @click="doTiming">{{ appointWords }}</button>
             <el-date-picker
                 v-model="form.createTime"
@@ -193,12 +196,35 @@
                 v-show="isAppoint ===  1"
                 placeholder="定时日期">
             </el-date-picker>
-            <el-button class="white-btn" @click="publishOrEdit">{{ publishOrEditBtn }}</el-button>
+            <el-button class="white-btn" :disabled="uploadingImage" :loading="publishing" @click="publishOrEdit">{{ publishOrEditBtn }}</el-button>
           </div>
         </div>
       </el-form>
     </el-dialog>
     <!--添加博客结束-->
+
+    <el-dialog title="文章预览" :visible.sync="previewVisible" custom-class="portal-dialog"
+               append-to-body top="5vh" width="min(860px, calc(100vw - 24px))">
+      <div v-if="previewVisible" class="portal-shell draft-preview">
+        <div class="portal-detail">
+          <div class="preview-heading">
+            <div>
+              <h1 class="news_title">{{ form.title || '未命名文章' }}</h1>
+              <div class="preview-meta">
+                <span v-if="userInfo.nickname">{{ userInfo.nickname }}</span>
+                <span v-if="form.categoryId">{{ getBlogCategoryNameById(form.categoryId) }}</span>
+                <el-tag v-for="tag in dynamicTags" :key="tag.id" size="small" effect="plain">{{ tag.name }}</el-tag>
+              </div>
+            </div>
+            <img v-if="form.articleType === '1' && form.articleCover" class="preview-cover"
+                 :src="form.articleCover" alt="文章封面">
+          </div>
+          <div v-if="previewHtml" class="news_con ck-content" v-html="previewHtml" v-highlight @click.prevent></div>
+          <p v-else class="preview-empty">还没有正文内容</p>
+        </div>
+      </div>
+      <el-button slot="footer" type="primary" @click="previewVisible = false">返回</el-button>
+    </el-dialog>
 
     <!--文章结果展示-->
     <div v-for="article in articleList" :key="article.id" class="article-list">
@@ -260,19 +286,33 @@
 import 'quill/dist/quill.core.css';
 import 'quill/dist/quill.snow.css';
 import 'quill/dist/quill.bubble.css';
-import {quillEditor} from 'vue-quill-editor';
+import {Quill, quillEditor} from 'vue-quill-editor';
+import {FilterXSS, getDefaultWhiteList} from 'xss';
+import {uploadArticleImages, uploadInlineImages} from '@/utils/articleImages';
 import {
   deleteBlog, getSystemConfig,
   getTagList,
   publishOrUpdate,
   queryArticleList,
-  uploadBlogPic,
   withdrawBlog
 } from "@/api/center";
 import {mapGetters} from "vuex";
 import {getBlogCategory} from "@/api";
+import TurndownService from 'turndown';
+import {gfm} from 'turndown-plugin-gfm';
 import {mavonEditor} from 'mavon-editor'
 import 'mavon-editor/dist/css/index.css'
+
+// 仅过滤预览副本，保留编辑器的文字颜色和代码语言，不改写草稿。
+const previewFilter = new FilterXSS({
+  whiteList: {...getDefaultWhiteList(), span: ['style'], code: ['class'], pre: ['class']},
+  css: {whiteList: {color: true, 'background-color': true}},
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ['script', 'style']
+});
+
+const Delta = Quill.import('delta');
+const markdown = new TurndownService({codeBlockStyle: 'fenced'}).use(gfm);
 
 export default {
   name: "manage",
@@ -289,6 +329,7 @@ export default {
       selectedTag: {},
       isAppoint: 0,
       initContent: "",
+      originalHtml: "",
       markdownContent: "",
       inputVisible: false,
       newTagValue: "",
@@ -303,28 +344,15 @@ export default {
       coverStyle: "",
       timingDate: "",
       dialogFormVisible: false,
+      previewVisible: false,
       formLabelWidth: "120px",
-      CKEditorData: "",
+      uploadingImage: false,
+      publishing: false,
       navTitle: "增加博客",
       publishOrEditBtn: "发布文章",
 
       richTextContent: '',
-      editorOption: {
-        placeholder: '开始编辑......',
-        toolbar: {
-          // 工具栏
-          handlers: {
-            'image': function (value) {
-              if (value) {
-                // TODO 使用图片上传服务器方式代替base64
-                document.querySelector('.avatar-uploader input').click()
-              } else {
-                this.quill.format('image', false)
-              }
-            }
-          }
-        }
-      },
+      editorOption: {placeholder: '开始编辑......'},
       // 查询我的文章
       currentPage: 1,
       pageSize: 5,
@@ -375,6 +403,12 @@ export default {
     ...mapGetters(['getUserInfo']),
     userInfo() {
       return this.getUserInfo || {};
+    },
+    draftHtml() {
+      return this.sysConfig.editorModel === 1 ? this.markdownContent : this.richTextContent;
+    },
+    previewHtml() {
+      return previewFilter.process(this.draftHtml || '').trim();
     }
   },
   watch: {
@@ -389,23 +423,64 @@ export default {
   },
   methods: {
 
-    // MarkDown
-    // 将图片上传到服务器, 返回地址替换到md中
-    $imgAdd(pos, $file) {
-      let formData = new FormData();
-      formData.append('files', $file);
-      uploadBlogPic(formData).then((response) => {
-        this.$message.success(response.msg);
-        this.$refs.md.$img2Url(pos, response.data);
-      })
+    setupQuill(quill) {
+      quill.getModule('toolbar').addHandler('image', () => this.$refs.articleImageInput.click());
+    },
+    // 在编辑器默认的 FileReader 和临时占位符处理之前接管文件。
+    selectImages(event) {
+      if (event.target.type !== 'file') return;
+      event.stopPropagation();
+      const files = Array.from(event.target.files);
+      event.target.value = '';
+      if (files.length) this.insertImages(files);
+    },
+    transferImages(event) {
+      const transfer = event.clipboardData || event.dataTransfer;
+      if (!transfer) return;
+      const files = Array.from(transfer.files);
+      const html = transfer.getData('text/html');
+      const inline = html && /<img\b/i.test(html) && /data:image\//i.test(html);
+      if (!files.length && !inline) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.insertImages(files, inline ? html : null);
+    },
+    async insertImages(files, html) {
+      if (this.uploadingImage || this.publishing) return;
+      this.uploadingImage = true;
+      try {
+        if (this.$refs.textEditor) {
+          const quill = this.$refs.textEditor.quill;
+          const range = quill.getSelection(true) || {index: quill.getLength() - 1, length: 0};
+          let images = new Delta();
+          if (html) {
+            images = quill.clipboard.convert(await uploadInlineImages(html));
+          } else {
+            const urls = await uploadArticleImages(files);
+            urls.forEach(url => images.insert({image: url}));
+          }
+          quill.updateContents(new Delta().retain(range.index).delete(range.length).concat(images), 'user');
+          quill.setSelection(range.index + images.length(), 0, 'silent');
+        } else {
+          const textarea = this.$refs.md.getTextareaDom();
+          const {selectionStart, selectionEnd} = textarea;
+          const text = html
+            ? markdown.turndown(await uploadInlineImages(html))
+            : (await uploadArticleImages(files)).map(url => '![](' + url + ')').join('\n');
+          textarea.setRangeText(text, selectionStart, selectionEnd, 'end');
+          textarea.dispatchEvent(new Event('input', {bubbles: true}));
+          textarea.focus();
+        }
+      } catch (error) {
+        this.$message.error(error.message || '图片上传失败，请重试');
+      } finally {
+        this.uploadingImage = false;
+      }
     },
     change(value, render) {
-      this.isChange = true;
-      // render为markdown解析后的结果
-      this.markdownContent = render;
-    },
-    onEditorChange({editor, html, text}) {
-      this.content = html;
+      if (value !== this.initContent) this.isChange = true;
+      // 只改标题等元数据时原样保存 HTML，避免格式往返转换。
+      this.markdownContent = value === this.initContent ? this.originalHtml : render;
     },
     getBlogCategoryNameById(categoryId) {
       let categoryList = this.articleCategoryList;
@@ -421,6 +496,7 @@ export default {
       this.queryParams.endDateStr = endDate;
     },
     closeDialog() {
+      if (this.uploadingImage || this.publishing) return;
       if (this.isChange) {
         this.$confirm("系统不会保存此次修改, 是否放弃本次操作", "提示", {
           confirmButtonText: "确定",
@@ -428,7 +504,6 @@ export default {
           type: "warning"
         }).then(() => {
           this.clearStatus();
-          done();
         }).catch(() => {
           /**取消action*/
         });
@@ -577,6 +652,7 @@ export default {
       this.newTagValue = '';
     },
     handleAdd() {
+      this.publishOrEditBtn = "发布文章";
       this.navTitle = "增加博客";
       this.dialogFormVisible = true;
       if (this.sysConfig.editorModel === 0) {
@@ -606,7 +682,9 @@ export default {
         this.richTextContent = article.content;
       } else if (this.sysConfig.editorModel === 1) {
         // markdown
-        this.initContent = article.content;
+        this.originalHtml = article.content || "";
+        this.initContent = markdown.turndown(this.originalHtml);
+        this.markdownContent = this.originalHtml;
       }
       this.setPicCoverStyle(this.form.articleCover);
     },
@@ -621,6 +699,7 @@ export default {
       this.isChange = true;
     },
     clearStatus() {
+      this.previewVisible = false;
       this.dialogFormVisible = false;
       this.clearForm();
       this.coverStyle = "";
@@ -629,10 +708,10 @@ export default {
       this.isAppoint = 0;
       this.selectedTag = {};
       this.dynamicTags = [];
+      this.richTextContent = "";
       this.markdownContent = "";
+      this.originalHtml = "";
       this.initContent = "";
-    },
-    preview() {
     },
     doTiming() {
       const _this = this;
@@ -647,71 +726,62 @@ export default {
       }
     },
     publishOrEdit() {
+      if (this.uploadingImage || this.publishing) return;
       this.form.authorId = this.userInfo.id;
       this.form.isAppoint = this.isAppoint;
       this.form.createTime = this.timingDate;
-      if (this.sysConfig.editorModel === 0) {
-        this.form.content = this.richTextContent
-      } else if (this.sysConfig.editorModel === 1) {
-        this.form.content = this.markdownContent;
-      }
+      this.form.content = this.draftHtml;
       this.form.tags = this.dynamicTags;
       if (this.dynamicTags.length === 0) {
         this.$message.error("请至少选择一个标签");
         return;
       }
-      if (this.form.articleType === 1 && this.form.articleCover === "") {
+      if (this.form.articleType === "1" && !this.form.articleCover) {
         this.$notify.error({
           title: '错误',
           message: '请上传一个文章封面吧'
         });
         return;
       }
-      this.$refs.form.validate((valid) => {
-        if (valid) {
-          publishOrUpdate(this.form).then(res => {
-            if (this.isEdit) {
-              this.$message.success(res.msg)
-            } else {
-              this.$message.success(res.msg)
-            }
-            this.queryArticleList();
-            this.clearStatus();
+      this.$refs.form.validate(async valid => {
+        if (!valid || this.publishing) return;
+        this.publishing = true;
+        try {
+          // 兼容直接粘贴的 HTML、Markdown 源码及尚未迁移的旧文章。
+          try {
+            this.form.content = await uploadInlineImages(this.form.content);
+          } catch (error) {
+            this.$message.error(error.message || '图片上传失败，请重试');
+            return;
+          }
+          const res = await publishOrUpdate({
+            ...this.form,
+            articleCover: this.form.articleType === '1' ? this.form.articleCover : ''
           });
+          this.$message.success(res.msg);
+          this.queryArticleList();
+          this.clearStatus();
+        } catch {
+          // 发布失败由请求拦截器提示，保留编辑内容。
+        } finally {
+          this.publishing = false;
         }
       })
     },
-    // 上传封面
-    uploadCover() {
-      const that = this;
-      let f = document.getElementById('inputPic').files[0];
-      //创建一个form对象
-      let multiForm = new FormData();
-      //append 向form表单添加数据
-      multiForm.append('files', f, f.name);
-      uploadBlogPic(multiForm).then(response => {
-        if (response.success) {
-          let imagesList = response.data;
-          if (imagesList.length < 1) {
-            this.$notify.error({
-              title: '错误',
-              message: '图片上传失败,请保证图片不能为空,并且符合 jpg/png/jpeg 的后缀格式!'
-            });
-          } else {
-            this.$notify.success({
-              title: '提示',
-              message: response.msg
-            });
-            that.form.articleCover = response.data[0];
-            this.setPicCoverStyle(that.form.articleCover);
-          }
-        } else {
-          this.$notify.info({
-            title: '消息',
-            message: response.msg
-          });
-        }
-      });
+    async uploadCover(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file || this.uploadingImage || this.publishing) return;
+      this.uploadingImage = true;
+      try {
+        const [url] = await uploadArticleImages([file]);
+        this.form.articleCover = url;
+        this.setPicCoverStyle(url);
+      } catch (error) {
+        this.$message.error(error.message || '封面上传失败，请重试');
+      } finally {
+        this.uploadingImage = false;
+      }
     },
     setPicCoverStyle(url) {
       this.coverStyle = "background-image: url(" + url + ");";
@@ -835,10 +905,43 @@ export default {
   border-radius: var(--portal-radius);
 }
 
+.white-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .white-btn:hover {
   background-color: rgb(240, 239, 239);
   border: 1px solid rgb(180, 179, 179);
 }
+
+.draft-preview {
+  display: block;
+  min-height: 0;
+  max-height: calc(90vh - 176px);
+  overflow-y: auto;
+  background: var(--surface);
+}
+.draft-preview .portal-detail { max-width: 720px; margin: 0 auto; }
+.preview-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.preview-heading .news_title { padding: 0; color: var(--ink); }
+.preview-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); }
+.preview-meta .el-tag { margin: 0; }
+.preview-cover { width: 22%; max-width: 140px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--portal-radius); }
+.draft-preview .news_con ::v-deep p { margin-bottom: 25px; }
+.draft-preview .news_con ::v-deep img { height: auto; }
+.draft-preview .news_con ::v-deep video { max-width: 100%; }
+.draft-preview .news_con ::v-deep ul { list-style: disc; padding-left: 1.5em; }
+.draft-preview .news_con ::v-deep ol { list-style: decimal; padding-left: 1.5em; }
+.preview-empty { text-align: center; color: var(--muted); }
 
 .timing-date-picker {
   height: 40px;

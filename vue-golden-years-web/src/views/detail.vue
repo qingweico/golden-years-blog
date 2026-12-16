@@ -327,11 +327,12 @@ export default {
     },
 
     // ###################### 评论 ######################
-    async submit(content, parent) {
+    async submit(content, parent, imgSrc) {
       const response = await publishComment({
         articleId: this.articleId,
         userId: this.getUserInfo.id,
         content,
+        imgSrc,
         parent: parent ? parent.commentId : "0"
       });
       this.articleDetail.commentCounts = (Number(this.articleDetail.commentCounts) || 0) + 1;

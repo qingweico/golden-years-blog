@@ -50,6 +50,11 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>org.jsoup</groupId>
+				<artifactId>jsoup</artifactId>
+				<version>1.21.2</version>
+			</dependency>
 			<!-- SpringCloud 依赖 -->
 			<dependency>
 				<groupId>org.springframework.cloud</groupId>
@@ -79,6 +84,20 @@
 				<configuration>
 					<release>${java.version}</release>
 					<encoding>UTF-8</encoding>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<configuration>
+					<author>true</author>
+					<tags>
+						<tag>
+							<name>date</name>
+							<placement>t</placement>
+							<head>创建日期</head>
+						</tag>
+					</tags>
 				</configuration>
 			</plugin>
 		</plugins>

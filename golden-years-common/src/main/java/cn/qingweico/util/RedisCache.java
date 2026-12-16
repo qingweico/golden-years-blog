@@ -199,6 +199,10 @@ public class RedisCache {
         return srt.opsForValue().multiGet(keys);
     }
 
+    public void mSet(Map<String, String> values) {
+        srt.opsForValue().multiSet(values);
+    }
+
     /**
      * 批量查询, 管道pipeline
      *

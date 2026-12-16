@@ -1,27 +1,23 @@
 package cn.qingweico.article.controller;
 
 import cn.qingweico.core.base.BaseController;
-import cn.qingweico.article.clients.UserBaseInfoClient;
 import cn.qingweico.article.service.ArticleDetailService;
 import cn.qingweico.article.service.ArticleService;
-import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Category;
 import cn.qingweico.entity.Favorites;
 import cn.qingweico.entity.User;
 import cn.qingweico.entity.model.CollectArticle;
 import cn.qingweico.entity.model.NewArticleBO;
-import cn.qingweico.entity.model.UserBasicInfo;
 import cn.qingweico.enums.ArticleCoverType;
 import cn.qingweico.enums.ArticleReviewStatus;
 import cn.qingweico.enums.YesOrNo;
-import cn.qingweico.exception.GraceException;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.global.RedisConst;
 import cn.qingweico.result.Result;
 import cn.qingweico.result.Response;
+import cn.qingweico.util.ArticleImages;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
-import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +50,10 @@ public class ArticleController extends BaseController {
     @ApiOperation(value = "发布新文章或者修改文章", notes = "发布新文章或者修改文章", httpMethod = "POST")
     @PostMapping("/user/publishOrUpdate")
     public Result createArticle(@RequestBody @Valid NewArticleBO newArticleBO) {
+        if (ArticleImages.isTemporary(newArticleBO.getArticleCover())
+                || !ArticleImages.inlineImages(newArticleBO.getContent()).isEmpty()) {
+            return Result.error("请先上传文章图片，不能使用内嵌图片或临时地址");
+        }
         String articleId = newArticleBO.getArticleId();
         // 添加文章
         if (StringUtils.isBlank(articleId)) {
@@ -139,9 +139,6 @@ public class ArticleController extends BaseController {
                 endDateStr,
                 page,
                 pageSize);
-        String toJson = JsonUtils.objectToJson(result.getRows());
-        List<Article> articles = JsonUtils.jsonToList(toJson, Article.class);
-        result.setRows(articles);
         return Result.ok(result);
     }
 

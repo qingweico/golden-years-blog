@@ -4,6 +4,7 @@ import cn.qingweico.core.base.BaseController;
 import cn.qingweico.entity.User;
 import cn.qingweico.files.clients.FileAdminAccess;
 import cn.qingweico.files.model.FileRecord;
+import cn.qingweico.files.model.FileUploadRule;
 import cn.qingweico.files.repository.FileManageRepository;
 import cn.qingweico.files.service.FileService;
 import cn.qingweico.global.RedisConst;
@@ -76,15 +77,64 @@ public class FileUploadController extends BaseController {
         return Result.ok(Response.UPLOAD_SUCCESS, urls);
     }
 
-    @GetMapping("/admin/files")
+    @PostMapping("/feedback/images")
+    public Result uploadFeedbackImages(@RequestParam("files") MultipartFile[] files) throws IOException {
+        String actor = requirePortalUser();
+        if (files.length < 1 || files.length > 5) {
+            return Result.error("每次请选择 1 到 5 张截图");
+        }
+        List<String> ids = new ArrayList<>();
+        try {
+            for (MultipartFile file : files) {
+                if (file.getSize() > 4L * 1024 * 1024) {
+                    throw new IllegalArgumentException("每张截图不能超过 4 MB");
+                }
+                ids.add(uploads.uploadFeedbackImage(file, actor));
+            }
+            return Result.ok(ids);
+        } catch (IOException | RuntimeException failure) {
+            for (String id : ids) {
+                try {
+                    uploads.remove(id);
+                } catch (IOException | RuntimeException cleanup) {
+                    log.warn("未能清理本次上传的反馈截图 {}", id, cleanup);
+                }
+            }
+            throw failure;
+        }
+    }
+
+    @GetMapping("/feedback/images/{id}")
+    public ResponseEntity<InputStreamResource> feedbackImage(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+            @PathVariable String id) throws IOException {
+        String owner = null;
+        if (token != null && token.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            admin.require(token, "blog:feedback:list");
+        } else {
+            owner = requirePortalUser();
+        }
+        FileRecord file = find(id, false);
+        if (!FileUploadRule.FEEDBACK.equals(file.getPurpose()) || file.isPublicAccess()
+                || (owner != null && !owner.equals(file.getCreatedBy())) || !repository.isFeedbackImageLinked(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.getContentType()))
+                .contentLength(file.getSizeBytes()).cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new InputStreamResource(uploads.open(file)));
+    }
+
+    @GetMapping({"/admin/files", "/admin/files/{filter:unused-article-images|unused-feedback-images}"})
     public Result list(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                       @PathVariable(required = false) String filter,
                        @RequestParam(defaultValue = "") String name,
                        @RequestParam(defaultValue = "") String storage,
                        @RequestParam(defaultValue = "1") int pageNum,
                        @RequestParam(defaultValue = "10") int pageSize) {
         admin.require(token, MANAGE);
         checkPagingParams(pageNum, pageSize);
-        return Result.ok(repository.list(name.trim(), storage.trim(), pageNum, Math.min(pageSize, 100)));
+        return Result.ok(repository.list(name.trim(), storage.trim(), pageNum, Math.min(pageSize, 100), filter));
     }
 
     @GetMapping("/admin/files/storage")
@@ -119,6 +169,9 @@ public class FileUploadController extends BaseController {
             @PathVariable String id) throws IOException {
         admin.require(token, MANAGE);
         FileRecord file = find(id, false);
+        if (FileUploadRule.FEEDBACK.equals(file.getPurpose())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "请在反馈详情中查看截图");
+        }
         ContentDisposition disposition = ContentDisposition.builder("attachment")
                 .filename(file.getOriginalName(), StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()

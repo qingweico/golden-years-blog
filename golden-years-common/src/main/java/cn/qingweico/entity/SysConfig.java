@@ -7,6 +7,8 @@ import cn.qingweico.enums.FileUploadType;
 import lombok.*;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
+
 
 /**
  * 系统配置
@@ -23,6 +25,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @TableName("gy_sys_config")
 public class SysConfig extends BaseEntity {
+    @Serial
     private static final long serialVersionUID = 7978868592680200717L;
     /**
      * 文件上传方式 {@link FileUploadType}

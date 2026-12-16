@@ -105,6 +105,7 @@ public enum Response {
     ARTICLE_REVIEW_ERROR(586, false, "文章审核出错!"),
     ARTICLE_NOT_EXIST(587, false, "文章不存在!"),
     CHECK_INFO(588, false, "请检查您输入的信息!"),
+    COMMENT_IMAGE_INVALID(589, false, "评论图片无效，请重新上传"),
 
 
     // 系统错误,未预期的错误 55x

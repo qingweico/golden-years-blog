@@ -20,6 +20,7 @@
           <input ref="searchInput" v-model="keyword" type="search" placeholder="搜索文章" aria-label="搜索文章">
           <button type="submit" aria-label="搜索"><i class="el-icon-search"></i></button>
         </form>
+        <feedback-center ref="feedback" @open="showHead = false" @login="loginForFeedback" />
         <el-button type="primary" icon="el-icon-edit" size="small" @click="goWritingCenter">创作中心</el-button>
         <portal-account-menu @open="showHead = false" @login="userLogin" />
       </div>
@@ -28,7 +29,8 @@
   <!--顶栏结束-->
 
   <!--登录框-->
-  <LoginBox v-if="showLogin" @closeLoginBox="closeLoginBox"></LoginBox>
+  <LoginBox v-if="showLogin" :stay-on-page="resumeFeedback"
+            @logged-in="feedbackLoggedIn" @closeLoginBox="closeLoginBox"></LoginBox>
 
   <!--主体区域; 文章和侧边栏-->
   <div class="content">
@@ -52,6 +54,7 @@
   </div>
 </template>
 <script>
+import FeedbackCenter from "@/components/FeedbackCenter";
 import PortalAccountMenu from "@/components/PortalAccountMenu";
 import LoginBox from "@/components/LoginBox";
 import {mapGetters, mapMutations} from 'vuex';
@@ -63,6 +66,7 @@ import {getSystemConfig} from "@/api/center";
 export default {
   name: "index",
   components: {
+    FeedbackCenter,
     PortalAccountMenu,
     LoginBox
   },
@@ -78,6 +82,7 @@ export default {
       isCdTopVisible: false,
       // 显示登录框
       showLogin: false,
+      resumeFeedback: false,
       //控制删除图标的显示
       icon: false,
       labelWidth: "100px",
@@ -154,7 +159,7 @@ export default {
         return;
       }
 
-      authVerify(token).then(response => {
+      return authVerify(token).then(response => {
         if (response.success) {
           this.setUserInfo(response.data);
         } else {
@@ -175,8 +180,20 @@ export default {
       this.showLogin = true;
     },
 
+    loginForFeedback() {
+      this.resumeFeedback = true;
+      this.showLogin = true;
+    },
+    async feedbackLoggedIn() {
+      await this.getToken();
+      this.closeLoginBox();
+    },
     closeLoginBox() {
       this.showLogin = false;
+      if (this.resumeFeedback) {
+        this.resumeFeedback = false;
+        this.$refs.feedback.open();
+      }
     },
   }
 };

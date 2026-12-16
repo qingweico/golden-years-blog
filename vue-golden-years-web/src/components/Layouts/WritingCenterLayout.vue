@@ -3,7 +3,10 @@
     <div id="whiteHeader" class="white-header">
       <div class="head_wrapper">
         <router-link class="logo" to="/">博客首页</router-link>
-        <portal-account-menu v-if="getUserLoginState" logout-to="/" />
+        <div v-if="getUserLoginState" class="writing-actions">
+          <feedback-center />
+          <portal-account-menu logout-to="/" />
+        </div>
       </div>
 
     </div>
@@ -96,6 +99,7 @@
 </template>
 
 <script>
+import FeedbackCenter from "@/components/FeedbackCenter";
 import PortalAccountMenu from "@/components/PortalAccountMenu";
 import {mapGetters, mapMutations} from "vuex";
 import {delCookie, getCookie} from "@/utils/cookie";
@@ -103,7 +107,7 @@ import {authVerify} from "@/api/user";
 
 
 export default {
-  components: { PortalAccountMenu },
+  components: { FeedbackCenter, PortalAccountMenu },
   name: "WritingCenterLayout",
   data() {
     return {
@@ -188,6 +192,12 @@ export default {
   align-items: center;
   justify-content: space-between;
   text-align: center;
+}
+
+.writing-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .head_wrapper .logo {

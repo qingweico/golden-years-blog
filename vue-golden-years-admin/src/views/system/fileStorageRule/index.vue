@@ -144,7 +144,7 @@ export default {
   },
   computed: {
     imageRule() {
-      return ['avatar', 'article-image', 'website-image'].includes(this.form.code)
+      return ['avatar', 'article-image', 'website-image', 'feedback-image'].includes(this.form.code)
     }
   },
   created() {

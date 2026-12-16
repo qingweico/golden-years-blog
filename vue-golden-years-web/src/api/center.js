@@ -4,6 +4,8 @@ import request from '@/utils/request'
 export function uploadBlogPic(params) {
     return request({
         url: process.env.GATEWAY_API + '/fs/uploadSomeFiles',
+        timeout: 120000,
+        background: true,
         method: 'post',
         data: params,
         headers: {'Content-Type': 'multipart/form-data'}

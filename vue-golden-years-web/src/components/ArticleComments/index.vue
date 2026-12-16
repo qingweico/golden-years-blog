@@ -1,6 +1,7 @@
 <template>
   <section class="article-comments" aria-labelledby="comments-heading">
-    <form class="comment-editor" :aria-busy="publishing" @submit.prevent="publish"
+    <form class="comment-editor" :aria-busy="publishing || uploading" @submit.prevent="publish"
+          @paste="transferImage" @dragover.prevent @drop.prevent="transferImage"
           @keydown.ctrl.enter.prevent="publish" @keydown.meta.enter.prevent="publish">
       <div v-if="replyTo" class="reply-target">
         <span>回复 @{{ nameOf(replyTo) }}</span>
@@ -14,10 +15,15 @@
       </div>
       <div v-if="preview" class="comment-preview">
         <div v-if="draft.trim()" class="comment-markdown" v-html="renderMarkdown(draft)"></div>
-        <span v-else class="editor-hint">写点内容后即可预览</span>
+        <span v-else-if="!imgSrc" class="editor-hint">写点内容或上传图片后即可预览</span>
       </div>
       <el-input v-else ref="editor" v-model="draft" type="textarea" :rows="4"
                 placeholder="写下你的评论" aria-label="评论内容" :disabled="publishing"/>
+      <div v-if="imgSrc" class="draft-attachment">
+        <el-image class="draft-thumbnail" :src="imgSrc" :preview-src-list="[imgSrc]" fit="cover" alt="待发布的图片"/>
+        <button v-if="!preview" class="comment-action" type="button" :disabled="uploading || publishing"
+                @click="imgSrc = ''">移除图片</button>
+      </div>
       <div class="editor-actions">
         <div class="editor-tools">
           <el-popover placement="bottom-start" trigger="click" width="240">
@@ -34,10 +40,14 @@
             <el-button slot="reference" native-type="button" size="mini" plain
                        icon="el-icon-chat-dot-round" :disabled="publishing || preview">表情</el-button>
           </el-popover>
+          <input ref="imageInput" type="file" accept="image/png,image/jpeg" hidden @change="selectImage">
+          <el-button native-type="button" size="mini" plain icon="el-icon-picture-outline" :loading="uploading"
+                     :disabled="publishing || preview" title="每条评论支持一张 JPG 或 PNG，也可以粘贴或拖入图片"
+                     @click="chooseImage">{{ uploading ? '上传中' : imgSrc ? '更换图片' : '图片' }}</el-button>
           <span class="editor-hint">支持 Markdown</span>
         </div>
         <el-button class="comment-submit" type="primary" native-type="submit" size="small"
-                   :loading="publishing" :disabled="loggedIn && !draft.trim()">
+                   :loading="publishing" :disabled="uploading || (loggedIn && !draft.trim() && !imgSrc)">
           {{ loggedIn ? '提交' : '登录后评论' }}
         </el-button>
       </div>
@@ -65,9 +75,12 @@
             </div>
             <div class="comment-text">
               <span v-if="comment.reply" class="reply-name">回复 @{{ comment.reply.name }}</span>
-              <div class="comment-markdown" v-html="renderMarkdown(comment.content)"></div>
+              <div v-if="comment.content" class="comment-markdown" v-html="renderMarkdown(comment.content)"></div>
             </div>
-            <img v-if="comment.imgSrc" class="comment-image" :src="comment.imgSrc" alt="评论附图" loading="lazy">
+            <el-image v-if="comment.imgSrc" class="comment-image" :src="comment.imgSrc"
+                      :preview-src-list="[comment.imgSrc]" alt="评论附图" loading="lazy">
+              <span slot="error" class="editor-hint">图片暂时无法加载</span>
+            </el-image>
             <div class="comment-actions">
               <button type="button" class="comment-action" :aria-pressed="Boolean(comment.liked)"
                       :disabled="pending[comment.commentId]" @click="react(comment)">
@@ -88,6 +101,7 @@
 <script>
 import showdown from "showdown";
 import {FilterXSS} from "xss";
+import {uploadArticleImages} from "@/utils/articleImages";
 
 const markdown = new showdown.Converter({simpleLineBreaks: true, strikethrough: true});
 const commentHtml = new FilterXSS({
@@ -120,7 +134,7 @@ export default {
   },
   data() {
     return {
-      draft: "", replyTo: null, publishing: false, pending: {}, preview: false,
+      draft: "", imgSrc: "", uploading: false, replyTo: null, publishing: false, pending: {}, preview: false,
       emojiGroups, activeEmojiGroup: emojiGroups[0].name
     };
   },
@@ -132,6 +146,35 @@ export default {
   methods: {
     renderMarkdown(value) {
       return commentHtml.process(markdown.makeHtml(value || ""));
+    },
+    chooseImage() {
+      if (!this.loggedIn) return this.$emit("login");
+      this.$refs.imageInput.click();
+    },
+    selectImage(event) {
+      const files = Array.from(event.target.files);
+      event.target.value = "";
+      this.uploadImage(files);
+    },
+    transferImage(event) {
+      const transfer = event.clipboardData || event.dataTransfer;
+      if (!transfer || !transfer.files.length) return;
+      event.preventDefault();
+      this.uploadImage(Array.from(transfer.files));
+    },
+    async uploadImage(files) {
+      if (!files.length || this.uploading || this.publishing || this.preview) return;
+      if (!this.loggedIn) return this.$emit("login");
+      if (files.length !== 1) return this.$message.warning("每条评论支持一张图片");
+      this.uploading = true;
+      try {
+        const [url] = await uploadArticleImages(files);
+        this.imgSrc = url;
+      } catch (error) {
+        this.$message.error(error.message || "图片上传失败，请重试");
+      } finally {
+        this.uploading = false;
+      }
     },
     insertEmoji(emoji) {
       const editor = this.$refs.editor;
@@ -165,11 +208,12 @@ export default {
         return;
       }
       const content = this.draft.trim();
-      if (!content || this.publishing) return;
+      if ((!content && !this.imgSrc) || this.uploading || this.publishing) return;
       this.publishing = true;
       try {
-        await this.submitComment(content, this.replyTo);
+        await this.submitComment(content, this.replyTo, this.imgSrc || null);
         this.draft = "";
+        this.imgSrc = "";
         this.preview = false;
         this.replyTo = null;
       } catch (_) {
@@ -231,6 +275,9 @@ export default {
   box-shadow: inset 0 0 0 1px var(--comment-muted);
 }
 .editor-actions { justify-content: space-between; flex-wrap: wrap; margin-top: 12px; }
+.editor-tools { flex-wrap: wrap; }
+.draft-attachment { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 8px; }
+.draft-thumbnail { width: 76px; height: 76px; border-radius: 8px; cursor: zoom-in; }
 .comment-preview { min-height: 100px; padding: 10px 12px; background: var(--surface); border-radius: 6px; }
 .emoji-categories { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .emoji-options {
@@ -270,5 +317,6 @@ export default {
 .comment-action { padding: 4px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; }
 .comment-action:hover, .comment-action[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
 .comment-action:disabled { cursor: wait; }
-.comment-image { display: block; max-width: 100%; max-height: 260px; margin-bottom: 6px; border-radius: 8px; }
+.comment-image { display: inline-block; max-width: 100%; margin-bottom: 6px; border-radius: 8px; }
+.comment-image >>> .el-image__inner { display: block; width: auto; height: auto; max-width: 100%; max-height: 260px; cursor: zoom-in; }
 </style>

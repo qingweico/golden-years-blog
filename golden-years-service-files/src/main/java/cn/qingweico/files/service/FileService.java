@@ -9,6 +9,7 @@ import cn.qingweico.files.model.FileUploadOptions.StorageOption;
 import cn.qingweico.files.model.FileUploadRule;
 import cn.qingweico.files.repository.FileManageRepository;
 import cn.qingweico.files.repository.FileStorageConfigRepository;
+import cn.qingweico.util.ArticleImages;
 import cn.qingweico.util.upload.FileLogUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.extern.slf4j.Slf4j;
@@ -22,9 +23,13 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.io.*;
 import java.net.SocketTimeoutException;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.NoSuchFileException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -80,7 +85,34 @@ public class FileService {
         image.setPurpose(purpose);
         image.setPublicAccess(true);
         FileStorageType config = save(file, image, actor, null);
-        return config.getPublicBaseUrl().trim().replaceFirst("/+$", "") + "/fs/media/" + image.getId();
+        return ArticleImages.mediaUrl(config.getPublicBaseUrl(), image.getId());
+    }
+
+    public String uploadFeedbackImage(MultipartFile file, String actor) throws IOException {
+        // 验证截图包含可读取的图像尺寸，避免将只有文件头的损坏图片存入附件库。
+        try (InputStream stream = file.getInputStream();
+             MemoryCacheImageInputStream input = new MemoryCacheImageInputStream(stream)) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw new IllegalArgumentException("请选择有效的 JPG 或 PNG 截图");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                if (reader.getWidth(0) <= 0 || reader.getHeight(0) <= 0) {
+                    throw new IllegalArgumentException("截图尺寸无效");
+                }
+            } catch (IOException invalid) {
+                throw new IllegalArgumentException("截图文件已损坏，请重新选择", invalid);
+            } finally {
+                reader.dispose();
+            }
+        }
+        FileRecord image = new FileRecord();
+        image.setPurpose(FileUploadRule.FEEDBACK);
+        image.setPublicAccess(false);
+        save(file, image, actor, null);
+        return image.getId();
     }
 
     public InputStream open(FileRecord file) throws IOException {
@@ -97,6 +129,9 @@ public class FileService {
         if (!"ready".equals(file.getStatus()) && !"failed".equals(file.getStatus())) {
             throw new IllegalArgumentException("文件正在处理中，请稍后重试");
         }
+        if (FileUploadRule.FEEDBACK.equals(file.getPurpose()) && repository.isFeedbackImageLinked(id)) {
+            throw new IllegalArgumentException("该截图正用于用户反馈，不能删除");
+        }
         if (file.isPublicAccess()) {
             String usage = repository.findImageUsage(file.getId());
             if (usage != null) {
@@ -107,6 +142,10 @@ public class FileService {
         FileStorageType config = storageFor(file);
         // Keep the row locked and roll back the metadata change if the storage provider fails.
         repository.remove(file.getId());
+        if ("local".equals(config.getProvider()) && "failed".equals(file.getStatus())) {
+            // A failed local upload has no published file. Its configured directory may have changed.
+            return;
+        }
         providers.get(config.getProvider()).delete(config, file.getObjectKey());
     }
 
@@ -197,9 +236,10 @@ public class FileService {
 
     private static void validateContent(BufferedInputStream input, String declaredType, FileUploadRule rule,
                                         FileRecord record) throws IOException {
-        String type = record.isPublicAccess() ? imageType(input) : contentType(declaredType);
+        boolean image = record.isPublicAccess() || FileUploadRule.FEEDBACK.equals(record.getPurpose());
+        String type = image ? imageType(input) : contentType(declaredType);
         String suffix = extension(record.getOriginalName());
-        if (record.isPublicAccess()) {
+        if (image) {
             suffix = imageExtension(type, suffix);
         }
         if (rule.isCheckSuffix() && !rule.allowedSuffixes().contains(suffix)) {
@@ -233,6 +273,7 @@ public class FileService {
         if (cause instanceof AccessDeniedException) return "没有文件或目录的访问权限";
         if (cause instanceof NoSuchFileException) return "文件或目录不存在";
         if (cause instanceof SocketTimeoutException) return "连接存储服务超时";
+        if (error instanceof FileSystemException) return error.getMessage();
         if (error instanceof IOException) return "文件读写失败";
         return "文件服务内部异常";
     }

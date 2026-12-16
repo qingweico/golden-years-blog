@@ -48,6 +48,8 @@ public class FileStorageType {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private boolean inUse;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private boolean locationInUse;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private LocalDateTime updateTime;
 
     public Path localRoot() {

@@ -28,6 +28,19 @@
         <template slot-scope="{ row }">{{ row.nickname || row.userId || '—' }}</template>
       </el-table-column>
       <el-table-column label="评论内容" prop="content" min-width="240" show-overflow-tooltip />
+      <el-table-column label="附图" width="82" align="center">
+        <template slot-scope="{ row }">
+          <el-image
+            v-if="row.imgSrc"
+            :src="row.imgSrc"
+            :preview-src-list="[row.imgSrc]"
+            fit="cover"
+            alt="评论附图"
+            style="width: 48px; height: 48px; border-radius: 6px"
+          />
+          <span v-else>—</span>
+        </template>
+      </el-table-column>
       <el-table-column label="文章 ID" prop="articleId" min-width="148" show-overflow-tooltip />
       <el-table-column label="回复对象" min-width="148" show-overflow-tooltip>
         <template slot-scope="{ row }">{{ row.parentId && row.parentId !== '0' ? row.parentId : '—' }}</template>

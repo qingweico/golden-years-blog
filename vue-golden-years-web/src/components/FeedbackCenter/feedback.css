@@ -1,0 +1,100 @@
+.feedback-trigger, .feedback-dialog .fb-link {
+  display: inline-flex; gap: 6px; align-items: center; white-space: nowrap;
+  border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer;
+}
+.feedback-trigger { padding: 8px 4px; font-size: 14px; color: var(--ink); }
+.feedback-trigger i { font-size: 18px; }
+.feedback-trigger:hover, .feedback-dialog .fb-link:hover { color: #080808; text-decoration: underline; }
+.feedback-dialog.el-dialog {
+  display: flex; flex-direction: column; max-width: calc(100vw - 24px); max-height: 92vh;
+  max-height: 92dvh; margin-bottom: 4vh; color: var(--ink); line-height: 1.5;
+}
+.feedback-dialog .el-dialog__header { padding: 21px 26px 18px; border-bottom: 1px solid #eee; }
+.feedback-dialog .el-dialog__headerbtn { top: 24px; right: 24px; font-size: 20px; }
+.feedback-dialog .el-dialog__body { padding: 0 26px; overflow-y: auto; overscroll-behavior: contain; }
+.feedback-dialog .el-dialog__footer { padding: 16px 26px; border-top: 1px solid #eee; }
+.feedback-dialog .el-dialog__footer:empty { display: none; }
+.feedback-dialog .fb-heading, .feedback-dialog .fb-actions, .feedback-dialog .fb-label {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.feedback-dialog .fb-heading { padding-right: 36px; }
+.feedback-dialog h2 { font-size: 20px; line-height: 28px; color: var(--ink); }
+.feedback-dialog .fb-link { font-size: 14px; }
+.feedback-dialog fieldset { border: 0; min-width: 0; }
+.feedback-dialog .fb-fields { display: grid; gap: 18px; padding: 20px 0; min-width: 0; }
+.feedback-dialog .fb-top { display: grid; grid-template-columns: minmax(0, 1fr) 175px; gap: 16px; }
+.feedback-dialog .fb-label { color: var(--ink); font-size: 14px; font-weight: 600; margin-bottom: 7px; }
+.feedback-dialog .fb-control {
+  display: block; box-sizing: border-box; width: 100%; padding: 9px 12px; height: 41px; font: inherit;
+  border: 1px solid #d6d6d6; border-radius: 7px; background: white; color: var(--ink);
+}
+.feedback-dialog .fb-control:focus { outline: none; border-color: #494949; box-shadow: 0 0 0 2px #eee; }
+.feedback-dialog textarea.fb-control { height: 140px; min-height: 120px; line-height: 1.75; resize: vertical; }
+.feedback-dialog .fb-control::placeholder, .feedback-dialog select:invalid { color: #838383; }
+.feedback-dialog option { color: var(--ink); }
+.feedback-dialog .fb-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.feedback-dialog .fb-levels input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.feedback-dialog .fb-levels span {
+  display: flex; justify-content: center; align-items: center; gap: 7px; color: #555;
+  border: 1px solid var(--line); border-radius: 7px; padding: 8px 0; cursor: pointer;
+}
+.feedback-dialog .fb-levels b { height: 8px; width: 8px; border-radius: 50%; }
+.feedback-dialog .fb-levels :checked + span { font-weight: 600; color: var(--ink); background: #f6f6f6; border-color: #303030; }
+.feedback-dialog .fb-levels :focus-visible + span { outline: 2px solid #777; outline-offset: 2px; }
+.feedback-dialog .fb-levels span:hover, .feedback-dialog .fb-add:hover { border-color: #888; }
+.feedback-dialog .fb-label small, .feedback-dialog .fb-guide small, .feedback-dialog .fb-hint {
+  font-size: 12px; line-height: 18px; color: #757575; font-weight: 400;
+}
+.feedback-dialog .fb-hint { margin-top: 7px; }
+.feedback-dialog .fb-upload.is-dragging { outline: 1px dashed #555; outline-offset: 5px; background: #fafafa; }
+.feedback-dialog .fb-pics { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.feedback-dialog .fb-pics .el-image, .feedback-dialog .fb-add, .feedback-dialog .fb-thumb {
+  width: 66px; height: 66px; border-radius: 8px; flex-shrink: 0; position: relative;
+}
+.feedback-dialog .fb-add {
+  cursor: pointer; border: 1px dashed #bcbcbc; display: grid; place-content: center; gap: 3px;
+  color: #555; font-size: 12px; background: #fafafa;
+}
+.feedback-dialog .fb-add i { font-size: 19px; }
+.feedback-dialog .fb-guide { display: grid; gap: 3px; flex: 1; }
+.feedback-dialog .fb-remove {
+  border-radius: 50%; background: #292929; color: white; font-size: 13px; border: 2px solid white;
+  width: 23px; height: 23px; position: absolute; top: -7px; right: -7px; cursor: pointer;
+}
+.feedback-dialog .fb-actions { gap: 10px; }
+.feedback-dialog .fb-path { display: flex; align-items: center; min-width: 0; white-space: nowrap; gap: 6px; font-size: 13px; cursor: pointer; }
+.feedback-dialog .fb-path span { overflow: hidden; text-overflow: ellipsis; color: #777; }
+.feedback-dialog .fb-path input { accent-color: var(--ink); }
+.feedback-dialog .fb-actions > div { flex-shrink: 0; }
+.feedback-dialog .fb-success { text-align: center; padding: 40px 0 48px; }
+.feedback-dialog .fb-success i { color: #268064; font-size: 50px; }
+.feedback-dialog .fb-success h3 { font-size: 20px; color: var(--ink); margin: 12px 0; }
+.feedback-dialog .fb-success p { margin-bottom: 12px; }
+.feedback-dialog .fb-success .el-button { margin-top: 16px; }
+@media (min-width: 861px) and (max-width: 1100px) {
+  .portal-shell .portal-nav { gap: 14px; }
+  .portal-shell .portal-links { gap: 12px; }
+}
+@media (max-width: 1100px) {
+  .feedback-trigger span { display: none; }
+  .feedback-trigger { padding: 8px 2px; }
+  .feedback-trigger i { font-size: 20px; }
+}
+@media (max-width: 570px) {
+  .feedback-dialog .el-dialog__header { padding: 15px 16px; }
+  .feedback-dialog .el-dialog__headerbtn { top: 19px; right: 16px; }
+  .feedback-dialog .el-dialog__body { padding: 0 16px; }
+  .feedback-dialog .el-dialog__footer { padding: 12px 16px; }
+  .feedback-dialog .fb-top { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .feedback-dialog .fb-fields { gap: 14px; padding: 14px 0; }
+  .feedback-dialog .fb-levels { grid-template-columns: repeat(2, 1fr); }
+  .feedback-dialog .fb-actions { flex-wrap: wrap; }
+  .feedback-dialog .fb-actions > div { margin-left: auto; }
+  .feedback-dialog .fb-control { font-size: 16px; }
+  .feedback-dialog .fb-guide small { font-size: 11px; }
+  .feedback-dialog .fb-pics { gap: 9px; }
+  .feedback-dialog .fb-pics .el-image, .feedback-dialog .fb-add, .feedback-dialog .fb-thumb {
+    width: clamp(40px, calc((100vw - 106px) / 5), 66px);
+    height: clamp(40px, calc((100vw - 106px) / 5), 66px);
+  }
+}

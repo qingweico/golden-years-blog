@@ -18,6 +18,8 @@ public class FileStorageConfigRepository {
             + "public_base_url, object_prefix, group_by_date, enabled_upload, update_time";
     private static final String STORAGE_SELECT = "SELECT " + STORAGE_COLUMNS
             + ", access_key_id, access_key_secret FROM gy_file_storage_type WHERE code = ?";
+    private static final String LOCATION_IN_USE = "EXISTS (SELECT 1 FROM gy_file_manage f WHERE f.storage = t.code "
+            + "AND (t.provider <> 'local' OR f.status <> 'failed'))";
     private static final String RULE_SELECT = "SELECT code, name, storage_code, enabled, check_size, min_size_kb, "
             + "max_size_kb, min_size_message, max_size_message, check_suffix, suffixes, suffix_message, update_time "
             + "FROM gy_file_storage_rule";
@@ -47,8 +49,14 @@ public class FileStorageConfigRepository {
     public List<FileStorageType> listStorageTypes() {
         return jdbc.query("SELECT " + STORAGE_COLUMNS + ", "
                 + "(COALESCE(access_key_id, '') <> '' AND COALESCE(access_key_secret, '') <> '') AS credentials_configured, "
-                + "EXISTS (SELECT 1 FROM gy_file_manage f WHERE f.storage = t.code) AS in_use "
+                + "EXISTS (SELECT 1 FROM gy_file_manage f WHERE f.storage = t.code) AS in_use, "
+                + LOCATION_IN_USE + " AS location_in_use "
                 + "FROM gy_file_storage_type t ORDER BY t.create_time, t.code", storageMapper);
+    }
+
+    public boolean locationInUse(String code) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT " + LOCATION_IN_USE
+                + " FROM gy_file_storage_type t WHERE t.code = ?", Boolean.class, code));
     }
 
     public boolean hasFiles(String code) {
