@@ -1,29 +1,31 @@
 <template>
   <div>
-    <div class="page_bg classify"></div>
-    <div class="container">
-      <h1 class="t_nav">
-        <span>哪里会有人喜欢孤独,不过是不喜欢失望罢了 ——村上春树《挪威的森林》</span>
-        <a href="/" class="n1">网站首页</a>
-        <a href="javascript:void(0);" class="n2">分类</a>
-      </h1>
+    <div class="container portal-collection">
+      <h1 class="portal-collection-title">分类</h1>
 
-      <div class="sortBox">
-        <div class="time">
+      <div class="portal-collection-grid">
+        <div class="portal-collection-filter">
           <div class="block">
-            <div class="radio" style="margin-bottom:20px;"></div>
-            <el-timeline :reverse="reverse">
-              <el-timeline-item v-for="(activity, index) in activities" hide-timestamp :key="index">
-                <span
+            <el-timeline>
+              <el-timeline-item hide-timestamp>
+                <button type="button" class="category-cloud-label classify-category-filter"
+                        :aria-pressed="!selectedBlogId" @click="getArticleListByCategoryId('')">全部文章</button>
+              </el-timeline-item>
+              <el-timeline-item v-for="activity in activities" hide-timestamp :key="activity.id">
+                <button
+                    type="button"
                     @click="getArticleListByCategoryId(activity.id)"
-                    :class="[activity.id === selectedBlogId ? 'sortBoxSpan sortBoxSpanSelect' : 'sortBoxSpan']"
-                >{{ activity.categoryName }}</span>
+                    class="category-cloud-label classify-category-filter"
+                    :aria-pressed="activity.id === selectedBlogId"
+                >{{ activity.categoryName }}</button>
               </el-timeline-item>
             </el-timeline>
           </div>
         </div>
 
-        <div class="article" v-if="articleListCategory.length">
+        <section class="portal-collection-results">
+          <p class="category-selection" role="status">当前分类：{{ getBlogCategoryNameById(selectedBlogId) || '全部文章' }}</p>
+          <div v-if="articleListCategory.length">
           <div class="block">
             <el-timeline>
               <el-timeline-item
@@ -32,21 +34,12 @@
                   :timestamp="item.createTime"
                   placement="top">
                 <el-card>
-                  <h4 @click="goToList( item)" class="itemTitle">{{ item.title }}</h4>
-                  <br>
-                  <el-tag
-                      class="elTag"
-                      type="success"
-                      v-if="item.categoryId != null"
-                  >{{ getBlogCategoryNameById(item.categoryId) }}
-                  </el-tag>
+                  <h2><button type="button" class="portal-article-title" @click="goToList( item)">{{ item.title }}</button></h2>
                   <el-tag
                       class="elTag"
                       v-for="tag in item.tagList"
                       v-if="tag != null"
                       :key="tag.id"
-                      style="margin-left: 3px; color: white"
-                      :color="tag.color"
                   >{{ tag.name }}
                   </el-tag>
                 </el-card>
@@ -54,19 +47,21 @@
             </el-timeline>
           </div>
           <!--分页-->
-          <div class="block paged">
+          <div class="portal-collection-pagination">
             <el-pagination
                 @current-change="handleCurrentChange"
-                :current-page.sync="currentPage"
+                :current-page="currentPage"
                 :page-size="pageSize"
-                layout="total, prev, pager, next, jumper"
+                :pager-count="5"
+                layout="prev, pager, next"
                 :total="records">
             </el-pagination>
           </div>
 
-        </div>
-        <el-empty :description=" '暂无' + getBlogCategoryNameById(selectedBlogId)  +  '类别的文章' " v-else
-                  style="background-color: white;"></el-empty>
+          </div>
+          <el-empty v-else-if="!loading" :description="userId ? '暂无文章' : '请登录后查看自己的文章'"
+                    class="portal-collection-empty" />
+        </section>
       </div>
     </div>
   </div>
@@ -74,59 +69,61 @@
 
 <script>
 import {getBlogListByCategoryId, getBlogCategory} from "@/api";
-import {mapGetters} from "vuex";
 
 export default {
   data() {
     return {
       selectedBlogId: "",
-      reverse: false,
+      loading: false,
       activities: [],
       articleListCategory: [],
       currentPage: 1,
       pageSize: 5,
-      totalPage: 0,
+      requestId: 0,
       records: 0
     };
   },
-  components: {},
-  mounted() {
+  computed: {
+    userId() {
+      const user = this.$store.getters.getUserInfo;
+      return user && user.id;
+    }
+  },
+  watch: {
+    userId: {
+      immediate: true,
+      handler() {
+        this.getArticleListByCategoryId("");
+      }
+    }
   },
   created() {
-    getBlogCategory().then(response => {
-      let activities = response.data;
-      let result = [];
-      for (let i = 0; i < activities.length; i++) {
-        let dataForDate = {
-          categoryName: activities[i].name,
-          id: activities[i].id
-        };
-        result.push(dataForDate);
-        this.activities = result;
-        // 默认选择第一个
-        this.getArticleListByCategoryId(activities[0].id);
-      }
-    });
-
+    getBlogCategory().then(({data}) => {
+      this.activities = (data || []).map(({id, name}) => ({id, categoryName: name}));
+    }).catch(() => {});
   },
   methods: {
-    ...mapGetters(['getUserInfo']),
     getArticleListByCategoryId(id) {
       this.selectedBlogId = id;
+      this.currentPage = 1;
+      this.articleListCategory = [];
+      this.records = 0;
       this.getPagedArticleList();
     },
     getPagedArticleList() {
-      let params = new URLSearchParams();
-      params.append("userId", this.getUserInfo().id);
-      params.append("categoryId", this.selectedBlogId);
-      params.append("page", this.currentPage);
-      params.append("pageSize", this.pageSize);
-      getBlogListByCategoryId(params).then(response => {
-        let content = response.data;
-        this.articleListCategory = content.rows;
-        this.currentPage = content.currentPage;
-        this.totalPage = content.totalPage;
-        this.records = content.records;
+      const categoryId = this.selectedBlogId;
+      const page = this.currentPage;
+      const requestId = ++this.requestId;
+      this.loading = Boolean(this.userId);
+      if (!this.userId) return;
+      const params = new URLSearchParams({userId: this.userId, page, pageSize: this.pageSize});
+      if (categoryId) params.set("categoryId", categoryId);
+      getBlogListByCategoryId(params).then(({data}) => {
+        if (requestId !== this.requestId) return;
+        this.articleListCategory = data.rows || [];
+        this.records = data.totalNumber || 0;
+      }).catch(() => {}).finally(() => {
+        if (requestId === this.requestId) this.loading = false;
       });
     },
     getBlogCategoryNameById(categoryId) {
@@ -153,33 +150,20 @@ export default {
 };
 </script>
 
-
-<style>
-.sortBox {
-  color: #555;
-}
-
-.sortBoxSpan {
+<style scoped>
+.classify-category-filter {
+  max-width: 100%;
+  border: 0;
+  font-family: inherit;
+  font-weight: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.sortBoxSpan:hover {
-  color: #920784;
-}
-
-.sortBoxSpanSelect {
-  color: #920784;
-}
-
-.itemTitle {
-  cursor: pointer;
-}
-
-.itemTitle:hover {
-  color: #920784;
-}
-
-.elTag {
-  cursor: pointer;
+.category-selection {
+  margin-bottom: 16px;
+  color: var(--ink);
+  font-weight: 600;
 }
 </style>

@@ -1,9 +1,7 @@
 package cn.qingweico.article.service;
 
 import cn.qingweico.enums.ArticleHistoryDeleteType;
-import cn.qingweico.pojo.Article;
-import cn.qingweico.pojo.History;
-import com.github.pagehelper.PageInfo;
+import cn.qingweico.util.PagedResult;
 
 /**
  * @author zqw
@@ -17,9 +15,9 @@ public interface ArticleHistoryService {
      * @param userId   用户id
      * @param pageNum  起始分页
      * @param pageSize 每页的数量
-     * @return PageInfo<History>
+     * @return 浏览历史分页
      */
-    PageInfo<History> getHistoryList(String userId, Integer pageNum, Integer pageSize);
+    PagedResult getHistoryList(String userId, Integer pageNum, Integer pageSize);
 
 
     /**
@@ -40,11 +38,4 @@ public interface ArticleHistoryService {
     void deleteHistory(String userId, Integer deleteModel);
 
 
-    /**
-     * 根据文章id查询文章信息
-     *
-     * @param id 文章id
-     * @return Article
-     */
-    Article queryArticleById(String id);
 }

@@ -1,15 +1,14 @@
 <template>
-  <i-frame :src="url"/>
+  <i-frame :src="url" />
 </template>
 <script>
 import iFrame from "@/components/iFrame/index";
-
 export default {
   name: "Druid",
-  components: {iFrame},
+  components: { iFrame },
   data() {
     return {
-      url: process.env.GATEWAY_API + "/druid/login.html"
+      url: process.env.VUE_APP_BASE_API + "/druid/login.html"
     };
   },
 };

@@ -6,7 +6,7 @@ import java.math.RoundingMode;
 /**
  * 精确的浮点数运算
  *
- * @author ruoyi
+ * @author zqw
  */
 public class Arith {
 
@@ -73,12 +73,12 @@ public class Arith {
     }
 
     /**
-     * 提供（相对）精确的除法运算。当发生除不尽的情况时，由scale参数指
-     * 定精度，以后的数字四舍五入。
+     * 提供（相对）精确的除法运算 当发生除不尽的情况时, 由scale参数指
+     * 定精度, 以后的数字四舍五入 
      *
      * @param v1    被除数
      * @param v2    除数
-     * @param scale 表示表示需要精确到小数点以后几位。
+     * @param scale 表示表示需要精确到小数点以后几位 
      * @return 两个参数的商
      */
     public static double div(double v1, double v2, int scale) {
@@ -95,7 +95,7 @@ public class Arith {
     }
 
     /**
-     * 提供精确的小数位四舍五入处理。
+     * 提供精确的小数位四舍五入处理 
      *
      * @param v     需要四舍五入的数字
      * @param scale 小数点后保留几位

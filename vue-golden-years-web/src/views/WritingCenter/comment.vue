@@ -11,10 +11,12 @@
         <el-descriptions direction="horizontal" :colon=false size="mini" :column=4>
           <el-descriptions-item>
             <span @click="goToDetail(comment.articleId)"
-                  style="font-weight: bold;font-size: 20px">{{ comment.articleTitle }}</span>
+                  style="font-weight: bold;font-size: 20px">{{ comment.articleTitle || '查看文章' }}</span>
           </el-descriptions-item>
           <el-descriptions-item>
             <span>{{ comment.content }}</span>
+            <el-image v-if="comment.imgSrc" :src="comment.imgSrc" :preview-src-list="[comment.imgSrc]"
+                      fit="cover" alt="评论附图" style="display:block;width:60px;height:60px;border-radius:6px"/>
           </el-descriptions-item>
           <el-descriptions-item>
             <span> {{ comment.createTime }}</span>
@@ -25,7 +27,7 @@
         </el-descriptions>
       </el-card>
     </div>
-    <el-empty description="你暂时还没有发表任何评论" v-if="!commentList.length" style=" background-color: white;"></el-empty>
+    <el-empty description="你的文章暂时还没有收到评论" v-if="!commentList.length" style=" background-color: white;"></el-empty>
 
 
     <!--分页-->
@@ -51,19 +53,27 @@ export default {
   data() {
     return {
       commentList: [],
-      userInfo: {},
       currentPage: 1,
       pageSize: 10,
       totalPage: 0,
       records: 0,
     }
   },
-  created() {
-    this.userInfo = this.getUserInfo();
-    this.queryCommentList();
+  computed: {
+    ...mapGetters(['getUserInfo'])
+  },
+  watch: {
+    'getUserInfo.id': {
+      immediate: true,
+      handler(userId) {
+        this.currentPage = 1;
+        this.commentList = [];
+        this.records = 0;
+        if (userId) this.queryCommentList();
+      }
+    }
   },
   methods: {
-    ...mapGetters(['getUserInfo']),
     deleteComment(commentId) {
       this.$confirm('是否删除当前评论', '确认信息', {
         distinguishCancelAndClose: true,
@@ -78,16 +88,18 @@ export default {
       })
     },
     queryCommentList() {
-      let params = new URLSearchParams();
-      params.append("userId", this.userInfo.id);
+      const userId = this.getUserInfo.id;
+      const params = new URLSearchParams();
+      params.append("userId", userId);
       params.append("page", this.currentPage);
       params.append("pageSize", this.pageSize);
       getUserCommentList(params).then(res => {
+        if (this.getUserInfo.id !== userId) return;
         const grid = res.data;
-        this.commentList = grid.rows;
-        this.currentPage = grid.currentPage;
+        this.commentList = grid.rows || [];
+        this.currentPage = grid.currentPage || 1;
         this.totalPage = grid.totalPage;
-        this.records = grid.records;
+        this.records = Number(grid.totalNumber) || 0;
       });
     },
     // 跳转到文章详情

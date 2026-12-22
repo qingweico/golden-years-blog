@@ -1,82 +1,76 @@
 package cn.qingweico.admin.controller;
 
-import cn.qingweico.admin.service.FriendLinkService;
-import cn.qingweico.api.base.BaseController;
-import cn.qingweico.enums.YesOrNo;
+import cn.qingweico.admin.mapper.FriendLinkMapper;
 import cn.qingweico.result.Result;
-import cn.qingweico.result.Response;
-import cn.qingweico.pojo.bo.SaveFriendLinkBO;
-import cn.qingweico.pojo.mo.FriendLink;
-import cn.qingweico.util.PagedResult;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.BeanUtils;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import lombok.Data;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
-import javax.validation.Valid;
-import java.util.Date;
-import java.util.List;
+import java.net.URI;
 
-/**
- * @author zqw
- * @date 2021/9/10
- */
-@Api(value = "首页友情链接", tags = {"首页友情链接"})
-@RequestMapping("fl")
 @RestController
-public class FriendLinkController extends BaseController {
+public class FriendLinkController {
+    private final FriendLinkMapper friendLinkMapper;
 
-    @Resource
-    private FriendLinkService friendLinkService;
+    public FriendLinkController(FriendLinkMapper friendLinkMapper) {
+        this.friendLinkMapper = friendLinkMapper;
+    }
 
-    @ApiOperation(value = "新增或者修改友情链接", notes = "新增或者修改友情链接", httpMethod = "POST")
-    @PostMapping("/saveOrUpdate")
-    public Result saveOrUpdateFriendLink(@RequestBody @Valid SaveFriendLinkBO saveFriendLinkBO) {
-        FriendLink friendLink = new FriendLink();
-        String pendingFriendLinkId = saveFriendLinkBO.getId();
-        BeanUtils.copyProperties(saveFriendLinkBO, friendLink);
-        if (StringUtils.isEmpty(pendingFriendLinkId)) {
-            friendLink.setCreateTime(new Date());
+    @GetMapping("/fl/portal/list")
+    public Result getPortalLinks() {
+        return Result.ok(friendLinkMapper.selectPortalLinks());
+    }
+
+    @PreAuthorize("@ss.hasPermi('blog:friendLink:list')")
+    @GetMapping("/fl/admin")
+    public Result list() {
+        return Result.ok(friendLinkMapper.selectActiveLinks());
+    }
+
+    @PreAuthorize("@ss.hasPermi('blog:friendLink:list')")
+    @PostMapping("/fl/admin")
+    public Result create(@RequestBody LinkInput input) {
+        if (!input.isValid()) {
+            return Result.error("请输入有效的名称和 HTTP 或 HTTPS 网址");
         }
-        friendLink.setUpdateTime(new Date());
-        friendLinkService.saveOrUpdateFriendLink(friendLink);
-        if (StringUtils.isEmpty(pendingFriendLinkId)) {
-            return Result.r(Response.APPEND_SUCCESS);
-        } else {
-            return Result.r(Response.ALERT_SUCCESS);
+        friendLinkMapper.insert(IdWorker.getIdStr(), input.linkName.trim(), input.linkUrl.trim());
+        return Result.ok();
+    }
+
+    @PreAuthorize("@ss.hasPermi('blog:friendLink:list')")
+    @PutMapping("/fl/admin/{id}")
+    public Result update(@PathVariable String id, @RequestBody LinkInput input) {
+        if (!input.isValid()) {
+            return Result.error("请输入有效的名称和 HTTP 或 HTTPS 网址");
         }
+        return friendLinkMapper.update(id, input.linkName.trim(), input.linkUrl.trim()) == 1
+                ? Result.ok() : Result.error("友情链接不存在");
     }
 
-    @ApiOperation(value = "管理员查询友情链接列表", notes = "管理员查询友情链接列表", httpMethod = "GET")
-    @GetMapping("/list")
-    public Result getFriendLinkList(@RequestParam String linkName,
-                                    @RequestParam Integer isDelete,
-                                    @RequestParam Integer page,
-                                    @RequestParam Integer pageSize) {
-        checkPagingParams(page, pageSize);
-        PagedResult result = friendLinkService.getFriendLinkList(linkName, isDelete, page, pageSize);
-        return Result.ok(result);
+    @PreAuthorize("@ss.hasPermi('blog:friendLink:list')")
+    @DeleteMapping("/fl/admin/{id}")
+    public Result remove(@PathVariable String id) {
+        return friendLinkMapper.softDelete(id) == 1 ? Result.ok() : Result.error("友情链接不存在");
     }
 
-    @ApiOperation(value = "批量删除友情链接", notes = "批量删除友情链接", httpMethod = "POST")
-    @PostMapping("/delete")
-    public Result batchDelete(@RequestBody List<String> ids) {
-        friendLinkService.deleteAll(ids);
-        return Result.r(Response.DELETE_SUCCESS);
-    }
+    @Data
+    public static class LinkInput {
+        private String linkName;
+        private String linkUrl;
 
-    @ApiOperation(value = "删除友情链接", notes = "删除友情链接", httpMethod = "POST")
-    @PostMapping("/delete/{id}")
-    public Result delete(@PathVariable("id") String linkId) {
-        friendLinkService.delete(linkId);
-        return Result.r(Response.DELETE_SUCCESS);
-    }
-
-    @ApiOperation(value = "首页友情链接列表", notes = "查询友情链接列表", httpMethod = "GET")
-    @GetMapping("/portal/list")
-    public Result getIndexFriendLinkList() {
-        return Result.ok(friendLinkService.queryIndexFriendLinkList(YesOrNo.NO.type));
+        private boolean isValid() {
+            if (linkName == null || linkName.trim().isEmpty() || linkName.trim().length() > 128
+                    || linkUrl == null || linkUrl.trim().length() > 2048) {
+                return false;
+            }
+            try {
+                URI uri = URI.create(linkUrl.trim());
+                return ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
+                        && uri.getHost() != null && uri.getUserInfo() == null;
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
+        }
     }
 }

@@ -4,7 +4,7 @@ import request from '@/utils/request'
 
 export function getWebConfig(params) {
     return request({
-        url: process.env.GATEWAY_API + '/webConfig/getWebConfig',
+        url: '/webConfig/getWebConfig',
         method: 'get',
         params
     })
@@ -12,7 +12,7 @@ export function getWebConfig(params) {
 
 export function alterWebConfig(params) {
     return request({
-        url: process.env.GATEWAY_API + '/webConfig/alterWebConfig',
+        url: '/webConfig/alterWebConfig',
         method: 'post',
         data: params
     })

@@ -1,6 +1,6 @@
 ## 项目介绍
 
-流金岁月博客系统是前后端分离的博客博客平台，项目采用Spring Cloud + Vue 开发，项目加入常见的企业级应用所涉及到的技术点，例如 Redis、RabbitMQ 、ElasticSearch、MongoDB、FastDFS等。
+流金岁月博客系统是前后端分离的博客博客平台, 项目采用Spring Cloud + Vue 开发, 项目加入常见的企业级应用所涉及到的技术点, 例如 Redis、RabbitMQ 、ElasticSearch、MongoDB、FastDFS等 
 
 - 项目线上地址: http://blog.qingweico.cn
 - 项目后台地址：http://106.12.136.221/
@@ -14,10 +14,7 @@
 - MyBatis
 - MySQL
 - Redis
-- RabbitMQ
-- ElasticSearch
 - MySQL主从复制技术
-- 阿里云API(人脸识别)
 
 #### 前端技术栈
 
@@ -60,9 +57,9 @@ https://static-i0.oss-cn-shanghai.aliyuncs.com/pic/image-20220520193846764.png)
 ## 快速部署
 
 - clone 项目到本地 `https://github.com/qingweico/golden-years-blog`
-- 导入数据库脚本`golden-years-blo.sql`
-- 提前准备好 Redis，在项目的 application.yml 文件中，将 Redis 配置改为自己的地址和密码
-- MySQL采用MySQL 8.0，同样在application.yml 文件中将MySQL配置信息修改为自己的
+- 导入数据库脚本`golden-years-blog.sql`
+- 提前准备好 Redis, 在项目的 application.yml 文件中, 将 Redis 配置改为自己的地址和密码
+- MySQL采用MySQL 8.0, 同样在application.yml 文件中将MySQL配置信息修改为自己的
 - 其他中间件比如RabbitMQ、ElasticSearch、MongoDB、FastDFS也需要修改配置信息
 - 具体安装和启动中间件请参考[我的笔记](https://github.com/qingweico/back-end-notes)
 - 项目启动时需要启动的jar包括gateway、admin、files、article和user

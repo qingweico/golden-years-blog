@@ -71,7 +71,7 @@ public class Result {
      * @param msg 自定义提示信息
      * @return Result
      */
-    public static Result ok(String msg) {
+    public static Result okMsg(String msg) {
         return new Result(msg);
     }
 
@@ -82,6 +82,14 @@ public class Result {
      */
     public static Result error() {
         return new Result(Response.FAILED);
+    }
+    /**
+     * 自定义提示信息 错误返回 代码异常
+     *
+     * @return Result
+     */
+    public static Result error(String msg) {
+        return new Result(Response.FAILED, msg);
     }
 
     /**
@@ -96,12 +104,12 @@ public class Result {
 
 
     /**
-     * 参数校验失败
+     * 自定义的错误响应信息
      *
      * @return Result
      */
-    public static Result fail() {
-        return new Result(Response.REQUEST_PARAM_ERROR);
+    public static Result fail(Response r) {
+        return new Result(r);
     }
 
     /**
@@ -116,6 +124,10 @@ public class Result {
 
 
     //// private construct
+
+    // 供 Feign 使用 Jackson 反序列化响应 
+    private Result() {
+    }
 
     /**
      * 带有数据的 200 响应信息
@@ -154,13 +166,24 @@ public class Result {
     }
 
     /**
-     * 返回 响应 200 的自定义提示信息;无数据
+     * 返回 响应 200 的自定义的提示信息;无数据
      *
      * @param msg 提示信息
      */
     private Result(String msg) {
         this.code = Response.SUCCESS.code();
         this.success = Response.SUCCESS.success();
+        this.msg = msg;
+    }
+
+    /**
+     * 自定义提示信息 错误返回 代码异常
+     * @param r Response
+     * @param msg 提示信息
+     */
+    private Result(Response r, String msg) {
+        this.code = r.code();
+        this.success = r.success();
         this.msg = msg;
     }
 }

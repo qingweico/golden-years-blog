@@ -9,6 +9,8 @@ import prototype from './utils/prototype'
 
 import "./assets/iconfont/iconfont.css";
 import '../static/css/index.css';
+import './assets/css/portal.css';
+import './assets/css/inbox.css';
 
 Vue.config.productionTip = false
 Vue.use(prototype)

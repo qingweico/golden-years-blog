@@ -1,31 +1,36 @@
 package cn.qingweico.article.service.impl;
 
-import cn.qingweico.api.service.BaseService;
 import cn.qingweico.article.mapper.ArticleMapper;
 import cn.qingweico.article.mapper.CategoryMapper;
-import cn.qingweico.article.mapper.TagMapper;
+import cn.qingweico.article.service.ArticleDetailCache;
 import cn.qingweico.article.service.ArticlePortalService;
+import cn.qingweico.core.config.split.DynamicDataSourceHolder;
+import cn.qingweico.core.service.BaseService;
+import cn.qingweico.entity.Article;
+import cn.qingweico.entity.Category;
+import cn.qingweico.entity.model.ArticleArchive;
+import cn.qingweico.entity.model.ArticleClassify;
+import cn.qingweico.entity.model.ArticleDetail;
 import cn.qingweico.enums.ArticleReviewStatus;
 import cn.qingweico.enums.YesOrNo;
 import cn.qingweico.global.RedisConst;
-import cn.qingweico.global.SysConst;
-import cn.qingweico.pojo.Article;
-import cn.qingweico.pojo.Category;
-import cn.qingweico.pojo.Tag;
-import cn.qingweico.pojo.vo.*;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
-import com.github.pagehelper.PageHelper;
-import com.github.pagehelper.PageInfo;
+import cn.qingweico.util.RedisCache;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
-import tk.mybatis.mapper.entity.Example;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author zqw
@@ -39,142 +44,117 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
     private ArticleMapper articleMapper;
 
     @Resource
+    private ArticleDetailCache detailCache;
+
+    @Resource
+    private TransactionTemplate transactions;
+
+    @Resource
     private CategoryMapper categoryMapper;
 
     @Resource
-    private TagMapper tagMapper;
+    private RedisCache redisCache;
 
     @Override
-    public PagedResult queryPortalArticleList(String keyword,
-                                              String category,
-                                              String tag,
-                                              Integer page,
-                                              Integer pageSize) {
+    public PagedResult queryPortalArticleList(String keyword, String category, String tag, Integer page, Integer pageSize) {
 
-
-        Example example = new Example(Article.class);
-        Example.Criteria criteria = setDefaultArticleExample(example);
-
+        LambdaQueryWrapper<Article> lwq = new LambdaQueryWrapper<>();
+        setDefaultArticleCondition(lwq);
         if (StringUtils.isNotBlank(keyword)) {
-            criteria.andLike(SysConst.TITLE, SysConst.DELIMITER_PERCENT + keyword + SysConst.DELIMITER_PERCENT);
+            lwq.like(Article::getTitle, keyword);
         }
         if (StringUtils.isNotBlank(category)) {
-            criteria.andEqualTo(SysConst.CATEGORY_ID, category);
+            lwq.eq(Article::getCategoryId, category);
         }
-        PageHelper.startPage(page, pageSize);
-        List<Article> list = articleMapper.selectByExample(example);
         if (StringUtils.isNotBlank(tag)) {
-            // 标签筛选
-            list = filterArticleTag(list, tag);;
+            lwq.apply("JSON_CONTAINS(CASE WHEN JSON_VALID(tags) THEN tags ELSE '[]' END, JSON_QUOTE({0}))", tag);
         }
-        return setterPagedGrid(list, page);
+        lwq.orderByDesc(Article::getId);
+        return queryPage(articleMapper, lwq, page, pageSize);
     }
 
     @Override
     public List<Article> queryHotArticle() {
-        Example example = new Example(Article.class);
-        Example.Criteria criteria = example.createCriteria();
-        criteria.andEqualTo(SysConst.IS_DELETE, YesOrNo.NO.type);
-        criteria.andEqualTo(SysConst.ARTICLE_STATUS, ArticleReviewStatus.SUCCESS.type);
-        PageHelper.startPage(SysConst.NUM_ONE, SysConst.NUM_100);
-        return articleMapper.selectByExample(example);
+        LambdaQueryWrapper<Article> lwq = new LambdaQueryWrapper<>();
+        setDefaultArticleCondition(lwq);
+        // TODO 分页
+        return articleMapper.selectList(lwq);
     }
 
     @Override
-    public PagedResult queryArticleListOfAuthor(String author,
-                                                Integer page,
-                                                Integer pageSize) {
-
-        return getPagedGridResult(author, page, pageSize);
+    public PagedResult queryArticleListOfAuthor(String author, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<Article> lwq = publishedArticlesByAuthor(author);
+        lwq.orderByDesc(Article::getId);
+        return queryPage(articleMapper, lwq, page, pageSize);
     }
 
-    private PagedResult getPagedGridResult(String author, Integer page, Integer pageSize) {
-        Example example = new Example(Article.class);
-        Example.Criteria criteria = setDefaultArticleExample(example);
-        criteria.andEqualTo(SysConst.AUTHOR_ID, author);
-        PageHelper.startPage(page, pageSize);
-        List<Article> list = articleMapper.selectByExample(example);
-        return setterPagedGrid(list, page);
+    private LambdaQueryWrapper<Article> publishedArticlesByAuthor(String author) {
+        LambdaQueryWrapper<Article> lwq = new LambdaQueryWrapper<>();
+        setDefaultArticleCondition(lwq);
+        return lwq.eq(Article::getAuthorId, author);
     }
 
     @Override
     public List<Article> queryGoodArticleListOfAuthor(String author) {
-        Example example = new Example(Article.class);
-        Example.Criteria criteria = example.createCriteria();
-        criteria.andEqualTo(SysConst.IS_DELETE, YesOrNo.NO.type);
-        criteria.andEqualTo(SysConst.ARTICLE_STATUS, ArticleReviewStatus.SUCCESS.type);
-        criteria.andEqualTo(SysConst.AUTHOR_ID, author);
-        return articleMapper.selectByExample(example);
+        return articleMapper.selectList(publishedArticlesByAuthor(author));
     }
 
     @Override
-    public ArticleDetailVO queryDetail(String articleId) {
-        String cachedArticleDetail = redisTemplate.get(RedisConst.REDIS_ARTICLE_DETAIL + SysConst.SYMBOL_COLON + articleId);
-        ArticleDetailVO articleDetail = null;
-        if (StringUtils.isNotBlank(cachedArticleDetail)) {
-            articleDetail = JsonUtils.jsonToPojo(cachedArticleDetail, ArticleDetailVO.class);
-        } else {
-            Article article = new Article();
-            article.setId(articleId);
-            article.setIsAppoint(YesOrNo.NO.type);
-            article.setIsDelete(YesOrNo.NO.type);
-            article.setArticleStatus(ArticleReviewStatus.SUCCESS.type);
-            Article result = articleMapper.selectOne(article);
-            if (result != null) {
-                List<Tag> tagList = getTagList(result);
-                articleDetail = new ArticleDetailVO();
-                articleDetail.setTagList(tagList);
-                BeanUtils.copyProperties(result, articleDetail);
-                redisTemplate.set(RedisConst.REDIS_ARTICLE_DETAIL + SysConst.SYMBOL_COLON + articleId, JsonUtils.objectToJson(articleDetail));
-                log.info("article detail has been cached, articleId: {}", articleId);
-            }
-        }
-        return articleDetail;
+    public ArticleDetail queryDetail(String articleId) {
+        return detailCache.get(articleId, () -> loadPublicDetail(articleId));
     }
 
-    @Override
-    public List<Tag> getTagList(Article article) {
-        // 获取文章标签
-        String tags = article.getTags();
-        List<Tag> tagList = new ArrayList<>();
-        String[] tagIds = tags.replace("[", "")
-                .replace("]", "")
-                .replace("\"", "")
-                .split(",");
-
-        for (String id : tagIds) {
-            Tag tag = tagMapper.selectByPrimaryKey(id);
-            tagList.add(tag);
+    private ArticleDetail loadPublicDetail(String articleId) {
+        LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<>();
+        query.eq(Article::getId, articleId);
+        query.eq(Article::getIsDelete, YesOrNo.NO.getVal());
+        query.eq(Article::getIsAppoint, YesOrNo.NO.getVal());
+        query.eq(Article::getArticleStatus, ArticleReviewStatus.APPROVED.getVal());
+        Article article = selectPublicArticleFromMaster(query);
+        if (article == null) {
+            return null;
         }
-        return tagList;
+        ArticleDetail detail = new ArticleDetail();
+        BeanUtils.copyProperties(article, detail);
+        if (article.getCreateTime() != null) {
+            detail.setCreateTime(Date.from(article.getCreateTime().toInstant(ZoneOffset.ofHours(8))));
+        }
+        return detail;
+    }
+
+    private Article selectPublicArticleFromMaster(LambdaQueryWrapper<Article> query) {
+        // A replica may still have the previous body when an edit has just committed.
+        String previous = DynamicDataSourceHolder.getDbType();
+        DynamicDataSourceHolder.setDbType(DynamicDataSourceHolder.DB_MASTER);
+        try {
+            return transactions.execute(status -> articleMapper.selectOne(query));
+        } finally {
+            DynamicDataSourceHolder.setDbType(previous);
+        }
     }
 
     @Override
     public Integer queryEachCategoryArticleCount(String categoryId) {
-        Article article = new Article();
-        article.setCategoryId(categoryId);
-        articleMapper.select(article);
-        return articleMapper.selectCount(article);
+        LambdaQueryWrapper<Article> lwq = new LambdaQueryWrapper<>();
+        lwq.eq(Article::getCategoryId, categoryId);
+        return articleMapper.selectCount(lwq);
     }
 
-    private Example.Criteria setDefaultArticleExample(Example example) {
-        example.orderBy(SysConst.CREATE_TIME).desc();
-        Example.Criteria criteria = example.createCriteria();
-        criteria.andEqualTo(SysConst.IS_DELETE, YesOrNo.NO.type);
-        criteria.andEqualTo(SysConst.IS_APPOINT, YesOrNo.NO.type);
-        criteria.andEqualTo(SysConst.ARTICLE_STATUS, ArticleReviewStatus.SUCCESS.type);
-        return criteria;
+    private void setDefaultArticleCondition(LambdaQueryWrapper<Article> lwq) {
+        lwq.orderByDesc(Article::getCreateTime);
+        lwq.eq(Article::getIsDelete, YesOrNo.NO.getVal());
+        lwq.eq(Article::getIsAppoint, YesOrNo.NO.getVal());
+        lwq.eq(Article::getArticleStatus, ArticleReviewStatus.APPROVED.getVal());
     }
 
     @Override
     public List<Category> queryCategoryList() {
         // 缓存
-        String categoriesJson = redisTemplate.get(RedisConst.REDIS_ARTICLE_CATEGORY);
+        String categoriesJson = redisCache.get(RedisConst.REDIS_ARTICLE_CATEGORY);
         List<Category> categories;
         if (StringUtils.isBlank(categoriesJson)) {
-            categories = categoryMapper.selectAll();
-            redisTemplate.set(RedisConst.REDIS_ARTICLE_CATEGORY, JsonUtils.objectToJson(categories));
-            log.info("article category has been cached");
+            categories = categoryMapper.selectList(null);
+            redisCache.set(RedisConst.REDIS_ARTICLE_CATEGORY, JsonUtils.objectToJson(categories));
         } else {
             categories = JsonUtils.jsonToList(categoriesJson, Category.class);
         }
@@ -182,49 +162,30 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
     }
 
     @Override
-    public List<CategoryVO> getCategoryListWithArticleCount() {
-
-        List<CategoryVO> results = new ArrayList<>();
-        String cacheKey = RedisConst.REDIS_ARTICLE_CATEGORY_WITH_ARTICLE_COUNT;
-        String cache = redisTemplate.get(cacheKey);
-        if (StringUtils.isNotBlank(cache)) {
-            results = JsonUtils.jsonToList(cache, CategoryVO.class);
-        } else {
-            List<Category> categories = queryCategoryList();
-            // 查询每个类别下文章的数量
-            for (Category category : categories) {
-                CategoryVO categoryVO = new CategoryVO();
-                BeanUtils.copyProperties(category, categoryVO);
-                int categoryCount = queryEachCategoryArticleCount(category.getId());
-                categoryVO.setEachCategoryArticleCount(categoryCount);
-                results.add(categoryVO);
-            }
-            redisTemplate.set(cacheKey, JsonUtils.objectToJson(results));
-        }
-        return results;
+    public List<Map<String, Object>> getCategoryListWithArticleCount() {
+        return categoryMapper.selectWithArticleCounts();
     }
 
     @Override
-    public PagedResult getArticleListByTime(String yearAndMonth, Integer page, Integer pageSize) {
-        PageHelper.startPage(page, pageSize);
-        List<Article> articleList = articleMapper.getArticleByTime(yearAndMonth);
-        PageInfo<Article> pageInfo = new PageInfo<>(articleList);
-        List<Article> paged = pageInfo.getList();
-        List<ArticleArchiveVO> archiveVOList = new ArrayList<>();
-        for (Article article : paged) {
-            ArticleArchiveVO articleArchiveVO = new ArticleArchiveVO();
-            articleArchiveVO.setArticleId(article.getId());
-            BeanUtils.copyProperties(article, articleArchiveVO);
-            List<Tag> tagList = getTagList(article);
-            articleArchiveVO.setTagList(tagList);
-            archiveVOList.add(articleArchiveVO);
+    public PagedResult getArticleListByTime(YearMonth month, String userId, Integer page, Integer pageSize) {
+        LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<>(Article.class);
+        setDefaultArticleCondition(query);
+        query.select(Article::getId, Article::getTitle, Article::getCategoryId, Article::getCreateTime)
+                .eq(StringUtils.isNotBlank(userId), Article::getAuthorId, userId)
+                .ge(Article::getCreateTime, month.atDay(1).atStartOfDay())
+                .lt(Article::getCreateTime, month.plusMonths(1).atDay(1).atStartOfDay())
+                .orderByDesc(Article::getId);
+        PagedResult result = queryPage(articleMapper, query, page, pageSize);
+        List<ArticleArchive> rows = new ArrayList<>();
+        for (Object row : result.getRows()) {
+            Article article = (Article) row;
+            ArticleArchive articleArchive = new ArticleArchive();
+            articleArchive.setArticleId(article.getId());
+            BeanUtils.copyProperties(article, articleArchive);
+            rows.add(articleArchive);
         }
-        PagedResult pgr = new PagedResult();
-        pgr.setRows(archiveVOList);
-        pgr.setCurrentPage(pageInfo.getPageNum());
-        pgr.setRecords(pageInfo.getTotal());
-        pgr.setTotalPage(pageInfo.getPages());
-        return pgr;
+        result.setRows(rows);
+        return result;
     }
 
     @Override
@@ -234,33 +195,30 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
 
     @Override
     public PagedResult timeline(String userId, Integer page, Integer pageSize) {
-        return getPagedGridResult(userId, page, pageSize);
+        LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<>();
+        setDefaultArticleCondition(query);
+        query.eq(StringUtils.isNotBlank(userId), Article::getAuthorId, userId);
+        query.orderByDesc(Article::getId);
+        return queryPage(articleMapper, query, page, pageSize);
     }
 
     @Override
     public PagedResult queryArticleListByCategoryId(String userId, String categoryId, Integer page, Integer pageSize) {
-        Example example = new Example(Article.class);
-        Example.Criteria criteria = setDefaultArticleExample(example);
-        criteria.andEqualTo(SysConst.AUTHOR_ID, userId);
-        criteria.andEqualTo(SysConst.CATEGORY_ID, categoryId);
-        PageHelper.startPage(page, pageSize);
-        List<Article> list = articleMapper.selectByExample(example);
-        PageInfo<Article> pageInfo = new PageInfo<>(list);
-        List<Article> paged = pageInfo.getList();
-        List<ArticleClassifyVO> articleClassifyVOList = new ArrayList<>();
-        for (Article article : paged) {
-            ArticleClassifyVO articleClassifyVO = new ArticleClassifyVO();
-            List<Tag> tagList = getTagList(article);
-            BeanUtils.copyProperties(article, articleClassifyVO);
-            articleClassifyVO.setTagList(tagList);
-            articleClassifyVO.setArticleId(article.getId());
-            articleClassifyVOList.add(articleClassifyVO);
+        LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<>();
+        setDefaultArticleCondition(query);
+        query.eq(StringUtils.isNotBlank(userId), Article::getAuthorId, userId);
+        query.eq(StringUtils.isNotBlank(categoryId), Article::getCategoryId, categoryId);
+        query.orderByDesc(Article::getCreateTime, Article::getId);
+        PagedResult result = queryPage(articleMapper, query, page, pageSize);
+        List<ArticleClassify> rows = new ArrayList<>();
+        for (Object row : result.getRows()) {
+            Article article = (Article) row;
+            ArticleClassify item = new ArticleClassify();
+            BeanUtils.copyProperties(article, item);
+            item.setArticleId(article.getId());
+            rows.add(item);
         }
-        PagedResult pgr = new PagedResult();
-        pgr.setRows(articleClassifyVOList);
-        pgr.setCurrentPage(pageInfo.getPageNum());
-        pgr.setRecords(pageInfo.getTotal());
-        pgr.setTotalPage(pageInfo.getPages());
-        return pgr;
+        result.setRows(rows);
+        return result;
     }
 }

@@ -1,12 +1,10 @@
 import request from '@/utils/request'
 
 /**文章下删除评论**/
-export function deleteComment (params) {
+export function deleteComment (commentId) {
   return request({
-    url: process.env.GATEWAY_API + '/comment/delete',
-    method: 'post',
-    params,
-    data: {}
+    url: process.env.GATEWAY_API + '/comment/user/delete/' + encodeURIComponent(commentId),
+    method: 'post'
   })
 }
 /**查看文章下评论列表**/
@@ -27,3 +25,10 @@ export function publishComment (params) {
 }
 
 
+export function setCommentLike (commentId, liked) {
+  return request({
+    url: process.env.GATEWAY_API + '/comment/like/' + encodeURIComponent(commentId),
+    method: 'post',
+    params: {liked}
+  })
+}

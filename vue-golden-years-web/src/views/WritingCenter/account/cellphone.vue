@@ -3,11 +3,11 @@
     <div class="title-box">
       <el-breadcrumb separator="/">
         <el-breadcrumb-item :to="{ path: '/center/account' }">账户设置</el-breadcrumb-item>
-        <el-breadcrumb-item><a>手机号变更</a></el-breadcrumb-item>
+        <el-breadcrumb-item>手机号变更</el-breadcrumb-item>
       </el-breadcrumb>
     </div>
 
-    <el-form ref="smsCodeForm" :model="form" :rules="smsCodeRules" label-width="80px" style="width: 40%;">
+    <el-form ref="smsCodeForm" :model="form" :rules="smsCodeRules" label-position="top" class="account-form">
       <el-form-item>
         验证码将发送到手机{{ mobile }}
       </el-form-item>
@@ -26,7 +26,7 @@
 
     <el-dialog title="变更手机号" :visible.sync="dialogAlterMobile"
                :center=true
-               width="30%"
+               custom-class="portal-dialog" append-to-body
                :before-close="closeAlterMobile">
       <el-form :model="form" :rules="mobileRules" ref="mobileForm">
         <el-form-item prop="mobile">
@@ -168,28 +168,20 @@ export default {
 
 <style scoped>
 .main-page {
-  width: 980px;
-  height: 400px;
-  margin-left: 20px;
-  background-color: white;
-  position: relative;
-  padding-bottom: 40px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--portal-radius);
+  background: var(--surface);
 }
-
-.title-box {
-  padding: 20px 0 10px 30px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid #e8e8e8;
+.title-box { margin-bottom: 24px; }
+.title-box ::v-deep .el-breadcrumb { font-size: 17px; line-height: 1.5; }
+.title-box ::v-deep .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+  color: var(--ink);
+  font-weight: 700;
 }
-
-.el-breadcrumb-item:hover {
-  color: #920784;
-}
-
-.el-form {
-  position: absolute;
-  left: 30%;
-  top: 30%;
-
-}
+.account-form { max-width: 420px; }
 </style>

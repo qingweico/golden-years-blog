@@ -1,6 +1,7 @@
 package cn.qingweico.enums;
 
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 /**
  * 文章发布类型
@@ -9,6 +10,7 @@ import lombok.AllArgsConstructor;
  * @date 2021/9/11
  */
 @AllArgsConstructor
+@Getter
 public enum ArticleAppointType {
 
     /**
@@ -21,6 +23,6 @@ public enum ArticleAppointType {
      */
     IMMEDIATELY(0, "文章立即发布 - 即时");
 
-    public final Integer type;
-    public final String value;
+    private final Integer val;
+    private final String desc;
 }

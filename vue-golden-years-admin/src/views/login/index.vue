@@ -38,10 +38,6 @@
 
       <el-checkbox v-model="loginForm.isRememberMe" style="margin:0 0 25px 0;"><span style="color: #eee">七天免登录</span>
       </el-checkbox>
-      <el-checkbox v-model="isFaceLogin" style="margin:0 0 25px 0; float: right; color: #eee" @change="goFaceLogin()">
-        <router-link to="/face">人脸登陆</router-link>
-      </el-checkbox>
-
       <el-form-item>
         <el-button
             :loading="loading"
@@ -93,7 +89,6 @@ export default {
       }
     };
     return {
-      isFaceLogin: false,
       loginForm: {
         username: "",
         password: "",
@@ -108,7 +103,6 @@ export default {
       loading: false,
       pwdType: "password",
       iconClass: "eye",
-      redirect: undefined,
     };
   },
   watch: {},
@@ -132,11 +126,6 @@ export default {
         this.iconClass = "eye";
       }
     },
-    goFaceLogin(){
-      if(this.isFaceLogin) {
-        this.$router.push("/face");
-      }
-    },
     handleLogin() {
       this.$refs.loginForm.validate(valid => {
         if (valid) {
@@ -145,7 +134,10 @@ export default {
               .dispatch("Login", this.loginForm)
               .then(response => {
                 this.$message.success(response.msg);
-                this.$router.push({path: this.redirect || "/"});
+                const redirect = this.$route.query.redirect;
+                const localPath = typeof redirect === "string"
+                  && redirect.startsWith("/") && !redirect.startsWith("//") && !/[\u0000-\u001f\\]/.test(redirect);
+                this.$router.push(localPath ? redirect : "/");
                 this.loading = false;
               }, () => {
                 this.loading = false;

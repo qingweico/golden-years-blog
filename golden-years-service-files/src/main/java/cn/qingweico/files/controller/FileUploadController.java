@@ -1,233 +1,242 @@
 package cn.qingweico.files.controller;
 
-import cn.qingweico.enums.FileUploadType;
-import cn.qingweico.exception.GraceException;
-import cn.qingweico.files.resource.FileResource;
-import cn.qingweico.files.service.UploaderService;
-import cn.qingweico.global.SysConst;
-import cn.qingweico.pojo.bo.GridFsBO;
-import cn.qingweico.result.Result;
+import cn.qingweico.core.base.BaseController;
+import cn.qingweico.entity.User;
+import cn.qingweico.files.clients.FileAdminAccess;
+import cn.qingweico.files.model.FileRecord;
+import cn.qingweico.files.model.FileUploadRule;
+import cn.qingweico.files.repository.FileManageRepository;
+import cn.qingweico.files.service.FileService;
+import cn.qingweico.global.RedisConst;
 import cn.qingweico.result.Response;
-import cn.qingweico.util.FileUtils;
-import cn.qingweico.util.QiniuUtil;
-import com.mongodb.client.gridfs.GridFSFindIterable;
-import com.mongodb.client.gridfs.model.GridFSFile;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.gridfs.GridFSBucket;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import cn.qingweico.result.Result;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
-import org.bson.types.ObjectId;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
-import sun.misc.BASE64Decoder;
+import org.springframework.web.server.ResponseStatusException;
 
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletResponse;
-import java.io.*;
-import java.nio.file.Files;
+import javax.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-/**
- * @author zqw
- * @date 2021/9/8
- */
-@Slf4j
-@Api(value = "文件上传的接口定义", tags = {"文件上传的接口定义"})
-@RequestMapping("fs")
 @RestController
-public class FileUploadController {
+@RequestMapping("/fs")
+@Slf4j
+public class FileUploadController extends BaseController {
+    private static final String MANAGE = "system:file:list";
+    private final FileService uploads;
+    private final FileManageRepository repository;
+    private final FileAdminAccess admin;
 
-    @Resource
-    private UploaderService uploaderService;
-
-    @Resource
-    private FileResource fileResource;
-
-    @Resource
-    private QiniuUtil qiniuUtil;
-
-//    @Resource
-//    private SystemConfigService systemConfigService;
-    @Resource
-    private GridFSBucket gridFsBucket;
-
-    private static final String FACE_PIC_PATH;
-
-    static {
-        String os = System.getProperty("os.name");
-        if (SysConst.OS.equals(os)) {
-            FACE_PIC_PATH = SysConst.WINDOWS_FACE_PIC_PATH;
-        } else {
-            FACE_PIC_PATH = SysConst.LINUX_FACE_PIC_PATH;
-        }
+    public FileUploadController(FileService uploads, FileManageRepository repository, FileAdminAccess admin) {
+        this.uploads = uploads;
+        this.repository = repository;
+        this.admin = admin;
     }
 
-    @ApiOperation(value = "上传用户头像", notes = "上传用户头像", httpMethod = "POST")
     @PostMapping("/uploadFace")
-    public Result uploadFace(MultipartFile file) throws IOException {
-        String path = null;
-//        SystemConfig systemConfig = systemConfigService.getSystemConfig();
-
-//        Integer uploadMethod = systemConfig.getUploadMethod();
-
-        Integer uploadMethod = 1;
-        if (file != null) {
-            // 获得上传文件名称
-            String fileName = file.getOriginalFilename();
-
-            // 判断文件名不能为空
-            if (StringUtils.isNotBlank(fileName)) {
-                // 获得文件扩展名
-                String fileExtension = fileName.substring(fileName.lastIndexOf(SysConst.SYMBOL_POINT) + 1);
-                // 判断文件扩展名类型
-                if (!fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPEG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_PNG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_BLOB)) {
-                    return Result.r(Response.FILE_FORMATTER_FAILED);
-                }
-
-                if (FileUploadType.FASTDFS.type.equals(uploadMethod)) {
-                    path = uploaderService.uploadFastDfs(file, fileExtension);
-                } else if (FileUploadType.ALIYUN.type.equals(uploadMethod)) {
-                    // TODO
-                    String userId = "001";
-                    path = uploaderService.uploadOss(file, userId, fileExtension);
-                } else if (FileUploadType.QINIUYUN.type.equals(uploadMethod)) {
-                    path = qiniuUtil.upload(file.getInputStream(), fileName);
-                }
-
-            } else {
-                return Result.r(Response.FILE_UPLOAD_NULL_ERROR);
-            }
-        } else {
-            return Result.r(Response.FILE_UPLOAD_FAILED);
-        }
-        log.info("path = {}", path);
-
-        String finalPath;
-        if (StringUtils.isNotBlank(path)) {
-            if (FileUploadType.FASTDFS.type.equals(uploadMethod)) {
-                finalPath = fileResource.getFsHost() + path;
-            } else if (FileUploadType.ALIYUN.type.equals(uploadMethod)) {
-                finalPath = fileResource.getOssHost() + path;
-            }else {
-                finalPath = path;
-            }
-        } else {
-            return Result.r(Response.FILE_UPLOAD_FAILED);
-        } return Result.ok(Response.UPLOAD_SUCCESS, finalPath);
+    public Result uploadFace(@RequestParam("file") MultipartFile file,
+                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token) throws IOException {
+        boolean adminUpload = token != null && token.regionMatches(true, 0, "Bearer ", 0, 7);
+        String actor = adminUpload ? admin.require(token, "blog:website:list") : requirePortalUser();
+        String purpose = adminUpload ? "website-image" : "avatar";
+        return Result.ok(Response.UPLOAD_SUCCESS, uploads.uploadImage(file, purpose, actor));
     }
 
-
-    @ApiOperation(value = "上传文件到mongodb的GridFs中", notes = "上传文件到mongodb的GridFs中", httpMethod = "POST")
-    @PostMapping("/uploadToGridFs")
-    public Result uploadToGridFs(@RequestBody GridFsBO gridFsBO) throws IOException {
-
-        // 获得图片的base64字符串
-        String file64 = gridFsBO.getImg64();
-        // 将base64字符串转换为字符数组
-        byte[] bytes = new BASE64Decoder().decodeBuffer(file64);
-        // 转换为输入流
-        ByteArrayInputStream inputStream = new ByteArrayInputStream(bytes);
-        // 上传到gridFS中
-        ObjectId id = gridFsBucket.uploadFromStream(gridFsBO.getUsername() + SysConst.SYMBOL_POINT + SysConst.FILE_SUFFIX_PNG, inputStream);
-        // 获得文件在gridFS中的主键id
-        String fileId = id.toString();
-        return Result.ok(Response.UPLOAD_SUCCESS, fileId);
-    }
-
-    @ApiOperation(value = "从mongodb的GridFS中读取图片内容", notes = "从mongodb的GridFS中读取图片内容", httpMethod = "GET")
-    @GetMapping("/readInGridFS")
-    public void readInGridFs(String faceId, HttpServletResponse resp) throws IOException {
-
-        if (StringUtils.isBlank(faceId)) {
-            GraceException.error(Response.FILE_NOT_EXIST_ERROR);
-        }
-
-        // 从gridFS中读取文件
-        File adminFace = readGridFsByFaceId(faceId);
-
-        // 把人脸图片输出到浏览器
-        FileUtils.downloadFileByStream(resp, adminFace);
-    }
-
-    @ApiOperation(value = "从mongodb的GridFS中读取图片内容, 并且返回base64", notes = "从mongodb的GridFS中读取图片内容, 并且返回base64", httpMethod = "GET")
-    @GetMapping("/readFace64InGridFS")
-    public Result readFace64InGridFs(String faceId) throws IOException {
-
-        // 获得GridFs中人脸数据文件
-        File face = readGridFsByFaceId(faceId);
-
-        // 转换人脸为base64
-        String base64Face = FileUtils.fileToBase64(face);
-        return Result.ok(base64Face);
-    }
-
-    @ApiOperation(value = "上传多个文件", notes = "上传多个文件", httpMethod = "POST")
     @PostMapping("/uploadSomeFiles")
-    public Result uploadSomeFiles(MultipartFile[] files) throws IOException {
+    public Result uploadSomeFiles(@RequestParam("files") MultipartFile[] files) throws IOException {
+        return uploadImages(files, FileUploadRule.ARTICLE, 10);
+    }
 
-        List<String> imageUrlList = new ArrayList<>();
+    @PostMapping("/comment/images")
+    public Result uploadCommentImage(@RequestParam("files") MultipartFile[] files) throws IOException {
+        return uploadImages(files, FileUploadRule.COMMENT, 1);
+    }
 
-        if (files != null) {
+    private Result uploadImages(MultipartFile[] files, String purpose, int maxCount) throws IOException {
+        String actor = requirePortalUser();
+        if (files.length == 0 || files.length > maxCount) {
+            log.warn("文件上传被拒绝, 规则编码: {}, 本次选择: {} 张, 最多允许: {} 张", purpose, files.length, maxCount);
+            throw new IllegalArgumentException(maxCount == 1 ? "每条评论支持一张图片" : "每次请选择 1 到 " + maxCount + " 张图片");
+        }
+        List<String> urls = new ArrayList<>();
+        for (MultipartFile file : files) {
+            urls.add(uploads.uploadImage(file, purpose, actor));
+        }
+        return Result.ok(Response.UPLOAD_SUCCESS, urls);
+    }
+
+    @PostMapping("/feedback/images")
+    public Result uploadFeedbackImages(@RequestParam("files") MultipartFile[] files) throws IOException {
+        String actor = requirePortalUser();
+        if (files.length < 1 || files.length > 5) {
+            return Result.error("每次请选择 1 到 5 张截图");
+        }
+        List<String> ids = new ArrayList<>();
+        try {
             for (MultipartFile file : files) {
-                String path;
-
-                if (file != null) {
-                    // 获得上传文件名称
-                    String fileName = file.getOriginalFilename();
-
-                    // 判断文件名不能为空
-                    if (StringUtils.isNotBlank(fileName)) {
-                        // 获得文件扩展名
-                        String fileExtension = fileName.substring(fileName.lastIndexOf(SysConst.SYMBOL_POINT) + 1);
-                        // 判断文件扩展名类型
-                        if (!fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_JPEG) && !fileExtension.equalsIgnoreCase(SysConst.FILE_SUFFIX_PNG)) {
-                            continue;
-                        }
-                        // 执行文件上传
-                        path = uploaderService.uploadFastDfs(file, fileExtension);
-                    } else {
-                        continue;
-                    }
-                } else {
-                    continue;
+                if (file.getSize() > 4L * 1024 * 1024) {
+                    throw new IllegalArgumentException("每张截图不能超过 4 MB");
                 }
-                log.info("path = {}", path);
-
-                String finalPath = "";
-                if (StringUtils.isNotBlank(path)) {
-                    finalPath = fileResource.getFsHost() + path;
-                }
-                imageUrlList.add(finalPath);
+                ids.add(uploads.uploadFeedbackImage(file, actor));
             }
+            return Result.ok(ids);
+        } catch (IOException | RuntimeException failure) {
+            for (String id : ids) {
+                try {
+                    uploads.remove(id);
+                } catch (IOException | RuntimeException cleanup) {
+                    log.warn("未能清理本次上传的反馈截图 {}", id, cleanup);
+                }
+            }
+            throw failure;
         }
-        return Result.ok(Response.UPLOAD_SUCCESS, imageUrlList);
     }
 
-    private File readGridFsByFaceId(String faceId) throws IOException {
-
-        GridFSFindIterable gridFsFiles = gridFsBucket.find(Filters.eq(SysConst.MONGO_ID, new ObjectId((faceId))));
-        GridFSFile gridFs = gridFsFiles.first();
-        if (gridFs == null) {
-            GraceException.error(Response.FILE_NOT_EXIST_ERROR);
+    @GetMapping("/feedback/images/{id}")
+    public ResponseEntity<InputStreamResource> feedbackImage(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+            @PathVariable String id) throws IOException {
+        String owner = null;
+        if (token != null && token.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            admin.require(token, "blog:feedback:list");
+        } else {
+            owner = requirePortalUser();
         }
-        String fileName = gridFs.getFilename();
-        // 获取文件流; 保存到本地或者服务器的临时目录
-        File picFile = new File(FACE_PIC_PATH + SysConst.SYMBOL_LEFT_OBLIQUE_LINE + fileName);
-        // 创建文件输出流
-        OutputStream os = Files.newOutputStream(picFile.toPath());
-        // 下载到服务器或者本地
-        gridFsBucket.downloadToStream(new ObjectId(faceId), os);
-        return picFile;
+        FileRecord file = find(id, false);
+        if (!FileUploadRule.FEEDBACK.equals(file.getPurpose()) || file.isPublicAccess()
+                || (owner != null && !owner.equals(file.getCreatedBy())) || !repository.isFeedbackImageLinked(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.getContentType()))
+                .contentLength(file.getSizeBytes()).cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new InputStreamResource(uploads.open(file)));
     }
 
-    @ApiOperation(value = "根据faceId删除GridFs中的人脸信息", notes = "根据faceId删除GridFs中的人脸信息", httpMethod = "GET")
-    @GetMapping("/removeGridFsFile")
-    public Result removeGridFsFile(String faceId) {
-        gridFsBucket.delete(new ObjectId(faceId));
-        return Result.ok();
+    @GetMapping({"/admin/files", "/admin/files/{filter:unused-article-images|unused-comment-images|unused-feedback-images}"})
+    public Result list(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                       @PathVariable(required = false) String filter,
+                       @RequestParam(defaultValue = "") String name,
+                       @RequestParam(defaultValue = "") String storage,
+                       @RequestParam(defaultValue = "") String purpose,
+                       @RequestParam(defaultValue = "1") int pageNum,
+                       @RequestParam(defaultValue = "10") int pageSize) {
+        admin.require(token, MANAGE);
+        checkPagingParams(pageNum, pageSize);
+        return Result.ok(repository.list(name.trim(), storage.trim(), purpose.trim(), pageNum, Math.min(pageSize, 100), filter));
+    }
+
+    @GetMapping("/admin/files/storage")
+    public Result storageOptions(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token) {
+        admin.require(token, MANAGE);
+        return Result.ok(uploads.storageOptions());
+    }
+
+    @PostMapping("/admin/files")
+    public Result upload(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                         @RequestParam("file") MultipartFile file,
+                         @RequestParam(required = false) String storage) throws IOException {
+        return Result.ok(uploads.uploadFile(file, storage, admin.require(token, MANAGE)));
+    }
+
+    @DeleteMapping("/admin/files/{id}")
+    public Result remove(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+                         @PathVariable String id) {
+        String actor = admin.require(token, "system:file:remove");
+        try {
+            uploads.remove(id);
+            return Result.ok(Response.DELETE_SUCCESS);
+        } catch (IOException failure) {
+            log.warn("文件删除失败, file ID: {}, 操作人 {}", id, actor, failure);
+            return Result.error("删除文件失败, 已保留附件记录, 请检查存储后重试");
+        }
+    }
+
+    @GetMapping("/admin/files/{id}/download")
+    public ResponseEntity<InputStreamResource> download(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String token,
+            @PathVariable String id) throws IOException {
+        admin.require(token, MANAGE);
+        FileRecord file = find(id, false);
+        if (FileUploadRule.FEEDBACK.equals(file.getPurpose())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "请在反馈详情中查看截图");
+        }
+        ContentDisposition disposition = ContentDisposition.builder("attachment")
+                .filename(file.getOriginalName(), StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .contentLength(file.getSizeBytes())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(new InputStreamResource(uploads.open(file)));
+    }
+
+    @GetMapping("/media/{id}")
+    public ResponseEntity<InputStreamResource> media(@PathVariable String id) throws IOException {
+        FileRecord file = find(id, true);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.getContentType()))
+                .contentLength(file.getSizeBytes())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic())
+                .body(new InputStreamResource(uploads.open(file)));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Result invalid(IllegalArgumentException error) {
+        return Result.error(error.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Result> requestTooLarge() {
+        log.warn("文件上传被拒绝, 原因: 请求大小超过服务接收上限");
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Result.error("上传请求超过服务接收上限"));
+    }
+
+    @ExceptionHandler(IOException.class)
+    public ResponseEntity<Result> storageFailed(IOException error, HttpServletRequest request) {
+        if (!"POST".equals(request.getMethod())) {
+            log.warn("读取文件失败", error);
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Result.error("文件存储暂不可用, 请稍后重试"));
+    }
+
+    private FileRecord find(String id, boolean publicOnly) {
+        FileRecord result = repository.findReady(id, publicOnly);
+        if (result == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "附件不存在");
+        }
+        return result;
+    }
+
+    private String requirePortalUser() {
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null || !StringUtils.hasText(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return "user:" + user.getId();
     }
 }
-

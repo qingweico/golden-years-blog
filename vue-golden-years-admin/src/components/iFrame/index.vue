@@ -1,10 +1,10 @@
 <template>
   <div v-loading="loading" :style="'height:' + height">
     <iframe
-        :src="src"
-        frameborder="no"
-        style="width: 100%; height: 100%"
-        scrolling="auto"
+      :src="src"
+      frameborder="no"
+      style="width: 100%; height: 100%"
+      scrolling="auto"
     />
   </div>
 </template>
@@ -21,16 +21,16 @@ export default {
       height: document.documentElement.clientHeight - 94.5 + "px;",
       loading: true,
       url: this.src
-    };
+    }
   },
   mounted: function () {
     setTimeout(() => {
-      this.loading = false;
-    }, 300);
-    const that = this;
+      this.loading = false
+    }, 300)
+    const that = this
     window.onresize = function temp() {
-      that.height = document.documentElement.clientHeight - 94.5 + "px;";
-    };
+      that.height = document.documentElement.clientHeight - 94.5 + "px;"
+    }
   }
-};
+}
 </script>

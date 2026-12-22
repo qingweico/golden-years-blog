@@ -11,7 +11,7 @@
         <a target="_blank"
            class="fan-face"
            @click="goUserHomepage(fan)">
-          <img :src="fan.face" class="fan-face" alt="face"/>
+          <portal-avatar :src="fan.face" :size="80" class="fan-face" />
         </a>
 
         <div class="fan-nickname">{{ fan.fanNickname }}</div>
@@ -33,10 +33,12 @@
 </template>
 
 <script>
+import PortalAvatar from "@/components/PortalAvatar";
 import {passive, queryFansList} from "@/api/fans";
 import {mapGetters} from "vuex";
 
 export default {
+  components: { PortalAvatar },
   name: "fans",
   data() {
     return {
@@ -106,7 +108,7 @@ export default {
   flex-direction: column;
   justify-content: center;
   border: 1px solid #e8e8e8;
-  border-radius: 5px;
+  border-radius: var(--portal-radius);
   box-shadow: 0 0 3px #f4f2f2;
   margin-left: 10px;
   margin-top: 10px;

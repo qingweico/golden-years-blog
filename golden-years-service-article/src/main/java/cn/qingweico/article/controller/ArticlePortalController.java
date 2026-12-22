@@ -1,38 +1,34 @@
 package cn.qingweico.article.controller;
 
-import cn.qingweico.api.base.BaseController;
+import cn.qingweico.core.base.BaseController;
 import cn.qingweico.article.clients.UserBaseInfoClient;
+import cn.qingweico.article.service.ArticleDetailService;
 import cn.qingweico.article.service.ArticlePortalService;
 import cn.qingweico.article.service.IndexService;
+import cn.qingweico.entity.Article;
+import cn.qingweico.entity.model.IndexArticle;
+import cn.qingweico.entity.model.UserArticleRank;
+import cn.qingweico.entity.model.UserBasicInfo;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.global.RedisConst;
-import cn.qingweico.pojo.vo.*;
+import cn.qingweico.result.Response;
 import cn.qingweico.result.Result;
-import cn.qingweico.pojo.Article;
-import cn.qingweico.pojo.eo.ArticleEo;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
+import feign.FeignException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
-import org.elasticsearch.action.search.SearchResponse;
-import org.elasticsearch.index.query.QueryBuilders;
-import org.elasticsearch.search.SearchHit;
-import org.elasticsearch.search.SearchHits;
-import org.elasticsearch.search.fetch.subphase.highlight.HighlightBuilder;
-import org.elasticsearch.search.fetch.subphase.highlight.HighlightField;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.math.NumberUtils;
+
 import org.springframework.beans.BeanUtils;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.elasticsearch.core.SearchResultMapper;
-import org.springframework.data.elasticsearch.core.aggregation.AggregatedPage;
-import org.springframework.data.elasticsearch.core.aggregation.impl.AggregatedPageImpl;
-import org.springframework.data.elasticsearch.core.query.NativeSearchQueryBuilder;
-import org.springframework.data.elasticsearch.core.query.SearchQuery;
+
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -46,147 +42,30 @@ import java.util.concurrent.TimeUnit;
 @RestController
 public class ArticlePortalController extends BaseController {
 
-    // ########################################### 主站文章API ###########################################
+    // 主站文章API
 
     @Resource
     private ArticlePortalService articlePortalService;
 
-    @ApiOperation(value = "首页查询文章列表(elasticSearch)", notes = "首页查询文章列表(elasticSearch)", httpMethod = "GET")
-    @GetMapping("es/search")
-    public Result articleListByElasticSearch(@RequestParam String keyword,
-                                             @RequestParam String category,
-                                             @RequestParam String tag,
-                                             @RequestParam Integer page,
-                                             @RequestParam Integer pageSize) {
-        page--;
-        Pageable pageable = PageRequest.of(page, pageSize);
-
-        SearchQuery searchQuery;
-        AggregatedPage<ArticleEo> pagedArticle =
-                new AggregatedPageImpl<>(new ArrayList<>(0));
-
-        // 首页默认查询不带参数
-        if (StringUtils.isBlank(keyword) && StringUtils.isBlank(category) && StringUtils.isBlank(tag)) {
-            searchQuery = new NativeSearchQueryBuilder()
-                    .withQuery(QueryBuilders.matchAllQuery())
-                    .withPageable(pageable)
-                    .build();
-
-            pagedArticle = elasticsearchTemplate.queryForPage(searchQuery, ArticleEo.class);
-        }
-
-        // 按照文章类别查询
-        if (StringUtils.isBlank(keyword) && !StringUtils.isBlank(category)) {
-            searchQuery = new NativeSearchQueryBuilder()
-                    .withQuery(QueryBuilders.termQuery(SysConst.CATEGORY_ID, category))
-                    .withPageable(pageable)
-                    .build();
-
-            pagedArticle = elasticsearchTemplate.queryForPage(searchQuery, ArticleEo.class);
-        }
-        // 按照文章标签查询
-        if (StringUtils.isBlank(keyword) && !StringUtils.isBlank(tag)) {
-            searchQuery = new NativeSearchQueryBuilder()
-                    // tags: "" (string 空格隔开)
-                    .withQuery(QueryBuilders.matchQuery(SysConst.TAGS, tag))
-                    .withPageable(pageable)
-                    .build();
-
-            pagedArticle = elasticsearchTemplate.queryForPage(searchQuery, ArticleEo.class);
-        }
-
-        // 按照关键字查询, 并且高亮显示关键字
-        if (StringUtils.isNotBlank(keyword) && StringUtils.isBlank(category) && StringUtils.isBlank(tag)) {
-            pagedArticle = queryByKeyword(keyword, pageable);
-        }
-
-        List<ArticleEo> articleEoList = pagedArticle.getContent();
-        List<Article> res = new ArrayList<>();
-        for (ArticleEo articleEo : articleEoList) {
-            Article article = new Article();
-            BeanUtils.copyProperties(articleEo, article);
-            res.add(article);
-        }
-        PagedResult gridResult = new PagedResult();
-        gridResult.setRows(res);
-        gridResult.setCurrentPage(page + 1);
-        gridResult.setTotalPage(pagedArticle.getTotalPages());
-        gridResult.setRecords(pagedArticle.getTotalElements());
-        return Result.ok(rebuildArticleGrid(gridResult));
-    }
-
-    private AggregatedPage<ArticleEo> queryByKeyword(String keyword, Pageable pageable) {
-        String preTag = "<font color='red'>";
-        String postTag = "</font>";
-        String searchTitleField = SysConst.TITLE;
-        SearchQuery searchQuery = new NativeSearchQueryBuilder()
-                .withQuery(QueryBuilders.matchQuery(searchTitleField, keyword))
-                .withHighlightFields(new HighlightBuilder.Field(searchTitleField)
-                        .preTags(preTag)
-                        .postTags(postTag))
-                .withPageable(pageable)
-                .build();
-
-        return elasticsearchTemplate.queryForPage(searchQuery,
-                ArticleEo.class,
-                new SearchResultMapper() {
-                    @Override
-                    public <T> AggregatedPage<T> mapResults(SearchResponse searchResponse,
-                                                            Class<T> aClass,
-                                                            Pageable pageable) {
-                        List<ArticleEo> articleHighLightList = new ArrayList<>();
-                        SearchHits searchHits = searchResponse.getHits();
-                        for (SearchHit hit : searchHits) {
-                            HighlightField highlightField = hit.getHighlightFields().get(searchTitleField);
-                            String title = highlightField.getFragments()[0].toString();
-
-                            String articleId = (String) hit.getSourceAsMap().get(SysConst.ID);
-                            String categoryId = (String) hit.getSourceAsMap().get(SysConst.CATEGORY_ID);
-                            Integer articleType = (Integer) hit.getSourceAsMap().get(SysConst.ARTICLE_TYPE);
-                            String articleCover = (String) hit.getSourceAsMap().get(SysConst.ARTICLE_COVER);
-                            String summary = (String) hit.getSourceAsMap().get(SysConst.SUMMARY);
-                            String authorId = (String) hit.getSourceAsMap().get(SysConst.AUTHOR_ID);
-                            Long dateLong = (Long) hit.getSourceAsMap().get(SysConst.CREATE_TIME);
-                            Date createTime = new Date(dateLong);
-
-                            ArticleEo articleEo = new ArticleEo();
-                            articleEo.setId(articleId);
-                            articleEo.setCategoryId(categoryId);
-                            articleEo.setTitle(title);
-                            articleEo.setArticleType(articleType);
-                            articleEo.setArticleCover(articleCover);
-                            articleEo.setSummary(summary);
-                            articleEo.setAuthorId(authorId);
-                            articleEo.setCreateTime(createTime);
-                            articleHighLightList.add(articleEo);
-                        }
-                        @SuppressWarnings("unchecked")
-                        AggregatedPageImpl<T> ts = new AggregatedPageImpl<>((List<T>) articleHighLightList,
-                                pageable, searchResponse.getHits().totalHits);
-                        return ts;
-                    }
-
-                    @Override
-                    public <T> T mapSearchHit(SearchHit searchHit, Class<T> aClass) {
-                        return null;
-                    }
-                });
-    }
+    @Resource
+    private ArticleDetailService articleDetailService;
 
     @ApiOperation(value = "首页查询文章列表(sql)", notes = "首页查询文章列表(sql)", httpMethod = "GET")
     @GetMapping("search")
-    public Result articleListBySql(@RequestParam String keyword,
-                                   @RequestParam String category,
-                                   @RequestParam String tag,
-                                   @RequestParam Integer page,
-                                   @RequestParam Integer pageSize) {
+    public Result articleListBySql(@RequestParam(defaultValue = "") String keyword,
+                                   @RequestParam(defaultValue = "") String category,
+                                   @RequestParam(defaultValue = "") String tag,
+                                   @RequestParam(defaultValue = "1") Integer page,
+                                   @RequestParam(defaultValue = "10") Integer pageSize) {
         checkPagingParams(page, pageSize);
-        PagedResult res = articlePortalService.queryPortalArticleList(keyword,
-                category,
-                tag,
-                page,
-                pageSize);
-        return Result.ok(rebuildArticleGrid(res));
+        PagedResult result = rebuildArticleGrid(articlePortalService.queryPortalArticleList(keyword, category, tag, page, pageSize));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("rows", result.getRows());
+        data.put("currentPage", result.getCurrentPage());
+        data.put("totalPage", result.getTotalPage());
+        data.put("records", result.getTotalNumber());
+        data.put("totalNumber", result.getTotalNumber());
+        return Result.ok(data);
     }
 
     @ApiOperation(value = "首页查询分类列表", notes = "首页查询分类列表", httpMethod = "GET")
@@ -195,12 +74,17 @@ public class ArticlePortalController extends BaseController {
         return Result.ok(articlePortalService.queryCategoryList());
     }
 
+    @ApiOperation(value = "查询带有文章数量的分类列表")
+    @GetMapping("/category/getCategoryListWithArticleCount")
+    public Result getCategoryListWithArticleCount() {
+        return Result.ok(articlePortalService.getCategoryListWithArticleCount());
+    }
+
     @ApiOperation(value = "首页文章排行", notes = "首页文章排行", httpMethod = "GET")
     @GetMapping("/rank")
-    public Result hotList(@RequestParam Integer page,
-                          @RequestParam Integer pageSize) {
+    public Result hotList(@RequestParam Integer page, @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
-        long size = redisTemplate.zsetSize(RedisConst.ZSET_ARTICLE_RANK);
+        long size = redisCache.zSetSize(RedisConst.Z_SET_ARTICLE_RANK);
         // 如果zset key不存在则返回0
         if (size == 0) {
             List<Article> list = articlePortalService.queryHotArticle();
@@ -208,13 +92,12 @@ public class ArticlePortalController extends BaseController {
                 int influence = computeArticleInfluence(article.getId());
                 String articleJson = JsonUtils.objectToJson(article);
                 size = list.size();
-                redisTemplate.zsetAdd(RedisConst.ZSET_ARTICLE_RANK, articleJson, influence);
+                redisCache.zSetAdd(RedisConst.Z_SET_ARTICLE_RANK, articleJson, influence);
                 // 并设置5分钟过期时间即文章排行榜的刷新时间为5分钟
-                redisTemplate.expire(RedisConst.ZSET_ARTICLE_RANK, 5, TimeUnit.MINUTES);
+                redisCache.expire(RedisConst.Z_SET_ARTICLE_RANK, 5, TimeUnit.MINUTES);
             }
         }
-        Set<String> articleJson = redisTemplate.zsetRevRange(RedisConst.ZSET_ARTICLE_RANK, (long) (page - 1) * pageSize,
-                (pageSize - 1) + (long) (page - 1) * pageSize);
+        Set<String> articleJson = redisCache.zSetRevRange(RedisConst.Z_SET_ARTICLE_RANK, (long) (page - 1) * pageSize, (pageSize - 1) + (long) (page - 1) * pageSize);
 
         List<Article> result = new ArrayList<>();
         for (String json : articleJson) {
@@ -223,7 +106,7 @@ public class ArticlePortalController extends BaseController {
         }
         PagedResult pgr = new PagedResult();
         pgr.setCurrentPage(page);
-        pgr.setRecords(size);
+        pgr.setTotalNumber(size);
         pgr.setTotalPage((size / pageSize) + 1);
         pgr.setRows(result);
         return Result.ok(rebuildArticleGrid(pgr));
@@ -231,9 +114,7 @@ public class ArticlePortalController extends BaseController {
 
     @GetMapping("/homepage")
     @ApiOperation(value = "查询作者发布的所有文章列表", notes = "查询作者发布的所有文章列表", httpMethod = "GET")
-    public Result queryArticleListByAuthorId(@RequestParam String authorId,
-                                             @RequestParam Integer page,
-                                             @RequestParam Integer pageSize) {
+    public Result queryArticleListByAuthorId(@RequestParam String authorId, @RequestParam Integer page, @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
         PagedResult gridResult = articlePortalService.queryArticleListOfAuthor(authorId, page, pageSize);
         return Result.ok(rebuildArticleGrid(gridResult));
@@ -242,27 +123,24 @@ public class ArticlePortalController extends BaseController {
     @GetMapping("rank/{id}")
     @ApiOperation(value = "查询个人中心热门文章", notes = "查询个人中心热门文章", httpMethod = "GET")
     public Result queryGoodArticleListOfAuthor(@PathVariable("id") String authorId) {
-        long size = redisTemplate.zsetSize(RedisConst.ZSET_ARTICLE_USER_RANK);
+        String rankKey = RedisConst.Z_SET_ARTICLE_USER_RANK + SysConst.SYMBOL_COLON + authorId;
+        long size = redisCache.zSetSize(rankKey);
         if (size == 0) {
             List<Article> list = articlePortalService.queryGoodArticleListOfAuthor(authorId);
             for (Article article : list) {
                 int influence = computeArticleInfluence(article.getId());
                 String articleJson = JsonUtils.objectToJson(article);
-                redisTemplate.zsetAdd(RedisConst.ZSET_ARTICLE_USER_RANK, articleJson, influence);
-                redisTemplate.expire(RedisConst.ZSET_ARTICLE_USER_RANK, 5, TimeUnit.MINUTES);
+                redisCache.zSetAdd(rankKey, articleJson, influence);
+                redisCache.expire(rankKey, 5, TimeUnit.MINUTES);
             }
         }
         // 默认只展示5篇热门文章
-        Set<String> articleJson = redisTemplate.zsetRevRange(RedisConst.ZSET_ARTICLE_USER_RANK, SysConst.NUM_ZERO, SysConst.NUM_FOUR);
+        Set<String> articleJson = redisCache.zSetRevRange(rankKey, SysConst.NUM_ZERO, SysConst.NUM_FOUR);
         List<UserArticleRank> result = new ArrayList<>();
         for (String json : articleJson) {
             Article article = JsonUtils.jsonToPojo(json, Article.class);
             UserArticleRank userArticleRank = new UserArticleRank();
-            if(article == null) {
-                log.error("queryGoodArticleListOfAuthor: article is null");
-                return Result.error();
-            }
-            BeanUtils.copyProperties(article, userArticleRank);
+            BeanUtils.copyProperties(article == null ? new Article() : article, userArticleRank);
             result.add(userArticleRank);
         }
         return Result.ok(result);
@@ -272,10 +150,16 @@ public class ArticlePortalController extends BaseController {
     @ApiOperation(value = "通过时间归类文章", notes = "通过时间归类文章", httpMethod = "GET")
     public Result queryArticleByTime(@RequestParam Integer page,
                                      @RequestParam Integer pageSize,
-                                     @RequestParam String monthAndYear) {
+                                     @RequestParam String monthAndYear,
+                                     @RequestParam(required = false) String userId) {
         checkPagingParams(page, pageSize);
-        PagedResult articleArchiveVOList = articlePortalService.getArticleListByTime(monthAndYear, page, pageSize);
-        return Result.ok(articleArchiveVOList);
+        YearMonth month;
+        try {
+            month = YearMonth.parse(monthAndYear);
+        } catch (DateTimeParseException e) {
+            return Result.r(Response.REQUEST_PARAM_ERROR);
+        }
+        return Result.ok(articlePortalService.getArticleListByTime(month, userId, page, pageSize));
     }
 
     @GetMapping("getArchiveTimeList")
@@ -286,9 +170,7 @@ public class ArticlePortalController extends BaseController {
 
     @GetMapping("timeline")
     @ApiOperation(value = "主页文章时间线功能", notes = "主页文章时间线功能", httpMethod = "GET")
-    public Result timeline(@RequestParam String userId,
-                           @RequestParam Integer page,
-                           @RequestParam Integer pageSize) {
+    public Result timeline(@RequestParam(required = false) String userId, @RequestParam Integer page, @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
         PagedResult result = articlePortalService.timeline(userId, page, pageSize);
         return Result.ok(result);
@@ -296,16 +178,11 @@ public class ArticlePortalController extends BaseController {
 
     @GetMapping("getArticleListByCategoryId")
     @ApiOperation(value = "主页分类功能", notes = "主页分类功能", httpMethod = "GET")
-    public Result getArticleListByCategoryId(@RequestParam String userId,
-                                             @RequestParam String categoryId,
-                                             @RequestParam Integer page,
-                                             @RequestParam Integer pageSize) {
-        return Result.ok(articlePortalService.queryArticleListByCategoryId(userId,
-                categoryId,
-                page, pageSize));
+    public Result getArticleListByCategoryId(@RequestParam(required = false) String userId, @RequestParam(required = false) String categoryId, @RequestParam Integer page, @RequestParam Integer pageSize) {
+        return Result.ok(articlePortalService.queryArticleListByCategoryId(userId, categoryId, page, pageSize));
     }
 
-    // ########################################### 文章全局状态 ###########################################
+    // 文章全局状态
 
     @Resource
     private IndexService indexService;
@@ -334,71 +211,51 @@ public class ArticlePortalController extends BaseController {
         return Result.ok(indexService.getBlogContributeCount());
     }
 
-    @ApiOperation(value = "首页查询带有文章数量的文章类别列表", notes = "首页查询带有文章数量的文章类别列表", httpMethod = "GET")
-    @GetMapping("category/getCategoryListWithArticleCount")
-    public Result queryEachCategoryArticleCount() {
-        return Result.ok(articlePortalService.getCategoryListWithArticleCount());
-    }
-
-    // ########################################### 辅助函数 ###########################################
+    // private methods
 
     private PagedResult rebuildArticleGrid(PagedResult gridResult) {
-        String articleListJson = JsonUtils.objectToJson(gridResult.getRows());
-        List<Article> rows = JsonUtils.jsonToList(articleListJson, Article.class);
-        Set<String> idSet = new HashSet<>();
-        List<String> idList = new ArrayList<>();
-        for (Article article : rows) {
-            idSet.add(article.getAuthorId());
-            // 设置文章点赞数 收藏数等等
-            idList.add(RedisConst.REDIS_ARTICLE_READ_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-            idList.add(RedisConst.REDIS_ARTICLE_STAR_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-            idList.add(RedisConst.REDIS_ARTICLE_COLLECT_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-            idList.add(RedisConst.REDIS_ARTICLE_COMMENT_COUNTS + SysConst.SYMBOL_COLON + article.getId());
-
-
+        @SuppressWarnings("unchecked")
+        List<Article> rows = (List<Article>) gridResult.getRows();
+        if (rows == null || rows.isEmpty()) {
+            gridResult.setRows(Collections.emptyList());
+            return gridResult;
         }
-        // redis multi get
-        List<String> countsRedisList = redisTemplate.mget(idList);
 
-        List<UserBasicInfoVO> authorList = getUserInfoListByIdsClient(idSet);
-        List<IndexArticleVO> indexArticleList = new ArrayList<>();
-        int j = 0;
+        Set<String> authorIds = new HashSet<>();
+        Set<String> articleIds = new HashSet<>();
+        List<String> counterKeys = new ArrayList<>(rows.size() * 3);
         for (Article article : rows) {
-            IndexArticleVO indexArticleVO = new IndexArticleVO();
-            BeanUtils.copyProperties(article, indexArticleVO);
-            UserBasicInfoVO authorInfo = getAuthorInfoIfPresent(article.getAuthorId(), authorList);
-            indexArticleVO.setAuthorVO(authorInfo);
-            String readCountsStr;
-            String starCountsStr;
-            String collectCountsStr;
-            String commentCountsStr;
-            readCountsStr = countsRedisList.get(j++);
-            starCountsStr = countsRedisList.get(j++);
-            collectCountsStr = countsRedisList.get(j++);
-            commentCountsStr = countsRedisList.get(j++);
-            int readCounts = 0;
-            int starCounts = 0;
-            int collectCounts = 0;
-            int commentCounts = 0;
-            if (StringUtils.isNotBlank(readCountsStr)) {
-                readCounts = Integer.parseInt(readCountsStr);
-            }
-            if (StringUtils.isNotBlank(starCountsStr)) {
-                starCounts = Integer.parseInt(starCountsStr);
-            }
-            if (StringUtils.isNotBlank(collectCountsStr)) {
-                collectCounts = Integer.parseInt(collectCountsStr);
-            }
-            if (StringUtils.isNotBlank(commentCountsStr)) {
-                commentCounts = Integer.parseInt(commentCountsStr);
-            }
-            indexArticleVO.setReadCounts(readCounts);
-            indexArticleVO.setStarCounts(starCounts);
-            indexArticleVO.setCommentCounts(commentCounts);
-            indexArticleVO.setCollectCounts(collectCounts);
-            indexArticleList.add(indexArticleVO);
+            authorIds.add(article.getAuthorId());
+            articleIds.add(article.getId());
+            String suffix = SysConst.SYMBOL_COLON + article.getId();
+            counterKeys.add(RedisConst.REDIS_ARTICLE_READ_COUNTS + suffix);
+            counterKeys.add(RedisConst.REDIS_ARTICLE_STAR_COUNTS + suffix);
+            counterKeys.add(RedisConst.REDIS_ARTICLE_COMMENT_COUNTS + suffix);
         }
-        gridResult.setRows(indexArticleList);
+        List<String> counterValues = redisCache.mGet(counterKeys);
+        Map<String, Integer> collectorCounts = articleDetailService.countArticleCollectors(articleIds);
+
+        List<UserBasicInfo> authors;
+        try {
+            authors = getUserInfoListByIdsClient(authorIds);
+        } catch (FeignException e) {
+            log.warn("查询文章作者信息失败, 状态码 {}", e.status());
+            authors = Collections.emptyList();
+        }
+
+        List<IndexArticle> articles = new ArrayList<>(rows.size());
+        int counter = 0;
+        for (Article article : rows) {
+            IndexArticle item = new IndexArticle();
+            BeanUtils.copyProperties(article, item);
+            item.setAuthorVO(getAuthorInfoIfPresent(article.getAuthorId(), authors));
+            item.setReadCounts(NumberUtils.toInt(counterValues.get(counter++), ObjectUtils.defaultIfNull(article.getReadCounts(), 0)));
+            item.setStarCounts(NumberUtils.toInt(counterValues.get(counter++), ObjectUtils.defaultIfNull(article.getStarCounts(), 0)));
+            item.setCollectCounts(collectorCounts.getOrDefault(article.getId(), 0));
+            item.setCommentCounts(NumberUtils.toInt(counterValues.get(counter++), ObjectUtils.defaultIfNull(article.getCommentCounts(), 0)));
+            articles.add(item);
+        }
+        gridResult.setRows(articles);
         return gridResult;
     }
 
@@ -415,29 +272,28 @@ public class ArticlePortalController extends BaseController {
         return (int) result * 1000;
     }
 
-    private UserBasicInfoVO getAuthorInfoIfPresent(String author,
-                                                   List<UserBasicInfoVO> authorList) {
+    private UserBasicInfo getAuthorInfoIfPresent(String author, List<UserBasicInfo> authorList) {
         if (authorList == null) {
             return null;
         }
-        for (UserBasicInfoVO userVO : authorList) {
+        for (UserBasicInfo userVO : authorList) {
             if (userVO.getId().equals(author)) {
                 return userVO;
             }
         }
         return null;
     }
-    // ########################################### 远程调用 ###########################################
+    // 远程调用
 
     @Resource
     private UserBaseInfoClient client;
 
-    public List<UserBasicInfoVO> getUserInfoListByIdsClient(Set<?> idSet) {
-        List<UserBasicInfoVO> userBasicInfoVOList;
+    public List<UserBasicInfo> getUserInfoListByIdsClient(Set<?> idSet) {
+        List<UserBasicInfo> userBasicInfoVOList;
         Result result = client.queryByIds(JsonUtils.objectToJson(idSet));
         if (result != null) {
             String userJson = JsonUtils.objectToJson(result.getData());
-            userBasicInfoVOList = JsonUtils.jsonToList(userJson, UserBasicInfoVO.class);
+            userBasicInfoVOList = JsonUtils.jsonToList(userJson, UserBasicInfo.class);
         } else {
             return new ArrayList<>(0);
         }

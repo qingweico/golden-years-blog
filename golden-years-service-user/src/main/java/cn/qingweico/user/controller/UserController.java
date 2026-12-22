@@ -1,16 +1,12 @@
 package cn.qingweico.user.controller;
 
+import cn.qingweico.entity.User;
+import cn.qingweico.entity.model.*;
 import cn.qingweico.enums.UserStatus;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.global.RedisConst;
-import cn.qingweico.pojo.User;
-import cn.qingweico.pojo.bo.UpdateMobileBO;
-import cn.qingweico.pojo.bo.UpdatePwdBO;
-import cn.qingweico.pojo.bo.UserInfoBO;
-import cn.qingweico.pojo.vo.UserAccountInfoVO;
-import cn.qingweico.pojo.vo.UserBasicInfoVO;
 import cn.qingweico.result.Response;
-import cn.qingweico.api.base.BaseController;
+import cn.qingweico.core.base.BaseController;
 import cn.qingweico.result.Result;
 import cn.qingweico.user.service.LoginLogService;
 import cn.qingweico.user.service.UserService;
@@ -46,10 +42,10 @@ public class UserController extends BaseController {
     @ApiOperation(value = "查询网站的所有注册用户", notes = "查询网站的所有注册用户", httpMethod = "POST")
     @GetMapping("/query")
     public Result query(@RequestParam String nickname,
-                        @RequestParam Integer status,
+                        @RequestParam String status,
                         @RequestParam String mobile,
-                        @RequestParam Date startDate,
-                        @RequestParam Date endDate,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate,
                         @RequestParam Integer page,
                         @RequestParam Integer pageSize) {
 
@@ -70,29 +66,29 @@ public class UserController extends BaseController {
         return Result.ok(userService.queryUserById(userId));
     }
 
-    @ApiOperation(value = "冻结或者解冻用户", notes = "冻结或者解冻用户", httpMethod = "POST")
-    @PostMapping("/freezeOrNot")
-    public Result freezeUserOrNot(String userId, Integer doStatus) {
+    @ApiOperation(value = "更改用户状态", notes = "更改用户状态", httpMethod = "POST")
+    @PostMapping("/changeUserStatus")
+    public Result changeUserStatus(String userId, String doStatus) {
         if (!UserStatus.isUserStatusValid(doStatus)) {
-            return Result.r(Response.USER_STATUS_ERROR);
+            return Result.r(Response.REQUEST_PARAM_ERROR);
         }
-        userService.freezeUserOrNot(userId, doStatus);
-        if (doStatus.equals(UserStatus.FROZEN.type)) {
-            return Result.r(Response.FREEZE_SUCCESS);
-        } else if (doStatus.equals(UserStatus.ACTIVE.type)) {
-            return Result.r(Response.ACTIVATE_SUCCESS);
+        userService.changeUserStatus(userId, doStatus);
+        if (doStatus.equals(UserStatus.DISABLE.getVal())) {
+            return Result.r(Response.DISABLE_SUCCESS);
+        } else if (doStatus.equals(UserStatus.AVAILABLE.getVal())) {
+            return Result.r(Response.AVAILABLE_SUCCESS);
         }
         return Result.r(Response.REQUEST_PARAM_ERROR);
     }
 
     @ApiOperation(value = "获得用户账户信息", notes = "获得用户账户信息", httpMethod = "GET")
     @GetMapping("/getAccountInfo")
-    public Result getAccountInfo(String userId) {
-        if (StringUtils.isBlank(userId)) {
+    public Result getAccountInfo() {
+        User loginUser = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (loginUser == null) {
             return Result.r(Response.UN_LOGIN);
         }
-        // 根据用户id查询用户账户信息
-        User user = getUser(userId);
+        User user = userService.queryUserById(loginUser.getId());
         UserAccountInfoVO userAccountInfoVO = new UserAccountInfoVO();
         BeanUtils.copyProperties(user, userAccountInfoVO);
         return Result.ok(userAccountInfoVO);
@@ -107,29 +103,33 @@ public class UserController extends BaseController {
         }
         // 根据用户id查询用户基本信息
         User user = getUser(userId);
-        UserBasicInfoVO userVO = new UserBasicInfoVO();
-        BeanUtils.copyProperties(user, userVO);
+        if (user == null) {
+            return Result.r(Response.USER_NOT_EXIST_ERROR);
+        }
+        if (UserStatus.DISABLE.getVal().equals(user.getAvailable())) {
+            return Result.error(Response.DISABLE_USER.msg());
+        }
+        UserBasicInfo ubi = new UserBasicInfo();
+        BeanUtils.copyProperties(user, ubi);
 
         // 从redis中查询用户的粉丝数和关注数
         Integer myFollowCounts = getCountsFromRedis(RedisConst.REDIS_MY_FOLLOW_COUNTS + SysConst.SYMBOL_COLON + userId);
         Integer myFanCounts = getCountsFromRedis(RedisConst.REDIS_AUTHOR_FANS_COUNTS + SysConst.SYMBOL_COLON + userId);
 
-        userVO.setMyFansCounts(myFanCounts);
-        userVO.setMyFollowCounts(myFollowCounts);
+        ubi.setMyFansCounts(myFanCounts);
+        ubi.setMyFollowCounts(myFollowCounts);
 
-        Integer userStatus = userVO.getActiveStatus();
-        if (userStatus.equals(UserStatus.INACTIVE.type)) {
-            return Result.ok(Response.WELCOME, userVO);
-        } else if (userStatus.equals(UserStatus.FROZEN.type)) {
-            return Result.ok(Response.ACCOUNT_ILLEGAL, userVO);
-        }
-        return Result.ok(userVO);
+        return Result.ok(ubi);
     }
 
     @ApiOperation(value = "更新用户信息", notes = "更新用户信息", httpMethod = "POST")
     @PostMapping("/updateUserInfo")
     public Result updateUserInfo(@RequestBody @Valid UserInfoBO userInfoBO) {
-        // 执行更新操作
+        User loginUser = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (loginUser == null) {
+            return Result.r(Response.UN_LOGIN);
+        }
+        userInfoBO.setId(loginUser.getId());
         userService.updateUserInfo(userInfoBO);
         return Result.r(Response.UPDATE_SUCCESS);
     }
@@ -141,11 +141,11 @@ public class UserController extends BaseController {
         if (StringUtils.isBlank(userIds)) {
             return Result.r(Response.USER_NOT_EXIST_ERROR);
         }
-        List<UserBasicInfoVO> userInfoList = new ArrayList<>();
+        List<UserBasicInfo> userInfoList = new ArrayList<>();
         List<String> userIdList = JsonUtils.jsonToList(userIds, String.class);
         for (String id : userIdList) {
             User user = getUser(id);
-            UserBasicInfoVO vo = new UserBasicInfoVO();
+            UserBasicInfo vo = new UserBasicInfo();
             BeanUtils.copyProperties(user, vo);
             userInfoList.add(vo);
         }
@@ -157,23 +157,29 @@ public class UserController extends BaseController {
     public Result getLoginLogList(@RequestParam String userId,
                                   @RequestParam Integer page,
                                   @RequestParam Integer pageSize) {
-
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null) {
+            return Result.r(Response.TICKET_INVALID);
+        }
+        if (!userId.equals(user.getId())) {
+            return Result.r(Response.UNAUTHORIZED);
+        }
         checkPagingParams(page, pageSize);
-        PagedResult res = loginLogService.getLoginLogList(userId, page, pageSize);
+        PagedResult res = loginLogService.getLoginLogList(user.getId(), page, pageSize);
         return Result.ok(res);
     }
 
     private User getUser(String userId) {
         User user;
         // 缓存用户信息
-        String jsonUser = redisTemplate.get(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId);
+        String jsonUser = redisCache.get(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId);
         if (StringUtils.isNotBlank(jsonUser)) {
             user = JsonUtils.jsonToPojo(jsonUser, User.class);
         } else {
             user = userService.queryUserById(userId);
             if (user != null) {
                 // 判断user 不为空, 避免出现jsonUser = "null"的bug
-                redisTemplate.set(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId, JsonUtils.objectToJson(user));
+                redisCache.set(RedisConst.REDIS_USER_INFO + SysConst.SYMBOL_COLON + userId, JsonUtils.objectToJson(user));
             } else {
                 log.error("query user by id is null");
             }
@@ -232,5 +238,10 @@ public class UserController extends BaseController {
     @GetMapping("/getUserCounts")
     public Integer getUserCounts() {
         return userService.queryUserCounts();
+    }
+
+    @GetMapping("/queryAllUser")
+    public List<User> queryAllUser() {
+        return userService.queryAllUser();
     }
 }

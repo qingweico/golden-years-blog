@@ -12,7 +12,6 @@ public final class SysConst {
      * db column
      */
     public final static String ID = "id";
-    public final static String MONGO_ID = "_id";
     public final static String TITLE = "title";
     public final static String NAME = "name";
     public final static String VALUE = "value";
@@ -182,6 +181,11 @@ public final class SysConst {
     public final static int NUM_5000 = 5000;
 
     /**
+     * 字符编码
+     */
+    public static final String UTF8 = "UTF-8";
+
+    /**
      * 字符串数字 0~10
      */
     public final static String STR_ZERO = "0";
@@ -207,25 +211,44 @@ public final class SysConst {
 
     public final static String DATE_FORMAT_MM_DD = "MM-dd";
 
+
+    public final static String LIMIT_ONE = "LIMIT 1";
     public final static String DATE_FORMAT_YYYY_MM_DD_HH_MM_SS = "yyyy-MM-dd HH:mm:ss";
     public static final String IP = "ip";
     public static final String EMPTY_STRING = "";
     public static final String OS = "Windows 10";
     public final static String CONTRIBUTE_DATE = "contributeDate";
     public final static String BLOG_CONTRIBUTE_COUNT = "blogContributeCount";
-    /**
-     * rabbit mq (article.*.do) routingKey
-     */
-    public static final String ARTICLE_CREATE_FAVORITES_DO = "article.create_favorites.do";
+
 
     /**
-     * rabbit mq (delay queue) (article.delay.publish.*.do) routingKey
+     * TOKEN_PREFIX
      */
-    public static final String ARTICLE_DELAY_PUBLISH_SUCCESS_DO = "article.delay.publish.success.do";
+    public static final String TOKEN_PREFIX = "Bearer";
 
+    /**
+     * 注销
+     */
+    public static final String LOGOUT = "Logout";
 
-    public static final String WINDOWS_FACE_PIC_PATH = "C://facePic";
+    /**
+     * 验证码有效期（分钟）
+     */
+    public static final Integer CAPTCHA_EXPIRATION = 2;
 
-    public static final String LINUX_FACE_PIC_PATH = "/home/java/facePic";
+    /**
+     * http请求
+     */
+    public static final String HTTP = "http://";
+
+    /**
+     * https请求
+     */
+    public static final String HTTPS = "https://";
+
+    /**
+     * www主域
+     */
+    public static final String WWW = "www.";
 
 }

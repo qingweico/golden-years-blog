@@ -1,18 +1,20 @@
 package cn.qingweico.user.service;
 
 
-import cn.qingweico.enums.Sex;
-import cn.qingweico.pojo.vo.FansCountsVO;
-import cn.qingweico.pojo.vo.RegionRatioVO;
+import cn.qingweico.entity.Fans;
+import cn.qingweico.user.entity.RegionRatioVO;
 import cn.qingweico.util.PagedResult;
+import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
+import java.util.Map;
+
 
 /**
  * @author zqw
  * @date 2021/9/12
  */
-public interface FanService {
+public interface FanService extends IService<Fans> {
 
 
     /**
@@ -52,17 +54,6 @@ public interface FanService {
                               Integer page,
                               Integer pageSize);
 
-    /**
-     * 作者查询我的所有粉丝(elasticSearch)
-     *
-     * @param authorId 作者id
-     * @param page     起始分页
-     * @param pageSize 每页显示的条数
-     * @return PagedGridResult
-     */
-    PagedResult getMyFansListViaEs(String authorId,
-                                   Integer page,
-                                   Integer pageSize);
 
 
     /**
@@ -72,16 +63,7 @@ public interface FanService {
      * @param sex      查询条件: 性别
      * @return 粉丝数量
      */
-    Integer queryFansCounts(String authorId, Sex sex);
-
-
-    /**
-     * 查询男女粉丝的数量(es)
-     *
-     * @param authorId 作者id
-     * @return FansCountsVO
-     */
-    FansCountsVO queryFansCountsViaEs(String authorId);
+    Map<String, Object> queryFansCounts(String authorId);
 
     /**
      * 根据地域分布查询粉丝数量
@@ -92,21 +74,4 @@ public interface FanService {
     List<RegionRatioVO> queryRatioByRegion(String authorId);
 
 
-    /**
-     * 根据地域分布查询粉丝数量(es)
-     *
-     * @param authorId 作者id
-     * @return List<RegionRatioVO>
-     */
-    List<RegionRatioVO> queryRatioByRegionViaEs(String authorId);
-
-
-
-    /**
-     * 被动更新粉丝信息 ---> 点击粉丝头像时
-     *
-     * @param relationId 粉丝信息相关主键id
-     * @param fanId      粉丝id
-     */
-    void passive(String relationId, String fanId);
 }

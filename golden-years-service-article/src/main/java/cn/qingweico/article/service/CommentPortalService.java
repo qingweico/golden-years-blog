@@ -1,6 +1,6 @@
 package cn.qingweico.article.service;
 
-import cn.qingweico.pojo.bo.CommentReplyBO;
+import cn.qingweico.entity.model.CommentReply;
 import cn.qingweico.util.PagedResult;
 
 /**
@@ -14,9 +14,9 @@ public interface CommentPortalService {
     /**
      * 发表评论
      *
-     * @param commentReplyBO {@link CommentReplyBO}
+     * @param commentReply {@link CommentReply}
      */
-    void publishComment(CommentReplyBO commentReplyBO);
+    void publishComment(CommentReply commentReply);
 
 
     /**
@@ -28,8 +28,10 @@ public interface CommentPortalService {
      * @return PagedGridResult
      */
     PagedResult queryArticleComments(String articleId,
+                                     String viewerId,
                                      Integer page,
-                                     Integer pageSize);
+                                     Integer pageSize,
+                                     String focus);
 
     /**
      * 查询作者文章下所有的评论
@@ -49,7 +51,9 @@ public interface CommentPortalService {
      * @param commentId 评论id
      */
 
-    void delete(String commentId);
+    boolean setLike(String commentId, String userId, boolean liked);
+
+    boolean delete(String commentId, String userId);
 
 
 }

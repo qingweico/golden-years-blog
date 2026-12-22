@@ -1,344 +1,182 @@
 <template>
   <div class="app-container">
-    <!-- 查询和其他操作 -->
-    <div class="filter-container" style="margin: 10px 0 10px 0;">
-      <el-input
-          @keyup.enter.native="handleFind"
-          class="filter-item"
-          clearable
-          placeholder="请输入用户名"
-          style="width: 200px;"
-          v-model="queryParams.keyword"
-      ></el-input>
-      <el-input
-          @keyup.enter.native="handleFind"
-          class="filter-item"
-          clearable
-          placeholder="请输入手机号"
-          style="width: 200px;"
-          v-model="queryParams.mobile"
-      ></el-input>
-      <el-select clearable placeholder="账号状态" style="width:140px" v-model="queryParams.status">
-        <el-option value="0" label="未激活"></el-option>
-        <el-option value="1" label="正常"></el-option>
-        <el-option value="2" label="已冻结"></el-option>
-      </el-select>
-      <el-date-picker
+    <el-form v-show="showSearch" :model="query" size="small" inline @submit.native.prevent="search">
+      <el-form-item label="用户昵称">
+        <el-input v-model="query.nickname" placeholder="请输入用户昵称" clearable />
+      </el-form-item>
+      <el-form-item label="手机号">
+        <el-input v-model="query.mobile" placeholder="请输入手机号" clearable />
+      </el-form-item>
+      <el-form-item label="账号状态">
+        <el-select v-model="query.status" placeholder="请选择状态" clearable>
+          <el-option label="正常" value="1" />
+          <el-option label="已冻结" value="0" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="注册日期">
+        <el-date-picker
           v-model="dateRange"
-          @change="dateChoice"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
           type="daterange"
-          range-separator="-"
+          value-format="yyyy-MM-dd"
+          range-separator="至"
           start-placeholder="开始日期"
-          end-placeholder="截止日期"
-      ></el-date-picker>
+          end-placeholder="结束日期"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" native-type="submit">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
 
-      <el-button @click="handleFind" class="filter-item" icon="el-icon-search" type="primary">查找
-      </el-button>
-      <el-button icon="el-icon-refresh" @click="refresh">重置</el-button>
-    </div>
-
-    <el-table :data="tableData"
-              style="width: 100%">
-      <el-table-column type="selection"></el-table-column>
-
-      <el-table-column align="center" label="序号" width="60">
-        <template slot-scope="scope">
-          <span>{{ scope.$index + 1 }}</span>
+    <el-row :gutter="10" class="mb8">
+      <right-toolbar :show-search.sync="showSearch" @queryTable="load" />
+    </el-row>
+    <el-table v-loading="loading" :data="rows" row-key="id">
+      <el-table-column label="头像" align="center" width="72">
+        <template slot-scope="{ row }">
+          <image-preview v-if="row.face" :src="row.face" :width="36" :height="36" />
+          <el-avatar v-else :size="36" :src="defaultAvatar" />
         </template>
       </el-table-column>
-
-      <el-table-column align="center" label="头像" width="120">
-        <template slot-scope="scope">
-          <img
-              :src="scope.row.face ? scope.row.face:defaultAvatar" onerror="onerror=null;src=defaultAvatar"
-              style="width: 100px;height: 100px;"
-              alt="">
+      <el-table-column label="昵称" prop="nickname" min-width="130" show-overflow-tooltip />
+      <el-table-column label="手机号" prop="mobile" min-width="125" show-overflow-tooltip />
+      <el-table-column label="邮箱" prop="email" min-width="170" show-overflow-tooltip />
+      <el-table-column label="性别" prop="sex" width="70" align="center">
+        <template slot-scope="{ row }">{{ sexLabels[row.sex] || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="账号状态" prop="available" width="105" align="center">
+        <template slot-scope="{ row }">
+          <el-tag :type="String(row.available) === '1' ? 'success' : 'info'" size="small">
+            {{ statusLabels[row.available] || '未知' }}
+          </el-tag>
         </template>
       </el-table-column>
-
-      <el-table-column align="center" label="昵称" width="150">
-        <template slot-scope="scope">
-          <span>{{ scope.row.nickname }}</span>
-        </template>
+      <el-table-column label="注册时间" prop="createTime" width="164" align="center">
+        <template slot-scope="{ row }">{{ parseTime(row.createTime || row.createdTime) || '—' }}</template>
       </el-table-column>
-      <el-table-column align="center" label="手机号" width="150">
-        <template slot-scope="scope">
-          <span>{{ scope.row.mobile }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column align="center" label="邮箱" width="150">
-        <template slot-scope="scope">
-          <span>{{ scope.row.email }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="性别" width="100">
-        <template slot-scope="scope">
-          <template v-if="scope.row.sex === 2">
-            <span>保密</span>
-          </template>
-          <template v-if="scope.row.sex === 1">
-            <span>男</span>
-          </template>
-          <template v-if="scope.row.sex === 0">
-            <span>女</span>
-          </template>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="100">
-        <template slot-scope="scope">
-          <template v-if="scope.row.activeStatus === 1">
-            <el-tag type="success">正常</el-tag>
-          </template>
-          <template v-if="scope.row.activeStatus === 2">
-            <el-tag type="danger">冻结</el-tag>
-          </template>
-          <template v-if="scope.row.activeStatus === 0">
-            <el-tag type="info">未激活</el-tag>
-          </template>
-        </template>
-      </el-table-column>
-      <el-table-column label="注册日期" width="160" align="center" prop="createTime">
-        <template slot-scope="scope">
-          <span>{{ scope.row.createdTime }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column fixed="right" align="center" label="操作" min-width="250">
-        <template slot-scope="scope">
-          <el-button @click="look(scope.row)" size="small" type="primary">查看
-          </el-button>
-          <el-button @click="resetPassword(scope.row)" size="small" type="primary">重置密码
-          </el-button>
-          <el-button @click="inactiveOrNot(scope.row)" size="small" type="danger"
-                     v-if="scope.row.activeStatus === 1">冻结
-          </el-button>
-          <el-button @click="inactiveOrNot(scope.row)"
-                     v-if="scope.row.activeStatus === 2" size="small">解冻
+      <el-table-column label="操作" width="222" align="center" :fixed="$store.getters.device === 'desktop' ? 'right' : false" class-name="small-padding fixed-width">
+        <template slot-scope="{ row }">
+          <el-button type="text" size="mini" icon="el-icon-view" @click="showDetails(row)">查看</el-button>
+          <el-button type="text" size="mini" icon="el-icon-key" @click="resetUserPassword(row)">重置密码</el-button>
+          <el-button
+            v-if="statusLabels[row.available]"
+            type="text"
+            size="mini"
+            :icon="String(row.available) === '1' ? 'el-icon-lock' : 'el-icon-unlock'"
+            @click="changeStatus(row)"
+          >
+            {{ String(row.available) === '1' ? '冻结' : '解冻' }}
           </el-button>
         </template>
       </el-table-column>
     </el-table>
+    <pagination v-show="total > 0" :total="total" :page.sync="query.page" :limit.sync="query.pageSize" @pagination="load" />
 
-    <!--分页-->
-    <div class="block">
-      <el-pagination
-          :current-page.sync="currentPage"
-          :page-size="pageSize"
-          :total="records"
-          @current-change="handleCurrentChange"
-          layout="total, prev, pager, next, jumper"
-      ></el-pagination>
-    </div>
-
-    <!-- 添加或修改对话框 -->
-    <el-dialog title="查看用户" :visible.sync="dialogFormVisible">
-      <el-form :model="form" ref="form">
-        <el-form-item :label-width="formLabelWidth" label="用户头像">
-          <div class="imgBody" v-if="form.face">
-            <img v-bind:src="form.face" alt=""/>
-          </div>
-        </el-form-item>
-        <el-form-item :label-width="formLabelWidth" label="真实姓名">
-          <el-input v-model="form.realName" readonly></el-input>
-        </el-form-item>
-        <el-form-item :label-width="formLabelWidth" label="昵称">
-          <el-input v-model="form.nickname" readonly></el-input>
-        </el-form-item>
-        <el-form-item :label-width="formLabelWidth" label="手机号">
-          <el-input v-model="form.mobile" readonly></el-input>
-        </el-form-item>
-        <el-form-item :label-width="formLabelWidth" label="邮箱">
-          <el-input v-model="form.email" readonly></el-input>
-        </el-form-item>
-        <el-form-item :label-width="formLabelWidth" label="生日">
-          <el-input v-model="form.birthday" readonly></el-input>
-        </el-form-item>
-        <el-form-item :label-width="formLabelWidth" label="省份">
-          <el-input v-model="form.province" readonly></el-input>
-        </el-form-item>
-        <el-form-item label="性别" :label-width="formLabelWidth">
-          <span v-if="form.sex === 1">男</span>
-          <span v-if="form.sex === 0">女</span>
-          <span v-if="form.sex === 2">保密</span>
-        </el-form-item>
-      </el-form>
+    <el-dialog class="content-dialog" title="查看用户" :visible.sync="open" width="min(560px, calc(100vw - 32px))" append-to-body>
+      <el-descriptions v-if="detail" :column="2" border>
+        <el-descriptions-item label="用户头像" :span="2">
+          <image-preview v-if="detail.face" :src="detail.face" :width="64" :height="64" />
+          <el-avatar v-else :size="64" :src="defaultAvatar" />
+        </el-descriptions-item>
+        <el-descriptions-item label="真实姓名">{{ detail.realName || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="昵称">{{ detail.nickname || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="手机号">{{ detail.mobile || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="邮箱">{{ detail.email || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="生日">{{ parseTime(detail.birthday, '{y}-{m}-{d}') || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="省份">{{ detail.province || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="性别">{{ sexLabels[detail.sex] || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="账号状态">{{ statusLabels[detail.available] || '未知' }}</el-descriptions-item>
+      </el-descriptions>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="open = false">关 闭</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import {getUserList, resetPassword} from "@/api/user";
-import {freezeOrNot} from "../../api/user";
+import { freezeOrNot, getUserList, resetPassword } from '@/api/user'
+import defaultAvatar from '@/assets/images/profile.jpg'
 
 export default {
+  name: 'Users',
+  beforeRouteLeave(to, from, next) {
+    this.open = false
+    next()
+  },
   data() {
     return {
-      currentPage: 1,
-      pageSize: 10,
-      records: 0,
-      totalPage: 0,
-      tableData: [],
-      dialogFormVisible: false,
-      formLabelWidth: "120px",
-      isEditForm: false,
-      dateRange: "",
-      // 搜索条件
-      queryParams: {
-        keyword: "",
-        status: "",
-        mobile: "",
-        startDateStr: "",
-        endDateStr: "",
-      },
-      form: {
-        id: null,
-        nickname: null,
-        face: null,
-        mobile: null,
-        email: null,
-        sex: null,
-        status: false,
-        birthday: null,
-      },
-      defaultAvatar: this.$SysConf.defaultAvatar, // 默认头像
+      query: { nickname: '', mobile: '', status: '', page: 1, pageSize: 10 },
+      dateRange: [],
+      rows: [],
+      total: 0,
+      showSearch: true,
+      loading: false,
+      open: false,
+      detail: null,
+      defaultAvatar,
+      sexLabels: { 0: '女', 1: '男', 2: '保密' },
+      statusLabels: { 0: '已冻结', 1: '正常' }
     }
   },
   created() {
-    this.userList();
+    this.load()
   },
   methods: {
-    refresh() {
-      this.queryParams = {
-        keyword: "",
-        status: "",
-        mobile: "",
-        startDateStr: "",
-        endDateStr: "",
-      };
-      this.dateRange = "";
-      this.userList();
+    search() {
+      this.query.page = 1
+      return this.load()
     },
-    dateChoice() {
-      let dateArray = String(this.dateRange).split(",");
-      this.queryParams.startDateStr = dateArray[0];
-      this.queryParams.endDateStr = dateArray[1];
+    resetQuery() {
+      Object.assign(this.query, { nickname: '', mobile: '', status: '' })
+      this.dateRange = []
+      return this.search()
     },
-    userList() {
-      let params = new URLSearchParams();
-      let queryParams = this.queryParams;
-      params.append("nickname", queryParams.keyword.trim());
-      params.append("status", queryParams.status);
-      params.append("mobile", queryParams.mobile.trim());
-      params.append("page", this.currentPage);
-      params.append("pageSize", this.pageSize);
-      params.append("startDate", queryParams.startDateStr);
-      params.append("endDate", queryParams.endDateStr);
-      getUserList(params).then(response => {
-        let content = response.data;
-        this.tableData = content.rows;
-        this.currentPage = content.currentPage;
-        this.records = content.records;
-        this.totalPage = content.totalPage;
-      });
-    },
-    handleFind() {
-      this.currentPage = 1
-      this.userList();
-    },
-    look(row) {
-      this.dialogFormVisible = true;
-      this.isEditForm = true;
-      this.form.face = row.face;
-      this.form.nickname = row.nickname;
-      this.form.mobile = row.mobile;
-      this.form.sex = row.sex;
-      this.form.email = row.email;
-      this.form.birthday = row.birthday;
-      this.form.province = row.province;
-      this.form.realName = row.realName;
-    },
-    inactiveOrNot(row) {
-      let params = new URLSearchParams();
-      params.append("userId", row.id)
-      if (row.activeStatus === 1) {
-        params.append("doStatus", 2);
-        this.inactive(params);
-      } else {
-        params.append("doStatus", 1);
-        this.active(params);
+    async load() {
+      this.loading = true
+      try {
+        const { nickname, mobile, status, page, pageSize } = this.query
+        const params = new URLSearchParams({ nickname: nickname.trim(), mobile: mobile.trim(), status, page, pageSize })
+        if (this.dateRange && this.dateRange.length) {
+          params.set('startDate', this.dateRange[0])
+          params.set('endDate', this.dateRange[1])
+        }
+        const { data } = await getUserList(params)
+        this.rows = data.rows
+        this.total = data.totalNumber
+      } catch {
+        // Request errors are shown by the shared interceptor.
+      } finally {
+        this.loading = false
       }
     },
-    active(params) {
-      freezeOrNot(params).then((response) => {
-        this.$message.success(response.msg);
-        this.userList();
-      })
+    showDetails(row) {
+      this.detail = row
+      this.open = true
     },
-    inactive(params) {
-      freezeOrNot(params).then((response) => {
-        this.$message.success(response.msg);
-        this.userList();
-      })
+    async changeStatus(row) {
+      const freeze = String(row.available) === '1'
+      const action = freeze ? '冻结' : '解冻'
+      try {
+        await this.$modal.confirm('是否' + action + '用户「' + (row.nickname || row.id) + '」？')
+        const params = new URLSearchParams({ userId: row.id, doStatus: freeze ? '0' : '1' })
+        const { msg } = await freezeOrNot(params)
+        this.$modal.msgSuccess(msg)
+        await this.load()
+      } catch {
+        // Cancellation is handled locally.
+      }
     },
-    resetPassword(row) {
-      this.$confirm("此操作将把用户密码重置为初始密码?", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }).then(() => {
-        resetPassword(row.id).then(response => {
-          this.$message.success(response.msg)
-        });
-      }).catch(() => {
-        this.$message.info("已取消重置")
-      });
-    },
-    handleCurrentChange(val) {
-      this.currentPage = val;
-      this.userList();
-    },
+    async resetUserPassword(row) {
+      try {
+        await this.$modal.confirm('是否将用户「' + (row.nickname || row.id) + '」的密码重置为初始密码？')
+        const { msg } = await resetPassword(row.id)
+        this.$modal.msgSuccess(msg)
+      } catch {
+        // Cancellation is handled locally.
+      }
+    }
   }
-};
+}
 </script>
-<style scoped>
-.avatar-uploader .el-upload {
-  border: 1px dashed #d9d9d9;
-  border-radius: 6px;
-  margin: 0 0 0 10px;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-}
-
-.avatar-uploader .el-upload:hover {
-  border-color: #409eff;
-}
-
-
-.imgBody {
-  width: 100px;
-  height: 100px;
-  border: solid 2px #ffffff;
-  float: left;
-  position: relative;
-}
-
-.uploadImgBody :hover {
-  border: dashed 1px #00ccff;
-}
-
-.inputClass {
-  position: absolute;
-}
-
-.img {
-  width: 100%;
-  height: 100%;
-}
-
-img {
-  width: 100px;
-  height: 100px;
-}
-</style>

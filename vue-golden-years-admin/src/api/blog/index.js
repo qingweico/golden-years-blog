@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // ###################################### 文章API ######################################
 export function conditionalQueryArticle(params) {
     return request({
-        url: process.env.GATEWAY_API + '/article/admin/query',
+        url: '/article/admin/query',
         method: 'get',
         params
     })
@@ -11,7 +11,7 @@ export function conditionalQueryArticle(params) {
 
 export function deleteBatchArticle(params) {
     return request({
-        url: process.env.GATEWAY_API + '/blog/deleteBatch',
+        url: '/blog/deleteBatch',
         method: 'post',
         data: params
     })
@@ -20,7 +20,7 @@ export function deleteBatchArticle(params) {
 /**审核文章*/
 export function reviewStatus(params) {
     return request({
-        url: process.env.GATEWAY_API + '/article/admin/doReview',
+        url: '/article/admin/doReview',
         method: 'post',
         params
     })
@@ -29,7 +29,7 @@ export function reviewStatus(params) {
 /**重新审核文章*/
 export function reReview(params) {
     return request({
-        url: process.env.GATEWAY_API + '/article/admin/reReview',
+        url: '/article/admin/reReview',
         method: 'post',
         params
     })
@@ -38,7 +38,7 @@ export function reReview(params) {
 /**删除文章*/
 export function deleteArticle(params) {
     return request({
-        url: process.env.GATEWAY_API + '/article/admin/delete',
+        url: '/article/admin/delete',
         method: 'post',
         params
     })
@@ -47,7 +47,7 @@ export function deleteArticle(params) {
 /**撤回删除*/
 export function withdrawDelete(params) {
     return request({
-        url: process.env.GATEWAY_API + '/article/admin/withdrawDelete',
+        url: '/article/admin/withdrawDelete',
         method: 'post',
         params
     })
@@ -57,7 +57,7 @@ export function withdrawDelete(params) {
 /**新增标签*/
 export function saveOrUpdateTag(params) {
     return request({
-        url: process.env.GATEWAY_API + '/tag/saveOrUpdate',
+        url: '/tag/saveOrUpdate',
         method: 'post',
         data: params
     })
@@ -66,7 +66,7 @@ export function saveOrUpdateTag(params) {
 /**获取标签列表*/
 export function getTagList(params) {
     return request({
-        url: process.env.GATEWAY_API + '/tag/query',
+        url: '/tag/query',
         method: 'get',
         params
     })
@@ -75,7 +75,7 @@ export function getTagList(params) {
 /**删除标签*/
 export function deleteTag(params) {
     return request({
-        url: process.env.GATEWAY_API + '/tag/delete/' + params,
+        url: '/tag/delete/' + params,
         method: 'post'
     })
 }
@@ -83,7 +83,7 @@ export function deleteTag(params) {
 /**批量删除标签*/
 export function batchDeleteTag(params) {
     return request({
-        url: process.env.GATEWAY_API + '/tag/delete',
+        url: '/tag/delete',
         method: 'post',
         data: params
     })
@@ -93,7 +93,7 @@ export function batchDeleteTag(params) {
 /**文章类别(带有文章数量的类别列表)*/
 export function getCategoryListWithArticleCount(params) {
     return request({
-        url: process.env.GATEWAY_API + '/category/getCategoryList',
+        url: '/category/getCategoryList',
         method: 'get',
         params
     })
@@ -102,7 +102,7 @@ export function getCategoryListWithArticleCount(params) {
 /**文章类别(带有文章数量的类别列表)*/
 export function getCategoryList(params) {
     return request({
-        url: process.env.GATEWAY_API + '/portal/article/getCategoryList',
+        url: '/portal/article/getCategoryList',
         method: 'get',
         params
     })
@@ -111,7 +111,7 @@ export function getCategoryList(params) {
 /**获取所有的标签*/
 export function getAllTag(params) {
     return request({
-        url: process.env.GATEWAY_API + '/tag/list',
+        url: '/tag/list',
         method: 'get',
         params
     })
@@ -120,7 +120,7 @@ export function getAllTag(params) {
 /**更新或者添加文章类别*/
 export function saveOrUpdateCategory(params) {
     return request({
-        url: process.env.GATEWAY_API + '/category/saveOrUpdateCategory',
+        url: '/category/saveOrUpdateCategory',
         method: 'post',
         data: params
     })
@@ -129,7 +129,7 @@ export function saveOrUpdateCategory(params) {
 /**删除文章类别*/
 export function deleteCategory(params) {
     return request({
-        url: process.env.GATEWAY_API + '/category/deleteCategory/' + params,
+        url: '/category/deleteCategory/' + params,
         method: 'post',
     })
 }
@@ -137,7 +137,7 @@ export function deleteCategory(params) {
 /**根据文章数量排序*/
 export function sortArticleByCount(params) {
     return request({
-        url: process.env.GATEWAY_API + '/category/sortByArticleCount',
+        url: '/category/sortByArticleCount',
         method: 'post',
         data: {}
     })
@@ -146,7 +146,7 @@ export function sortArticleByCount(params) {
 /**批量删除类别*/
 export function batchDeleteCategory(params) {
     return request({
-        url: process.env.GATEWAY_API + '/category/delete',
+        url: '/category/delete',
         method: 'post',
         data: params
     })

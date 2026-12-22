@@ -1,36 +1,35 @@
 package cn.qingweico.article.controller;
 
-import cn.qingweico.api.base.BaseController;
-import cn.qingweico.article.clients.UserBaseInfoClient;
+import cn.qingweico.core.base.BaseController;
 import cn.qingweico.article.service.ArticleDetailService;
 import cn.qingweico.article.service.ArticleService;
+import cn.qingweico.entity.Category;
+import cn.qingweico.entity.Favorites;
+import cn.qingweico.entity.User;
+import cn.qingweico.entity.model.CollectArticle;
+import cn.qingweico.entity.model.NewArticleBO;
 import cn.qingweico.enums.ArticleCoverType;
+import cn.qingweico.enums.ArticleAppointType;
 import cn.qingweico.enums.ArticleReviewStatus;
 import cn.qingweico.enums.YesOrNo;
-import cn.qingweico.exception.GraceException;
 import cn.qingweico.global.SysConst;
 import cn.qingweico.global.RedisConst;
-import cn.qingweico.pojo.Category;
-import cn.qingweico.pojo.Favorites;
-import cn.qingweico.pojo.bo.CollectBO;
-import cn.qingweico.pojo.bo.FavoritesBO;
-import cn.qingweico.pojo.bo.NewArticleBO;
-import cn.qingweico.pojo.vo.ArticleAdminVO;
-import cn.qingweico.pojo.vo.FavoritesVO;
-import cn.qingweico.pojo.vo.UserBasicInfoVO;
 import cn.qingweico.result.Result;
 import cn.qingweico.result.Response;
+import cn.qingweico.util.ArticleImages;
 import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.BeanUtils;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 import static java.util.stream.Collectors.toList;
@@ -54,28 +53,37 @@ public class ArticleController extends BaseController {
     @ApiOperation(value = "发布新文章或者修改文章", notes = "发布新文章或者修改文章", httpMethod = "POST")
     @PostMapping("/user/publishOrUpdate")
     public Result createArticle(@RequestBody @Valid NewArticleBO newArticleBO) {
+        if (ArticleImages.isTemporary(newArticleBO.getArticleCover())
+                || !ArticleImages.inlineImages(newArticleBO.getContent()).isEmpty()) {
+            return Result.error("请先上传文章图片, 不能使用内嵌图片或临时地址");
+        }
         String articleId = newArticleBO.getArticleId();
         // 添加文章
         if (StringUtils.isBlank(articleId)) {
-            if (newArticleBO.getArticleType().equals(ArticleCoverType.ONE_IMAGE.type)) {
+            LocalDateTime publishTime = newArticleBO.getPublishTime();
+            if (ArticleAppointType.TIMING.getVal().equals(newArticleBO.getIsAppoint())
+                    && (publishTime == null || !publishTime.isAfter(LocalDateTime.now(ZoneOffset.ofHours(8))))) {
+                return Result.error("请选择未来的预约发布时间");
+            }
+            if (newArticleBO.getArticleType().equals(ArticleCoverType.ONE_IMAGE.getVal())) {
                 if (StringUtils.isBlank(newArticleBO.getArticleCover())) {
                     return Result.r(Response.ARTICLE_COVER_NOT_EXIST_ERROR);
                 }
-            } else if (newArticleBO.getArticleType().equals(ArticleCoverType.WORDS.type)) {
+            } else if (newArticleBO.getArticleType().equals(ArticleCoverType.WORDS.getVal())) {
                 newArticleBO.setArticleCover(SysConst.EMPTY_STRING);
             }
 
             // 判断分类Id是否存在 (从缓存中取出数据)
-            String categoryJson = redisTemplate.get(RedisConst.REDIS_ARTICLE_CATEGORY);
+            String categoryJson = redisCache.get(RedisConst.REDIS_ARTICLE_CATEGORY);
             List<Category> categories = JsonUtils.jsonToList(categoryJson, Category.class);
             if (categories == null) {
                 return Result.r(Response.SYSTEM_ERROR);
             }
-            Category res = categories.stream()
-                    .filter(category -> category.getId().equals(newArticleBO.getCategoryId()))
-                    .collect(toList()).get(0);
+            Category category = categories.stream()
+                    .filter(e -> e.getId().equals(newArticleBO.getCategoryId()))
+                    .toList().get(0);
 
-            if (res == null) {
+            if (category == null) {
                 return Result.r(Response.ARTICLE_CATEGORY_NOT_EXIST_ERROR);
             }
             articleService.createArticle(newArticleBO);
@@ -90,17 +98,21 @@ public class ArticleController extends BaseController {
     @ApiOperation(value = "条件查询用户所有的文章", notes = "条件查询用户所有的文章", httpMethod = "GET")
     @GetMapping("/user/query")
     public Result queryUserArticles(@RequestParam String userId,
-                                    @RequestParam String keyword,
-                                    @RequestParam String categoryId,
-                                    @RequestParam Integer status,
-                                    @RequestParam Date startDate,
-                                    @RequestParam Date endDate,
+                                    @RequestParam(required = false) String keyword,
+                                    @RequestParam(required = false) String categoryId,
+                                    @RequestParam(required = false) Integer status,
+                                    @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
+                                    @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate,
                                     @RequestParam Integer page,
                                     @RequestParam Integer pageSize) {
 
 
         if (StringUtils.isBlank(userId)) {
             return Result.r(Response.ARTICLE_QUERY_PARAMS_ERROR);
+        }
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null || !userId.equals(user.getId())) {
+            return Result.r(Response.UNAUTHORIZED);
         }
         checkPagingParams(page, pageSize);
         PagedResult res = articleService.queryUserArticles(userId,
@@ -114,15 +126,15 @@ public class ArticleController extends BaseController {
         return Result.ok(res);
     }
 
-    @ApiOperation(value = "管理员查询用户的所有文章列表", notes = "管理员查询用户的所有文章列表", httpMethod = "GET")
+    @ApiOperation(value = "后台查询用户的所有文章列表", notes = "后台查询用户的所有文章列表", httpMethod = "GET")
     @GetMapping("/admin/query")
-    public Result query(@RequestParam String keyword,
-                        @RequestParam Integer status,
-                        @RequestParam String categoryId,
-                        @RequestParam String tagId,
-                        @RequestParam Integer deleteStatus,
-                        @RequestParam Date startDateStr,
-                        @RequestParam Date endDateStr,
+    public Result query(@RequestParam(required = false) String keyword,
+                        @RequestParam(required = false) Integer status,
+                        @RequestParam(required = false) String categoryId,
+                        @RequestParam(required = false) String tagId,
+                        @RequestParam(required = false) Integer deleteStatus,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date startDateStr,
+                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") Date endDateStr,
                         @RequestParam Integer page,
                         @RequestParam Integer pageSize) {
         checkPagingParams(page, pageSize);
@@ -135,16 +147,6 @@ public class ArticleController extends BaseController {
                 endDateStr,
                 page,
                 pageSize);
-        String toJson = JsonUtils.objectToJson(result.getRows());
-        List<ArticleAdminVO> articles = JsonUtils.jsonToList(toJson, ArticleAdminVO.class);
-        for (ArticleAdminVO articleAdminVO : articles) {
-            Map<String, Object> authorInfo = geAuthorInfo(articleAdminVO.getAuthorId());
-            articleAdminVO.setAuthorName((String) authorInfo.get(SysConst.AUTHOR_NAME));
-            articleAdminVO.setAuthorFace((String) authorInfo.get(SysConst.AUTHOR_FACE));
-            articleAdminVO.setFansCounts((Integer) authorInfo.get(SysConst.FANS_COUNTS));
-            articleAdminVO.setFollowCounts((Integer) authorInfo.get(SysConst.FOLLOW_COUNTS));
-        }
-        result.setRows(articles);
         return Result.ok(result);
     }
 
@@ -153,17 +155,17 @@ public class ArticleController extends BaseController {
     public Result doReview(String articleId, Integer passOrNot) {
         Integer pendingStatus;
         // 文章审核通过
-        if (YesOrNo.YES.type.equals(passOrNot)) {
-            pendingStatus = ArticleReviewStatus.SUCCESS.type;
+        if (YesOrNo.YES.getVal().equals(passOrNot)) {
+            pendingStatus = ArticleReviewStatus.APPROVED.getVal();
         }
         // 文章审核不通过
-        else if (YesOrNo.NO.type.equals(passOrNot)) {
-            pendingStatus = ArticleReviewStatus.FAILED.type;
+        else if (YesOrNo.NO.getVal().equals(passOrNot)) {
+            pendingStatus = ArticleReviewStatus.FAILED.getVal();
         } else {
             return Result.r(Response.ARTICLE_REVIEW_ERROR);
         }
         articleService.updateArticleStatus(articleId, pendingStatus);
-        if (YesOrNo.YES.type.equals(passOrNot)) {
+        if (YesOrNo.YES.getVal().equals(passOrNot)) {
             return Result.r(Response.ARTICLE_REVIEW_PASS);
         } else {
             return Result.r(Response.ARTICLE_REVIEW_FAIL);
@@ -209,68 +211,40 @@ public class ArticleController extends BaseController {
     @GetMapping("getFavorites")
     @ApiOperation(value = "获取我的收藏夹", notes = "获取我的收藏夹", httpMethod = "GET")
     public Result getFavorites(@RequestParam String userId) {
-        List<Favorites> favoriteList = articleDetailService.getFavoritesByUserId(userId);
-        List<FavoritesVO> result = new ArrayList<>();
-        for (Favorites favorite : favoriteList) {
-            FavoritesVO favoritesVO = new FavoritesVO();
-            BeanUtils.copyProperties(favorite, favoritesVO);
-            String favoritesId = favorite.getId();
-            // 获取用户每个收藏夹收藏文章的数量
-            String userFavoritesCollectCountsKey = RedisConst.REDIS_ARTICLE_COLLECT_COUNTS +
-                    SysConst.SYMBOL_COLON + userId +
-                    SysConst.SYMBOL_HYPHEN + favoritesId;
-            favoritesVO.setFavoritesCollectCount(getCountsFromRedis(userFavoritesCollectCountsKey));
-            result.add(favoritesVO);
+        return Result.ok(articleDetailService.getFavoritesByUserId(userId, null));
+    }
+
+    @GetMapping("favorites/{favoritesId}/articles")
+    @ApiOperation(value = "查看收藏夹中的文章", notes = "按收藏顺序倒序查询当前用户收藏夹中的文章", httpMethod = "GET")
+    public Result favoriteArticles(@PathVariable String favoritesId,
+                                   @RequestParam(defaultValue = "1") Integer page,
+                                   @RequestParam(defaultValue = "10") Integer pageSize) {
+        User user = getLoginUser(User.class, RedisConst.REDIS_USER_TOKEN, RedisConst.REDIS_USER_INFO);
+        if (user == null || StringUtils.isBlank(user.getId())) {
+            return Result.r(Response.TICKET_INVALID);
         }
-        return Result.ok(result);
+        checkPagingParams(page, pageSize);
+        if (pageSize > 100) {
+            return Result.r(Response.REQUEST_PARAM_ERROR);
+        }
+        return Result.ok(articleDetailService.getFavoriteArticles(user.getId(), favoritesId, page, pageSize));
     }
 
     @PostMapping("alterFavorites")
     @ApiOperation(value = "修改收藏夹信息", notes = "修改收藏夹信息", httpMethod = "POST")
-    public Result alterFavorites(@RequestBody @Valid FavoritesBO favoritesBO) {
-        articleDetailService.editFavorites(favoritesBO);
+    public Result alterFavorites(@RequestBody @Valid Favorites favorites) {
+        articleDetailService.editFavorites(favorites);
         return Result.r(Response.ALERT_SUCCESS);
     }
 
     @PostMapping("deleteFavorites")
     @ApiOperation(value = "删除收藏夹", notes = "删除收藏夹", httpMethod = "POST")
-    public Result deleteFavorites(@RequestBody @Valid CollectBO collectBO) {
-        String favorites = collectBO.getFavoritesId();
+    public Result deleteFavorites(@RequestBody @Valid CollectArticle collectArticle) {
+        String favorites = collectArticle.getFavoritesId();
         if (StringUtils.isBlank(favorites)) {
             return Result.error();
         }
-        articleDetailService.deleteFavorites(collectBO);
+        articleDetailService.deleteFavorites(collectArticle);
         return Result.r(Response.DELETE_SUCCESS);
-    }
-
-    @Resource
-    private UserBaseInfoClient client;
-
-    public UserBasicInfoVO getUserBasicInfoClient(String id) {
-        UserBasicInfoVO userBasicInfo;
-        Result result = client.getUserBasicInfo(id);
-        if (result.getData() != null) {
-            String userJson = JsonUtils.objectToJson(result.getData());
-            userBasicInfo = JsonUtils.jsonToPojo(userJson, UserBasicInfoVO.class);
-        } else {
-            userBasicInfo = new UserBasicInfoVO();
-        }
-        return userBasicInfo;
-    }
-
-
-    public Map<String, Object> geAuthorInfo(String authorId) {
-        Map<String, Object> map = new HashMap<>(4);
-        UserBasicInfoVO userBasicInfo = getUserBasicInfoClient(authorId);
-        if (StringUtils.isNotBlank(userBasicInfo.getId())) {
-            map.put(SysConst.AUTHOR_NAME, userBasicInfo.getNickname());
-            map.put(SysConst.AUTHOR_FACE, userBasicInfo.getFace());
-            map.put(SysConst.FOLLOW_COUNTS, userBasicInfo.getMyFollowCounts());
-            map.put(SysConst.FANS_COUNTS, userBasicInfo.getMyFansCounts());
-        } else {
-            GraceException.error(Response.SYSTEM_ERROR);
-            log.error("用户服务不可用");
-        }
-        return map;
     }
 }

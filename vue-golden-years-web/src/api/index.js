@@ -21,8 +21,9 @@ export function getWebConfig(params) {
 /**归档时间列表*/
 export function getArchiveTimeList(userId) {
     return request({
-        url: process.env.GATEWAY_API + '/portal/article/getArchiveTimeList?userId=' + userId,
+        url: process.env.GATEWAY_API + '/portal/article/getArchiveTimeList',
         method: 'get',
+        params: {userId}
     })
 }
 

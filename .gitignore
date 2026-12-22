@@ -1,5 +1,6 @@
 /target/
 /temp/
+/log/
 !.mvn/wrapper/maven-wrapper.jar
 
 ### STS ###

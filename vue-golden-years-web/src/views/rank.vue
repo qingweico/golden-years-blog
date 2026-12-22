@@ -1,6 +1,5 @@
 <template>
-  <article style="margin-left: 200px; width: 100%">
-    <div class="blank"></div>
+  <article class="portal-rank">
     <!--blog context begin-->
     <div class="blogs_box">
       <div
@@ -11,10 +10,10 @@
         <h3 class="blog_title">
           <a href="javascript:void(0);" @click="goToDetail(item)" v-html="item.title"></a>
         </h3>
-        <span class="blog_pic">
-          <a href="javascript:void(0);" @click="goToDetail(item)" title>
-             <div class="top-left-text" :class="[index === 0 ? 'first' :
-             index === 1 ? 'second' : index === 2 ? 'third' : '']">{{ index + 1 }}</div>
+        <span class="rank-visual">
+          <a href="javascript:void(0);" @click="goToDetail(item)" :title="item.title">
+            <span class="rank-number" :class="[index === 0 ? 'first' :
+             index === 1 ? 'second' : index === 2 ? 'third' : '']">{{ index + 1 }}</span>
             <img v-if="item.articleCover" :src="item.articleCover" alt>
           </a>
         </span>
@@ -321,29 +320,55 @@ export default {
   margin-right: 2px;
 }
 
-.top-left-text {
-  z-index: 10;
-  font-size: 22px;
-  width: 50px;
-  height: 50px;
-  color: white;
-  font-weight: bold;
-  margin: auto;
-  text-align: center;
+.portal-rank .blogs_box {
+  float: none;
+  width: 100%;
+  margin: 0;
+}
+.portal-rank .blogs {
+  --rank-badge-size: clamp(62px, 8vw, 94px);
+  position: relative;
+  min-height: calc(var(--rank-badge-size) + 10px);
+}
+.portal-rank .blog_title {
+  padding-right: calc(var(--rank-badge-size) + 6px);
+  overflow-wrap: anywhere;
+}
+.rank-visual {
+  float: right;
+  margin: 0 0 8px 14px;
+}
+.rank-visual img { margin-top: calc(var(--rank-badge-size) - 30px); }
+.rank-visual a {
+  display: grid;
+  justify-items: end;
+}
+.rank-visual img {
+  grid-area: 1 / 1;
+  width: clamp(76px, 17vw, 190px);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--portal-radius);
+}
+.rank-number {
   position: absolute;
-  background: #7b859a;
-  line-height: 50px;
+  inset: 6px 6px auto auto;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: var(--rank-badge-size);
+  min-height: var(--rank-badge-size);
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 2px solid var(--surface);
+  border-radius: var(--portal-radius);
+  background: #283344;
+  color: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 16%);
+  font: 800 clamp(34px, 5vw, 56px)/1 var(--heading);
+  font-variant-numeric: tabular-nums;
 }
-
-.first {
-  background: #FFEB73;
-}
-
-.second {
-  background: #ADD8EF;
-}
-
-.third {
-  background: #F7C1AB;
-}
+.rank-number.first { background: #ffe192; color: #513708; }
+.rank-number.second { background: #dce7f3; color: #263d58; }
+.rank-number.third { background: #f3cfb6; color: #572f20; }
 </style>

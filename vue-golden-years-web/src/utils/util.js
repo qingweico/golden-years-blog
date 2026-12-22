@@ -182,7 +182,7 @@ export function cssExpand(css, id) {
 }
 
 
-/** 用于js增强事件，运行JS代码，可以传参 */
+/** 用于js增强事件, 运行JS代码, 可以传参 */
 // options 所需参数：
 //    参数名         类型            说明
 //    vm             VueComponent    vue实例
@@ -197,7 +197,7 @@ export function jsExpand(options = {}) {
         window[windowKeyName] = {}
     }
 
-    // 随机生成JS增强的执行id，防止冲突
+    // 随机生成JS增强的执行id, 防止冲突
     let id = randomString(16, 'qwertyuioplkjhgfdsazxcvbnm'.toUpperCase())
     // 封装按钮点击事件
     let code = `

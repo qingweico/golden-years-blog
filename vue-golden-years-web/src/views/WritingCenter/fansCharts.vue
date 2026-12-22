@@ -16,19 +16,19 @@
 
 
 
-          <div id="manPercent" class="sex-man-line" style="width: 60%"></div>
-          <div id="womanPercent" class="sex-woman-line" style="width: 40%;"></div>
+          <div id="manPercent" class="sex-man-line" :style="{ width: getPercent(manCounts / totalFans) + '%' }"></div>
+          <div id="womanPercent" class="sex-woman-line" :style="{ width: getPercent(womanCounts / totalFans) + '%' }"></div>
         </div>
 
         <div class="sex-block-wrapper">
-          <div class="sex-all-counts">总粉丝数：{{ manCounts + womanCounts }}人</div>
+          <div class="sex-all-counts">总粉丝数：{{ totalFans }}人</div>
           <div class="sex-man-counts">
             <div class="sex-man-block"></div>
-            男性：{{ manCounts }}人,占比 {{ getPercent(manCounts / (manCounts + womanCounts)) }}%
+            男性：{{ manCounts }}人,占比 {{ getPercent(manCounts / totalFans) }}%
           </div>
           <div class="sex-woman-counts">
             <div class="sex-woman-block"></div>
-            女性：{{ womanCounts }}人,占比 {{ getPercent(womanCounts / (manCounts + womanCounts)) }}%
+            女性：{{ womanCounts }}人,占比 {{ getPercent(womanCounts / totalFans) }}%
           </div>
         </div>
       </div>
@@ -61,6 +61,7 @@ export default {
     return {
       manCounts: 0,
       womanCounts: 0,
+      totalFans: 0,
       userInfo: {},
     }
   },
@@ -84,17 +85,12 @@ export default {
       let params = new URLSearchParams();
       params.append("userId", this.userInfo.id);
       queryRatio(params).then(res => {
-        let manCounts = res.data.manCounts;
-        let womanCounts = res.data.womanCounts;
-
+        const counts = res.data || {};
+        const manCounts = Number(counts.man) || 0;
+        const womanCounts = Number(counts.woman) || 0;
         this.manCounts = manCounts;
         this.womanCounts = womanCounts;
-
-        let manPercent = this.getPercent(manCounts / (manCounts + womanCounts)) + "%";
-        $("#manPercent").css({width: manPercent});
-        let womanPercent = this.getPercent(womanCounts / (manCounts + womanCounts)) + "%";
-        $("#womanPercent").css({width: womanPercent});
-
+        this.totalFans = counts.total == null ? manCounts + womanCounts : (Number(counts.total) || 0);
         // 初始化图表
         this.createHistogram(manCounts, womanCounts);
         this.createPie(manCounts, womanCounts);
@@ -102,7 +98,7 @@ export default {
     },
     // 转换百分数
     getPercent(number) {
-      if (isNaN(number)) {
+      if (!Number.isFinite(number)) {
         return 0;
       }
       return Number(number * 100).toFixed(2)
@@ -131,7 +127,7 @@ export default {
         yAxis: {},
         series: [{
           type: 'bar',
-          data: [manCounts, womanCounts, manCounts + womanCounts]
+          data: [manCounts, womanCounts, this.totalFans]
         }]
       };
       // 使用刚指定的配置项和数据显示图表

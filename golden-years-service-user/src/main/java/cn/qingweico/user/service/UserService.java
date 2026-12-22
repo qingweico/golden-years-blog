@@ -1,17 +1,19 @@
 package cn.qingweico.user.service;
 
+import cn.qingweico.entity.User;
+import cn.qingweico.entity.model.UserInfoBO;
 import cn.qingweico.enums.UserStatus;
-import cn.qingweico.pojo.User;
-import cn.qingweico.pojo.bo.UserInfoBO;
 import cn.qingweico.util.PagedResult;
+import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * @author zqw
  * @date 2021/9/6
  */
-public interface UserService {
+public interface UserService extends IService<User> {
     /**
      * 查询所有用户
      * 根据条件进行筛选
@@ -26,7 +28,7 @@ public interface UserService {
      * @return 用户列表
      */
     PagedResult queryUserList(String nickname,
-                              Integer status,
+                              String status,
                               String mobile,
                               Date startDate,
                               Date endDate,
@@ -35,20 +37,20 @@ public interface UserService {
 
 
     /**
-     * 冻结或者解冻用户
+     * 更改用户状态
      *
      * @param userId   用户id
      * @param doStatus doStatus
      */
-    void freezeUserOrNot(String userId, Integer doStatus);
+    void changeUserStatus(String userId, String doStatus);
 
     /**
-     * 判断用户是否存在, 存在则返回user信息
+     * 判断手机是否存在
      *
      * @param mobile 用户手机号
-     * @return user
+     * @return 用户信息
      */
-    User queryMobileIsPresent(String mobile);
+    User queryUserByMobile(String mobile);
 
     /**
      * 创建用户 新增一条用户记录到数据库
@@ -88,14 +90,14 @@ public interface UserService {
      * @param user  user
      * @param token token
      */
-    void doSaveUserAuthToken(User user, String token);
+    void saveUserToken(User user, String token);
 
     /**
      * 保存用户登录日志
      *
      * @param userId 用户id
      */
-    void doSaveLoginLog(String userId);
+    void saveLoginLog(String userId);
 
     /**
      * 重置用户密码
@@ -106,7 +108,8 @@ public interface UserService {
 
     /**
      * 更新用户密码
-     *
+     * @param userId 用户ID
+     * @param newPassword 新的密码
      */
     void alterPwd(String userId, String newPassword);
 
@@ -120,9 +123,12 @@ public interface UserService {
 
     /**
      * 获取全站用户的数量
-     * {@link UserStatus} 只获取已激活和冻结的用户
+     * {@link UserStatus}
      *
      * @return {@code Integer} 全站用户的数量
      */
     Integer queryUserCounts();
+
+
+    List<User> queryAllUser();
 }

@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.qingweico.article.mapper.HistoryMapper">
-	<resultMap id="BaseResultMap" type="cn.qingweico.pojo.Article">
+	<resultMap id="BaseResultMap" type="cn.qingweico.entity.History">
 		<id column="id" jdbcType="VARCHAR" property="id"/>
 		<result column="user_id" jdbcType="VARCHAR" property="userId"/>
 		<result column="article_id" jdbcType="VARCHAR" property="articleId"/>
 		<result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
 	</resultMap>
+	<insert id="upsertVisit">
+		INSERT INTO gy_history (id, user_id, article_id, create_time)
+		VALUES (#{id}, #{userId}, #{articleId}, #{createTime})
+		ON DUPLICATE KEY UPDATE create_time = GREATEST(COALESCE(create_time, #{createTime}), #{createTime})
+	</insert>
 	<delete id="deleteHistoryByTime">
-		delete t_history where id = #{userId} and create_time &lt;= #{time}
+		delete from gy_history where user_id = #{userId} and create_time &lt;= #{time}
 	</delete>
 
 </mapper>

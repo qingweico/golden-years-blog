@@ -1,5 +1,7 @@
 package cn.qingweico.result;
 
+import cn.qingweico.global.HttpStatus;
+
 /**
  * 统一响应状态信息
  *
@@ -13,7 +15,6 @@ public enum Response {
     SUCCESS(200, true, "操作成功!"),
     LOGIN_SUCCESS(200, true, "登陆成功!"),
     LOGOUT_SUCCESS(200, true, "退出成功!"),
-    WELCOME(200, true, "见到你真的很高兴! 您的信息未完善,待完善后方可进行发文、评论等操作!"),
     DELETE_SUCCESS(200, true, "删除成功!"),
     ACCOUNT_ILLEGAL(200, true, "您的账号因违规操作被封!"),
     APPEND_SUCCESS(200, true, "添加成功!"),
@@ -21,8 +22,9 @@ public enum Response {
     UPDATE_SUCCESS(200, true, "信息更新成功!"),
     UPLOAD_SUCCESS(200, true, "图片上传成功!"),
     SMS_SEND_SUCCESS(200, true, "短信已发送至您手机,请查看!"),
-    FREEZE_SUCCESS(200, true, "已冻结该用户!"),
-    ACTIVATE_SUCCESS(200, true, "已激活该用户!"),
+    DISABLE_SUCCESS(200, true, "已禁用该用户!"),
+    AVAILABLE_SUCCESS(200, true, "已启用该用户!"),
+    DISABLE_USER(200, true, "该用户已被禁用!"),
     RESET_PASSWORD_SUCCESS(200, true, "重置密码成功!"),
     ALTER_MOBILE_SUCCESS(200, true, "手机号码修改成功!"),
     FACE_PASS(200, true, "人脸识别成功!"),
@@ -63,9 +65,8 @@ public enum Response {
     FILE_UPLOAD_FAILED(511, false, "文件上传失败!"),
     FILE_FORMATTER_FAILED(512, false, "文件图片格式不支持!"),
     ILLEGAL_MOBILE_NUMBER_FORMAT(513, false, "手机号码格式错误!"),
-    FILE_MAX_SIZE_ERROR(514, false, "仅支持2MB大小以下的图片上传!"),
+    FILE_MAX_SIZE_ERROR(514, false, "上传文件超过允许的大小"),
     FILE_NOT_EXIST_ERROR(515, false, "你所查看的文件不存在!"),
-    USER_STATUS_ERROR(516, false, "用户状态参数出错!"),
     USER_NOT_EXIST_ERROR(517, false, "用户不存在!"),
     INCORRECT_INFORMATION(518, false, "请检查您的信息!"),
     AUTH_FAIL(519, false, "用户不存在或者密码错误!"),
@@ -83,20 +84,16 @@ public enum Response {
     SYSTEM_CLASS_CAST(548, false, "系统错误,类型强制转换错误!"),
     SYSTEM_PARSER_ERROR(549, false, "系统错误,解析出错!"),
 
-    // admin 管理系统 56x ~ 57x
+    // 管理系统 56x ~ 57x
     CATEGORY_EXIST_ERROR(560, false, "文章分类已存在,请换一个分类名!"),
-    ADMIN_USERNAME_NULL_ERROR(561, false, "用户名不能为空!"),
-    SYS_USERNAME_EXIST_ERROR(562, false, "用户名已存在!"),
+    USERNAME_EMPTY_ERROR(561, false, "用户名不能为空!"),
     ADMIN_MOBILE_IS_PRESENT(563, false, "手机号已存在!"),
-    ADMIN_PASSWORD_ERROR(564, false, "密码错误!"),
-    SYS_USER_CREATE_ERROR(565, false, "添加系统用户失败!"),
-    ADMIN_PASSWORD_NULL_ERROR(566, false, "密码不能为空!"),
-    ADMIN_NOT_EXIT_ERROR(567, false, "管理员不存在或密码错误!"),
-    ADMIN_FACE_NULL_ERROR(568, false, "人脸信息不能为空!"),
-    ADMIN_FACE_LOGIN_ERROR(569, false, "人脸识别失败,请重试!"),
+    SYS_USER_NOT_EXIT(567, false, "该用户不存在!"),
+    FACE_EMPTY_ERROR(568, false, "人脸信息不能为空!"),
+    FACE_LOGIN_ERROR(569, false, "人脸识别失败,请重试!"),
     ADMIN_EMAIL_IS_PRESENT(570, false, "邮箱已存在!"),
-    ADMIN_IS_NOT_PRESENT(571, false, "管理员不存在!"),
-    ADMIN_FACE_LOGIN_NOT_ENABLE(572, false, "人脸登录未开启!"),
+    FACE_LOGIN_NOT_ENABLE(572, false, "人脸登录未开启!"),
+    ACCOUNT_LOCKED(573, false, "密码输错次数过多, 已被锁定30分钟!"),
 
     // 创作中心 58x
     ARTICLE_COVER_NOT_EXIST_ERROR(580, false, "文章封面不存在,请选择一个!"),
@@ -108,6 +105,7 @@ public enum Response {
     ARTICLE_REVIEW_ERROR(586, false, "文章审核出错!"),
     ARTICLE_NOT_EXIST(587, false, "文章不存在!"),
     CHECK_INFO(588, false, "请检查您输入的信息!"),
+    COMMENT_IMAGE_INVALID(589, false, "评论图片无效, 请重新上传"),
 
 
     // 系统错误,未预期的错误 55x
@@ -122,10 +120,18 @@ public enum Response {
     FACE_VERIFY_LOGIN_ERROR(601, false, "人脸登录失败!"),
 
 
-    // else
+    // other
     CANNOT_FOLLOW_ONESELF(602, false, "不能对自己进行此操作!"),
     SMS_CODE_NULL(603, false, "请输入手机验证码!"),
-    MOBILE_NULL(604, false, "请输入您的手机号!");
+    MOBILE_NULL(604, false, "请输入您的手机号!"),
+
+    TOKEN_EXPIRATION(605, false, "Token已过期!"),
+
+    // 权限相关
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, false, "认证失败, 无权访问");
+
+
+
 
 
     /**

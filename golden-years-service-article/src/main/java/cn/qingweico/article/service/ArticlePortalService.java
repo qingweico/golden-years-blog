@@ -1,13 +1,13 @@
 package cn.qingweico.article.service;
 
-import cn.qingweico.pojo.Article;
-import cn.qingweico.pojo.Category;
-import cn.qingweico.pojo.Tag;
-import cn.qingweico.pojo.vo.ArticleDetailVO;
-import cn.qingweico.pojo.vo.CategoryVO;
+import cn.qingweico.entity.Article;
+import cn.qingweico.entity.Category;
+import cn.qingweico.entity.model.ArticleDetail;
 import cn.qingweico.util.PagedResult;
 
+import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -67,7 +67,7 @@ public interface ArticlePortalService {
      * @param articleId 文章id
      * @return ArticleDetailVO
      */
-    ArticleDetailVO queryDetail(String articleId);
+    ArticleDetail queryDetail(String articleId);
 
     /**
      * 查询首页每个类别下文章的数目
@@ -85,24 +85,20 @@ public interface ArticlePortalService {
     List<Category> queryCategoryList();
 
     /**
-     * 首页查询带有文章数量的文章类别列表
-     *
-     * @return List<CategoryVO>
+     * 查询带有文章数量的分类列表 
      */
-
-    List<CategoryVO> getCategoryListWithArticleCount();
+    List<Map<String, Object>> getCategoryListWithArticleCount();
 
     /**
      * 根据时间范围归类文章
      *
-     * @param yearAndMonth 年份和月份
+     * @param month    年份和月份
+     * @param userId   作者 ID, 可为空
      * @param page         起始查询页面
      * @param pageSize     每页查询的数量
      * @return PagedGridResult
      */
-    PagedResult getArticleListByTime(String yearAndMonth,
-                                     Integer page,
-                                     Integer pageSize);
+    PagedResult getArticleListByTime(YearMonth month, String userId, Integer page, Integer pageSize);
 
 
     /**
@@ -136,12 +132,4 @@ public interface ArticlePortalService {
                                              String categoryId,
                                              Integer page,
                                              Integer pageSize);
-
-    /**
-     * 获取文章的标签
-     *
-     * @param article Article
-     * @return List<Tag>
-     */
-    List<Tag> getTagList(Article article);
 }

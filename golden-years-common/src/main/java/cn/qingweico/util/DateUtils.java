@@ -7,6 +7,8 @@ import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -85,8 +87,8 @@ public final class DateUtils {
         if (month > 12) {
             month = month - 12;
         }
-
-        int year = (int) (C - 4715); //(if Month is January or February) or C-4716 (otherwise)
+        //(if Month is January or February) or C-4716 (otherwise)
+        int year = (int) (C - 4715);
 
         if (month > 2) {
             year--;
@@ -94,7 +96,8 @@ public final class DateUtils {
 
         Calendar c = Calendar.getInstance();
         c.set(Calendar.YEAR, year);
-        c.set(Calendar.MONTH, month - 1); // damn 0 offsets
+        // damn 0 offsets
+        c.set(Calendar.MONTH, month - 1);
         c.set(Calendar.DATE, day);
 
         return c.getTime();
@@ -157,7 +160,7 @@ public final class DateUtils {
         calEnd.setTime(dEnd);
         // 测试此日期是否在指定日期之后
         while (dEnd.after(calBegin.getTime())) {
-            // 根据日历的规则，为给定的日历字段添加或减去指定的时间量
+            // 根据日历的规则, 为给定的日历字段添加或减去指定的时间量
             calBegin.add(Calendar.DAY_OF_MONTH, 1);
             lDate.add(sd.format(calBegin.getTime()));
         }
@@ -172,7 +175,7 @@ public final class DateUtils {
      */
     public static String dateTimeToStr(Date dateTime) {
 
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        SimpleDateFormat format = new SimpleDateFormat(DATETIME_PATTERN);
         return format.format(dateTime);
     }
 
@@ -309,7 +312,7 @@ public final class DateUtils {
             } else {
                 df = new SimpleDateFormat(format);
             }
-            // setLenient avoids allowing dates like 9/32/2001
+            // setLenient avoids allowing dates like "9/32/2001"
             // which would otherwise parse to 10/2/2001
             df.setLenient(false);
             return df.parse(dateText);
@@ -486,7 +489,7 @@ public final class DateUtils {
      * @return static
      */
     public static Date getDate(String date, int day) {
-        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        SimpleDateFormat formatter = new SimpleDateFormat(DATETIME_PATTERN);
         Calendar cal = Calendar.getInstance();
         try {
             Date beforeDate = formatter.parse(date);
@@ -798,8 +801,12 @@ public final class DateUtils {
                 return pos.getIndex() <= sdf.format(date).length();
             }
         } catch (Exception e) {
-            e.printStackTrace();
             return false;
         }
+    }
+
+    public static LocalDateTime nowDateTime() {
+        String format = LocalDateTime.now().format(DateTimeFormatter.ofPattern(DATETIME_PATTERN));
+        return LocalDateTime.parse(format, DateTimeFormatter.ofPattern(DATETIME_PATTERN));
     }
 }

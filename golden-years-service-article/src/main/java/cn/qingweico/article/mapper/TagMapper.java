@@ -1,14 +1,13 @@
 package cn.qingweico.article.mapper;
 
-import cn.qingweico.api.mapper.CommonMapper;
-import cn.qingweico.pojo.Tag;
+import cn.qingweico.entity.Tag;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.springframework.stereotype.Repository;
 
 /**
  * @author zqw
- * @date 2021/9/13
+ * @date 2026/11/28
  */
 @Repository
-public interface TagMapper extends CommonMapper<Tag> {
-
+public interface TagMapper extends BaseMapper<Tag> {
 }

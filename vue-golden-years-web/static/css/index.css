@@ -134,7 +134,7 @@ header {
 }
 
 .logo a {
-    color: #920784;
+    color: #1a1a1a;
 }
 
 nav {
@@ -258,15 +258,15 @@ nav {
 }
 
 #star_list li a:hover, #star_list #selected {
-    color: #920784;
+    color: #1a1a1a;
 }
 
 #star_list .el-dropdown-link:hover {
-    color: #920784;
+    color: #1a1a1a;
 }
 
 #star_list li.selected > a {
-    color: #920784;
+    color: #1a1a1a;
 }
 
 #star_list .sub li a:hover {
@@ -359,7 +359,7 @@ nav {
     width: 12px;
     height: 12px;
     border: 1px solid #666;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
 }
 
 .search_ico span::after {
@@ -368,7 +368,7 @@ nav {
     width: 12px;
     height: 4px;
     background: #666;
-    border-radius: 5px 0 0 5px;
+    border-radius: var(--portal-radius) 0 0 var(--portal-radius);
     -webkit-transform: rotate(225deg);
     -moz-transform: rotate(225deg);
     -ms-transform: rotate(225deg);
@@ -437,7 +437,6 @@ footer {
     width: 100%;
     background: #333;
     color: #a5a4a4;
-    text-shadow: #000 0.1em 0.1em 0.1em;
     text-align: center;
     padding: 20px 0;
     clear: both;
@@ -652,7 +651,7 @@ footer p {
     font-size: 12px;
     display: block;
     color: #FFF;
-    border-radius: 3px;
+    border-radius: var(--portal-radius);
 }
 
 .toppic li:hover i {
@@ -713,7 +712,7 @@ footer p {
 }
 
 .blogs .blog_title a:hover {
-    color: #920784;
+    color: #1a1a1a;
 }
 
 .blogs .blog_summary {
@@ -929,7 +928,7 @@ footer p {
 }
 
 .side_news li a:hover {
-    color: #920784;
+    color: #1a1a1a;
 }
 
 .side_news i {
@@ -985,7 +984,7 @@ footer p {
     float: left;
     padding: 3px 11px;
     margin: 10px 10px 0 0;
-    border-radius: 8px;
+    border-radius: var(--portal-radius);
     -moz-transition: all .5s ease;
     -webkit-transition: all .5s ease;
     -ms-transition: all .5s ease;
@@ -1036,8 +1035,6 @@ footer p {
 }
 
 .cloud ul a:hover {
-    border-radius: 0;
-    text-shadow: #000 1px 1px 1px;
     cursor: pointer;
 }
 
@@ -1058,7 +1055,7 @@ footer p {
     color: #000
 }
 
-/*·ÖÒ³*/
+/*ï¿½ï¿½Ò³*/
 
 .paged {
     text-align: center;
@@ -1116,7 +1113,7 @@ h1.t_nav {
 }
 
 .n2 {
-    background: #920784;
+    background: #1a1a1a;
 }
 
 .sidebar .about {
@@ -1293,7 +1290,7 @@ h1.t_nav {
 }
 
 .time_box li:hover a:after {
-    background: #920784
+    background: #1a1a1a
 }
 
 .time_box li:hover span {
@@ -1428,14 +1425,14 @@ h1.t_nav {
     line-height: 24px;
     width: 100%;
     background: #FFF;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
     overflow: hidden;
     margin: 20px 0
 }
 
 .nextinfo p {
     padding: 4px 10px;
-    border-radius: 5px;
+    border-radius: var(--portal-radius);
 }
 
 .nextinfo a:hover {
@@ -1446,10 +1443,10 @@ h1.t_nav {
 .digit {
     float: left;
     width: 140px;
-    background: #920784;
+    background: #1a1a1a;
     color: #fff;
     box-shadow: 1px 2px 6px 0 rgba(0, 0, 0, .2);
-    border-radius: 3px;
+    border-radius: var(--portal-radius);
     line-height: 40px;
     text-align: center;
     margin: auto auto auto 20%;
@@ -1472,9 +1469,9 @@ h1.t_nav {
     margin-left: 40px;
     width: 140px;
     color: #fff;
-    background: #920784;
+    background: #1a1a1a;
     box-shadow: 1px 2px 6px 0 rgba(0, 0, 0, .2);
-    border-radius: 3px;
+    border-radius: var(--portal-radius);
     line-height: 40px;
     text-align: center;
 }
@@ -1486,7 +1483,7 @@ h1.t_nav {
 .otherlink, .xzsm, .ffsm {
     width: 100%;
     background: #FFF;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
     overflow: hidden;
     margin: 20px 0
 }
@@ -1523,7 +1520,7 @@ h1.t_nav {
 .news_pl {
     width: 100%;
     background: #FFF;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
     overflow: hidden;
     margin: 20px 0;
     min-height: 360px
@@ -1548,7 +1545,7 @@ h1.t_nav {
     display: block;
     line-height: 40px;
     height: 40px;
-    background: #920784;
+    background: #1a1a1a;
     width: 100px;
     text-align: center;
 }
@@ -1596,8 +1593,7 @@ h1.t_nav {
     background: #f6f6f6;
     margin: 5px 0;
     padding-left: 10px;
-    border-radius: 5px;
-    text-shadow: rgba(255, 255, 255, 0.3) 0 1px 0;
+    border-radius: var(--portal-radius);
 }
 
 .ab_box .avatar {
@@ -1619,7 +1615,7 @@ h1.t_nav {
 
 .meandblog {
     padding: 20px;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
     overflow: hidden;
     margin: 0 0 20px 0;
 }
@@ -1629,9 +1625,8 @@ h1.t_nav {
     line-height: 30px;
     margin: 5px 0;
     padding: 0 0 0 10px;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
     border-top: 2px solid #e2e2e2;
-    text-shadow: #eae7e7 0 0 1px;
 }
 
 .meandblog li a:hover {
@@ -1655,7 +1650,7 @@ h1.t_nav {
     width: 430px;
     padding: 40px 10px;
     background: #fff url(../images/tbg.jpg) no-repeat left top 30px;;
-    border-radius: 10px;
+    border-radius: var(--portal-radius);
     position: fixed;
     z-index: 1000;
     left: 50%;
@@ -1694,7 +1689,7 @@ h1.t_nav {
 }
 
 
-/*¹éµµÒ³Ãæ*/
+/*ï¿½éµµÒ³ï¿½ï¿½*/
 .sortBox .time {
     float: left;
     width: 17%;
@@ -1713,7 +1708,7 @@ h1.t_nav {
     overflow-y: auto;
 }
 
-/*´´×÷ÖÐÐÄ*/
+/*ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½*/
 .main-page {
     width: 980px;
     margin-left: 20px;
@@ -1726,7 +1721,7 @@ h1.t_nav {
 }
 
 .title-word {
-    color: #920784;
+    color: #1a1a1a;
     font-size: 20px;
 }
 
@@ -2079,7 +2074,7 @@ h1.t_nav {
     }
 
 
-    /*¹éµµÒ³Ãæ*/
+    /*ï¿½éµµÒ³ï¿½ï¿½*/
     .sortBox .time {
         float: left;
         width: 20%;
@@ -2330,7 +2325,7 @@ h1.t_nav {
         display: none
     }
 
-    /*¹éµµÒ³Ãæ*/
+    /*ï¿½éµµÒ³ï¿½ï¿½*/
     .sortBox .time {
         float: left;
         width: 34%;
