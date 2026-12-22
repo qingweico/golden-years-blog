@@ -5,8 +5,11 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import cn.qingweico.enums.ArticleReviewStatus;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.*;
 import lombok.experimental.Accessors;
+
+import java.time.LocalDateTime;
 
 /**
  * @author zqw
@@ -52,6 +55,10 @@ public class Article extends BaseEntity {
      * 是否是预约定时发布的文章; 1: 预约(定时)发布, 0: 即时发布(在预约时间到点的时候, 把1改为0, 则发布)
      */
     private Integer isAppoint;
+
+    /** 作者选择的预约发布时间*/
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime publishTime;
 
     /**
      * 文章状态 {@link ArticleReviewStatus}

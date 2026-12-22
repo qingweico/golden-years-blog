@@ -245,7 +245,7 @@ export default {
         this.editDialog = false
         this.loadFolders()
       } catch {
-        // 表单校验和请求拦截器会显示失败原因。
+        // 表单校验和请求拦截器会显示失败原因
       } finally {
         this.saving = false
       }
@@ -259,7 +259,7 @@ export default {
         this.deleteDialog = false
         this.loadFolders()
       } catch {
-        // 请求拦截器会显示失败原因。
+        // 请求拦截器会显示失败原因
       } finally {
         this.deleting = false
       }

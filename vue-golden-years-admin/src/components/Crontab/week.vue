@@ -2,7 +2,7 @@
 	<el-form size='small'>
 		<el-form-item>
 			<el-radio v-model='radioValue' :label="1">
-				周，允许的通配符[, - * ? / L #]
+				周, 允许的通配符[, - * ? / L #]
 			</el-radio>
 		</el-form-item>
 

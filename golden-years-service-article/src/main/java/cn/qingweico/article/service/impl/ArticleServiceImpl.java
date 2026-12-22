@@ -4,6 +4,7 @@ import cn.qingweico.article.mapper.ArticleMapper;
 import cn.qingweico.article.service.ArticleDetailCache;
 import cn.qingweico.article.service.ArticleService;
 import cn.qingweico.article.service.TagService;
+import cn.qingweico.article.task.ArticlePublicationScheduled;
 import cn.qingweico.core.service.BaseService;
 import cn.qingweico.entity.Article;
 import cn.qingweico.entity.Tag;
@@ -19,9 +20,9 @@ import cn.qingweico.util.JsonUtils;
 import cn.qingweico.util.PagedResult;
 import cn.qingweico.core.utils.RedisUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +37,6 @@ import java.util.Set;
  * @author zqw
  * @date 2021/9/11
  */
-@Slf4j
 @Service
 public class ArticleServiceImpl extends BaseService implements ArticleService {
 
@@ -51,6 +51,9 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
 
     @Resource
     private RedisUtil redisUtil;
+
+    @Resource
+    private ApplicationEventPublisher events;
 
 
     private static final Integer ARTICLE_SUMMARY = 200;
@@ -75,11 +78,8 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         article.setInfluence(0);
         article.setCreateTime(DateUtils.nowDateTime());
         article.setUpdateTime(DateUtils.nowDateTime());
-        // 定时发布文章
-        if (article.getIsAppoint().equals(ArticleAppointType.TIMING.getVal())) {
-            article.setCreateTime(newArticleBO.getCreateTime());
-        } else if (article.getIsAppoint().equals(ArticleAppointType.IMMEDIATELY.getVal())) {
-            article.setCreateTime(DateUtils.nowDateTime());
+        if (ArticleAppointType.IMMEDIATELY.getVal().equals(article.getIsAppoint())) {
+            article.setPublishTime(null);
         }
 
         int res = articleMapper.insert(article);
@@ -92,19 +92,17 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
     @Transactional(rollbackFor = RuntimeException.class)
     @Override
     public void timedPublishArticle() {
-        articleMapper.timedPublishArticle();
+        for (String articleId : articleMapper.findDueArticleIds()) {
+            timelyPublishArticle(articleId);
+        }
     }
 
 
     @Transactional(rollbackFor = RuntimeException.class)
     @Override
     public void timelyPublishArticle(String articleId) {
-        Article article = new Article();
-        article.setId(articleId);
-        article.setIsAppoint(ArticleAppointType.IMMEDIATELY.getVal());
-        if (updateAndInvalidateDetail(article) < 0) {
-            log.error("timelyPublishArticle error");
-            GraceException.error(Response.SYSTEM_OPERATION_ERROR);
+        if (articleMapper.publishIfDue(articleId) > 0) {
+            detailCache.invalidateAfterCommit(articleId);
         }
     }
 
@@ -133,10 +131,18 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         article.setId(articleId);
         article.setArticleStatus(pendingStatus);
         updateAndInvalidateDetail(article);
-        // 如果审核通过, 则查询article相关的字段并放入es中
+        // 逾期的预约在审核事务内发布, 未来的预约在事务提交后入队
         if (ArticleReviewStatus.APPROVED.getVal().equals(pendingStatus)) {
             Article result = articleMapper.selectById(articleId);
-            if (ArticleAppointType.IMMEDIATELY.getVal().equals(result.getIsAppoint())) {
+            if (result == null) {
+                return;
+            }
+            if (ArticleAppointType.TIMING.getVal().equals(result.getIsAppoint())) {
+                if (YesOrNo.NO.getVal().equals(result.getIsDelete()) && result.getPublishTime() != null
+                        && articleMapper.publishIfDue(articleId) == 0) {
+                    events.publishEvent(new ArticlePublicationScheduled(articleId, result.getPublishTime()));
+                }
+            } else {
                 // 更新主站带有文章数量的文展类别
                 String key = RedisConst.REDIS_ARTICLE_CATEGORY_WITH_ARTICLE_COUNT;
                 redisUtil.clearCache(key);
@@ -150,7 +156,8 @@ public class ArticleServiceImpl extends BaseService implements ArticleService {
         Article article = new Article();
         article.setId(newArticleBO.getArticleId());
         article.setUpdateTime(DateUtils.nowDateTime());
-        BeanUtils.copyProperties(newArticleBO, article);
+        // 内容编辑不能覆盖调度任务刚更新的预约标记或审核状态
+        BeanUtils.copyProperties(newArticleBO, article, "isAppoint", "publishTime", "articleStatus");
         if (newArticleBO.getTags() != null) {
             article.setTags(serializeTags(newArticleBO));
         }

@@ -54,7 +54,7 @@
   margin: 0 auto;
 }
 
-// 路由切换时立即隐藏已关闭的内容弹窗。
+// 路由切换时立即隐藏已关闭的内容弹窗
 .content-dialog.dialog-fade-leave-active {
   animation: none;
   visibility: hidden;

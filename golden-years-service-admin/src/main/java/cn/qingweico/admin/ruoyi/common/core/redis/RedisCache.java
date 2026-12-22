@@ -26,7 +26,7 @@ public class RedisCache
     public RedisTemplate redisTemplate;
 
     /**
-     * 缓存基本的对象，Integer、String、实体类等
+     * 缓存基本的对象, Integer、String、实体类等
      *
      * @param key 缓存的键值
      * @param value 缓存的值
@@ -37,7 +37,7 @@ public class RedisCache
     }
 
     /**
-     * 缓存基本的对象，Integer、String、实体类等
+     * 缓存基本的对象, Integer、String、实体类等
      *
      * @param key 缓存的键值
      * @param value 缓存的值
@@ -97,7 +97,7 @@ public class RedisCache
     }
 
     /**
-     * 获得缓存的基本对象。
+     * 获得缓存的基本对象 
      *
      * @param key 缓存键值
      * @return 缓存键值对应的数据

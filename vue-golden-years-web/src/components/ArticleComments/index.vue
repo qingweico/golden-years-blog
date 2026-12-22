@@ -42,7 +42,7 @@
           </el-popover>
           <input ref="imageInput" type="file" accept="image/png,image/jpeg" hidden @change="selectImage">
           <el-button native-type="button" size="mini" plain icon="el-icon-picture-outline" :loading="uploading"
-                     :disabled="publishing || preview" title="每条评论支持一张 JPG 或 PNG，也可以粘贴或拖入图片"
+                     :disabled="publishing || preview" title="每条评论支持一张 JPG 或 PNG, 也可以粘贴或拖入图片"
                      @click="chooseImage">{{ uploading ? '上传中' : imgSrc ? '更换图片' : '图片' }}</el-button>
           <span class="editor-hint">支持 Markdown</span>
         </div>
@@ -170,7 +170,7 @@ export default {
       try {
         this.imgSrc = await uploadCommentImage(files[0]);
       } catch (error) {
-        this.$message.error(error.message || "图片上传失败，请重试");
+        this.$message.error(error.message || "图片上传失败, 请重试");
       } finally {
         this.uploading = false;
       }

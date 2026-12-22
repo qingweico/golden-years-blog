@@ -89,8 +89,8 @@
         <div class="section wide">文件后缀限制 <el-switch v-model="form.checkSuffix" aria-label="文件后缀限制" /></div>
         <template v-if="form.checkSuffix">
           <el-form-item label="允许后缀" prop="suffixes" class="wide">
-            <el-input v-model.trim="form.suffixes" placeholder="多个后缀用分号分隔，如 pdf;docx;zip" maxlength="512" />
-            <p v-if="imageRule" class="hint">图片入口支持 jpg、jpeg 和 png，文件内容也会校验。</p>
+            <el-input v-model.trim="form.suffixes" placeholder="多个后缀用分号分隔, 如 pdf;docx;zip" maxlength="512" />
+            <p v-if="imageRule" class="hint">图片入口支持 jpg、jpeg 和 png, 文件内容也会校验 </p>
           </el-form-item>
           <el-form-item label="后缀提示" class="wide">
             <el-input v-model.trim="form.suffixMessage" placeholder="使用默认提示" maxlength="255" />
@@ -133,7 +133,7 @@ export default {
         name: [{ required: true, message: '请填写规则名称', trigger: 'blur' }],
         code: [
           { required: true, message: '请填写规则编码', trigger: 'blur' },
-          { pattern: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: '请用字母或数字开头，支持 - 和 _', trigger: 'blur' }
+          { pattern: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: '请用字母或数字开头, 支持 - 和 _', trigger: 'blur' }
         ],
         storageCode: [{ required: true, message: '请选择默认存储', trigger: 'change' }],
         minSizeKb: [{ pattern: /^\d+$/, message: '请填写非负整数', trigger: 'blur' }],

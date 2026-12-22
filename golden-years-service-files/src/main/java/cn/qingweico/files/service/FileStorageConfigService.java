@@ -35,7 +35,7 @@ public class FileStorageConfigService {
         if (rule.isCheckSuffix()) {
             Assert.notEmpty(suffixes, "请填写允许的后缀");
             for (String suffix : suffixes) {
-                Assert.isTrue(suffix.matches("[a-z0-9]{1,20}"), "文件后缀只能包含字母和数字，长度为 1 到 20 位");
+                Assert.isTrue(suffix.matches("[a-z0-9]{1,20}"), "文件后缀只能包含字母和数字, 长度为 1 到 20 位");
             }
             if (FileUploadRule.isImageRule(rule.getCode())) {
                 Assert.isTrue(Arrays.asList("jpg", "jpeg", "png").containsAll(suffixes), "图片入口仅支持 JPG、JPEG 和 PNG");
@@ -58,7 +58,7 @@ public class FileStorageConfigService {
     public void removeRule(String code) {
         FileUploadRule rule = configs.findRule(code);
         Assert.notNull(rule, "上传规则不存在");
-        Assert.isTrue(!rule.isBuiltIn(), "内置上传规则可停用，不能删除");
+        Assert.isTrue(!rule.isBuiltIn(), "内置上传规则可停用, 不能删除");
         configs.removeRule(rule.getCode());
     }
 
@@ -80,7 +80,7 @@ public class FileStorageConfigService {
         }
         type.setName(type.getName().trim());
         String prefix = type.getObjectPrefix() == null ? "" : type.getObjectPrefix().trim();
-        Assert.isTrue(FileStorageType.validPrefix(prefix), "对象前缀支持字母、数字、下划线和连字符，目录间用 / 分隔");
+        Assert.isTrue(FileStorageType.validPrefix(prefix), "对象前缀支持字母、数字、下划线和连字符, 目录间用 / 分隔");
         type.setObjectPrefix(prefix);
         type.setPublicBaseUrl(trimToNull(type.getPublicBaseUrl()));
         if (type.getPublicBaseUrl() != null) {
@@ -103,7 +103,7 @@ public class FileStorageConfigService {
         if (!previous.sameLocation(type) && configs.locationInUse(type.getCode())) {
             Assert.isTrue(!StringUtils.hasText(previous.getLocalDirectory())
                     && !StringUtils.hasText(previous.getEndpoint()) && !StringUtils.hasText(previous.getBucket()),
-                    "存储已有文件，请为新位置新增存储配置");
+                    "存储已有文件, 请为新位置新增存储配置");
         }
         for (FileUploadRule rule : configs.rulesForStorage(type.getCode())) {
             checkDefaultStorage(rule, type);
@@ -171,8 +171,8 @@ public class FileStorageConfigService {
     @Transactional
     public void removeStorage(String code) {
         FileStorageType storage = requireStorage(code);
-        Assert.isTrue(configs.rulesForStorage(storage.getCode()).isEmpty(), "存储正被上传规则引用，请先更换默认存储");
-        Assert.isTrue(!configs.hasFiles(storage.getCode()), "存储已有文件，可停用上传，不能删除");
+        Assert.isTrue(configs.rulesForStorage(storage.getCode()).isEmpty(), "存储正被上传规则引用, 请先更换默认存储");
+        Assert.isTrue(!configs.hasFiles(storage.getCode()), "存储已有文件, 可停用上传, 不能删除");
         configs.removeStorage(storage.getCode());
     }
 

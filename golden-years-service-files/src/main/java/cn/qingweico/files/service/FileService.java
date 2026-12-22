@@ -89,7 +89,7 @@ public class FileService {
     }
 
     public String uploadFeedbackImage(MultipartFile file, String actor) throws IOException {
-        // 验证截图包含可读取的图像尺寸，避免将只有文件头的损坏图片存入附件库。
+        // 验证截图包含可读取的图像尺寸, 避免将只有文件头的损坏图片存入附件库 
         try (InputStream stream = file.getInputStream();
              MemoryCacheImageInputStream input = new MemoryCacheImageInputStream(stream)) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
@@ -103,7 +103,7 @@ public class FileService {
                     throw new IllegalArgumentException("截图尺寸无效");
                 }
             } catch (IOException invalid) {
-                throw new IllegalArgumentException("截图文件已损坏，请重新选择", invalid);
+                throw new IllegalArgumentException("截图文件已损坏, 请重新选择", invalid);
             } finally {
                 reader.dispose();
             }
@@ -127,15 +127,15 @@ public class FileService {
             return;
         }
         if (!"ready".equals(file.getStatus()) && !"failed".equals(file.getStatus())) {
-            throw new IllegalArgumentException("文件正在处理中，请稍后重试");
+            throw new IllegalArgumentException("文件正在处理中, 请稍后重试");
         }
         if (FileUploadRule.FEEDBACK.equals(file.getPurpose()) && repository.isFeedbackImageLinked(id)) {
-            throw new IllegalArgumentException("该截图正用于用户反馈，不能删除");
+            throw new IllegalArgumentException("该截图正用于用户反馈, 不能删除");
         }
         if (file.isPublicAccess()) {
             String usage = repository.findImageUsage(file.getId());
             if (usage != null) {
-                throw new IllegalArgumentException("该图片正用于" + usage + "，请先替换或移除引用");
+                throw new IllegalArgumentException("该图片正用于" + usage + ", 请先替换或移除引用");
             }
         }
 

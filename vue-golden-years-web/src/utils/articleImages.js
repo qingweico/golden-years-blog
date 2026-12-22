@@ -13,7 +13,7 @@ export async function uploadCommentImage(file) {
 async function uploadImages(files, upload) {
   const data = new FormData()
   files.forEach(file => {
-    // 部分剪贴板截图没有文件名，用 MIME 类型补全上传文件名。
+    // 部分剪贴板截图没有文件名, 用 MIME 类型补全上传文件名 
     let name = file.name
     if (!name || !name.includes('.')) {
       if (file.type === 'image/png') name = 'clipboard.png'
@@ -27,12 +27,12 @@ async function uploadImages(files, upload) {
   const {data: urls} = await upload(data)
   if (!Array.isArray(urls) || urls.length !== files.length ||
       urls.some(url => typeof url !== 'string' || !/^https?:\/\/.+\/fs\/media\/[\w-]+$/i.test(url))) {
-    throw new Error('图片上传未完成，请重试')
+    throw new Error('图片上传未完成, 请重试')
   }
   return urls
 }
 
-// 粘贴图文时保留其他内容和图片属性，只替换内嵌图片的 src。
+// 粘贴图文时保留其他内容和图片属性, 只替换内嵌图片的 src 
 export async function uploadInlineImages(html) {
   if (!html || !/(?:data|blob|file):/i.test(html)) return html
   const template = document.createElement('template')
@@ -44,13 +44,13 @@ export async function uploadInlineImages(html) {
   const files = images.map((image, index) => {
     const src = image.getAttribute('src').trim()
     const match = /^data:image\/(png|jpe?g);base64,/i.exec(src)
-    if (!match) throw new Error('正文含有临时图片或不支持的格式，请重新上传 JPG 或 PNG 图片')
+    if (!match) throw new Error('正文含有临时图片或不支持的格式, 请重新上传 JPG 或 PNG 图片')
     const ext = match[1].toLowerCase() === 'png' ? 'png' : 'jpg'
     let binary
     try {
       binary = atob(src.slice(match[0].length))
     } catch {
-      throw new Error('内嵌图片数据不完整，请重新上传')
+      throw new Error('内嵌图片数据不完整, 请重新上传')
     }
     const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0))
     return new File([bytes], 'image-' + index + '.' + ext, {type: ext === 'png' ? 'image/png' : 'image/jpeg'})

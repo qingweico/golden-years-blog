@@ -11,7 +11,7 @@
             <input type="file" aria-label="更换头像" aria-describedby="profile-photo-help"
                    accept="image/jpeg,image/png" @change="uploadFace">
           </label>
-          <p id="profile-photo-help">建议 200 × 200 像素，JPG 或 PNG。</p>
+          <p id="profile-photo-help">建议 200 × 200 像素, JPG 或 PNG </p>
         </div>
       </div>
 

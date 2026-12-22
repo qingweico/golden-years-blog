@@ -54,7 +54,7 @@
       <el-table-column label="文章标题" min-width="178" show-overflow-tooltip>
         <template slot-scope="{ row }">
           <el-link
-            v-if="row.articleStatus === 2 && row.isDelete === 0"
+            v-if="row.articleStatus === 2 && row.isDelete === 0 && row.isAppoint === 0"
             type="primary"
             :underline="false"
             :href="articleUrl(row.id)"
@@ -85,7 +85,7 @@
       </el-table-column>
       <el-table-column label="审核状态" align="center" width="90">
         <template slot-scope="{ row }">
-          <el-tag :type="statusTypes[row.articleStatus]" size="small" effect="light">{{ statusLabels[row.articleStatus] || '未知' }}</el-tag>
+          <el-tag :type="statusTypes[row.articleStatus]" size="small" effect="light">{{ publicationStatus(row) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="删除状态" align="center" width="90">
@@ -150,7 +150,7 @@ export default {
       tags: [],
       dates: [],
       query: emptyQuery(),
-      statusLabels: { 1: '审核中', 2: '已发布', 3: '未通过', 4: '已撤回' },
+      statusLabels: { 1: '审核中', 2: '审核通过', 3: '未通过', 4: '已撤回' },
       statusTypes: { 1: 'warning', 2: 'success', 3: 'danger', 4: 'info' }
     }
   },
@@ -181,6 +181,12 @@ export default {
     reReview,
     deleteArticle,
     withdrawDelete,
+    publicationStatus(row) {
+      if (row.articleStatus === 2) {
+        return row.isAppoint === 1 ? '待定时发布' : '已发布'
+      }
+      return this.statusLabels[row.articleStatus] || '未知'
+    },
     articleUrl(id) {
       const base = process.env.VUE_APP_PORTAL_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:9527' : 'http://blog.qingweico.cn')
       return base + '/detail?id=' + encodeURIComponent(id)

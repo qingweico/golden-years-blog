@@ -144,7 +144,7 @@ export default {
         this.currentPage = 1;
         this.getHistoryList();
       } catch {
-        // 请求拦截器已显示错误信息。
+        // 请求拦截器已显示错误信息
       }
     }
   }

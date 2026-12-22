@@ -23,7 +23,7 @@ export default {
 	},
 	name: 'crontab-result',
 	methods: {
-		// 表达式值变化时，开始去计算结果
+		// 表达式值变化时, 开始去计算结果
 		expressionChange() {
 
 			// 计算开始-隐藏结果
@@ -152,7 +152,7 @@ export default {
 							continue
 						}
 
-						// 判断日期的合法性，不合法的话也是跳出当前循环
+						// 判断日期的合法性, 不合法的话也是跳出当前循环
 						if (this.checkDate(YY + '-' + MM + '-' + thisDD + ' 00:00:00') !== true && this.dayRule !== 'workDay' && this.dayRule !== 'lastWeek' && this.dayRule !== 'lastDay') {
 							resetDay()
 							continue goMonth
@@ -179,7 +179,7 @@ export default {
 							let thisWeek = this.formatDate(new Date(YY + '-' + MM + '-' + thisDD + ' 00:00:00'), 'week')
 							// 当星期日时
 							if (thisWeek == 1) {
-								// 先找下一个日，并判断是否为月底
+								// 先找下一个日, 并判断是否为月底
 								DD++
 								thisDD = DD < 10 ? '0' + DD : DD
 								// 判断下一日已经不是合法日期

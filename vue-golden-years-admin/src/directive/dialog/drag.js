@@ -24,7 +24,7 @@ export default {
     dragDom.style.left = `${(document.body.clientWidth - width) / 2}px`;
     // 鼠标按下事件
     dialogHeaderEl.onmousedown = (e) => {
-      // 鼠标按下，计算当前元素距离可视区的距离 (鼠标点击位置距离可视窗口的距离)
+      // 鼠标按下, 计算当前元素距离可视区的距离 (鼠标点击位置距离可视窗口的距离)
       const disX = e.clientX - dialogHeaderEl.offsetLeft;
       const disY = e.clientY - dialogHeaderEl.offsetTop;
 
@@ -42,7 +42,7 @@ export default {
 
       // 鼠标拖拽事件
       document.onmousemove = function (e) {
-        // 通过事件委托，计算移动的距离 （开始拖拽至结束拖拽的距离）
+        // 通过事件委托, 计算移动的距离 （开始拖拽至结束拖拽的距离）
         const l = e.clientX - disX;
         const t = e.clientY - disY;
 

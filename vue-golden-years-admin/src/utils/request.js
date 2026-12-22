@@ -14,7 +14,7 @@ export let isRelogin = { show: false };
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 // 创建axios实例
 const service = axios.create({
-  // axios中请求配置有baseURL选项，表示请求URL公共部分
+  // axios中请求配置有baseURL选项, 表示请求URL公共部分
   baseURL: process.env.VUE_APP_BASE_API,
   // 超时
   timeout: 10000
@@ -52,9 +52,9 @@ service.interceptors.request.use(config => {
       const s_url = sessionObj.url;                  // 请求地址
       const s_data = sessionObj.data;                // 请求数据
       const s_time = sessionObj.time;                // 请求时间
-      const interval = 1000;                         // 间隔时间(ms)，小于此时间视为重复提交
+      const interval = 1000;                         // 间隔时间(ms), 小于此时间视为重复提交
       if (s_data === requestObj.data && requestObj.time - s_time < interval && s_url === requestObj.url) {
-        const message = '数据正在处理，请勿重复提交';
+        const message = '数据正在处理, 请勿重复提交';
         console.warn(`[${s_url}]: ` + message)
         return Promise.reject(new Error(message))
       } else {
@@ -69,7 +69,7 @@ service.interceptors.request.use(config => {
 })
 
 function rejectExpiredSession() {
-  const message = '登录状态已过期，请重新登录'
+  const message = '登录状态已过期, 请重新登录'
   if (getToken() && !isRelogin.show) {
     isRelogin.show = true
     MessageBox.confirm(message, '系统提示', {
@@ -115,7 +115,7 @@ service.interceptors.response.use(res => {
   const status = error.response && error.response.status
   const headers = (error.config && error.config.headers) || {}
   if (status === 401 && error.config && error.config.url === '/login') {
-    const message = '管理员登录失败，请检查用户名和密码'
+    const message = '管理员登录失败, 请检查用户名和密码'
     Message({ message, type: 'error', duration: 5000 })
     return Promise.reject(error)
   }
@@ -139,7 +139,7 @@ service.interceptors.response.use(res => {
 
 // 通用下载方法
 export function download(url, params, filename, config) {
-  downloadLoadingInstance = Loading.service({ text: "正在下载数据，请稍候", spinner: "el-icon-loading", background: "rgba(0, 0, 0, 0.7)", })
+  downloadLoadingInstance = Loading.service({ text: "正在下载数据, 请稍候", spinner: "el-icon-loading", background: "rgba(0, 0, 0, 0.7)", })
   return service.post(url, params, {
     transformRequest: [(params) => { return tansParams(params) }],
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -159,7 +159,7 @@ export function download(url, params, filename, config) {
     downloadLoadingInstance.close();
   }).catch((r) => {
     console.error(r)
-    Message.error('下载文件出现错误，请联系管理员！')
+    Message.error('下载文件出现错误, 请联系管理员！')
     downloadLoadingInstance.close();
   })
 }

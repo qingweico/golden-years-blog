@@ -3,7 +3,7 @@ import request from '@/utils/request'
 const root = process.env.GATEWAY_API + '/user/feedback'
 const images = process.env.GATEWAY_API + '/fs/feedback/images'
 
-// 请求只在用户提交时发出，输入中的图片始终留在浏览器。
+// 请求只在用户提交时发出, 输入中的图片始终留在浏览器 
 export function uploadFeedbackImages(files, onUploadProgress) {
   const data = new FormData()
   files.forEach(file => {

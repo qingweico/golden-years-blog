@@ -103,7 +103,7 @@ public class ArticleDetailServiceImpl implements ArticleDetailService {
         if (StringUtils.isNotBlank(favoritesDesc)) {
             favorites.setDescription(params.getDescription());
         } else {
-            favorites.setDescription("这是一个默认的收藏夹 在创建用户时创建的。默认是公开的");
+            favorites.setDescription("这是一个默认的收藏夹 在创建用户时创建的 默认是公开的");
         }
         favorites.setUserId(params.getUserId());
         String favoritesName = params.getName();
@@ -225,7 +225,7 @@ public class ArticleDetailServiceImpl implements ArticleDetailService {
 
     private Set<String> readArticleIds(String articles) {
         Set<String> articleIds = new LinkedHashSet<>();
-        // 旧收藏记录可能缺少数组开头的括号，保留其中已经保存的文章 ID。
+        // 旧收藏记录可能缺少数组开头的括号, 保留其中已经保存的文章 ID 
         Matcher matcher = STORED_ARTICLE_ID.matcher(StringUtils.defaultString(articles));
         while (matcher.find()) {
             String articleId = JsonUtils.jsonToPojo(matcher.group(), String.class);

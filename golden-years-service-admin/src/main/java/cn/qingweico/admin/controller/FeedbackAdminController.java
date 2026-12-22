@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 反馈问题管理。查看与处理分开授权。
+ * 反馈问题管理 查看与处理分开授权 
  *
  * @author zqw
  * @date 2026/12/15
@@ -42,7 +42,7 @@ public class FeedbackAdminController extends BaseController {
     public Result detail(@PathVariable String id) {
         Map<String, Object> detail = feedback.detail(id);
         if (detail == null) {
-            return Result.error("反馈不存在，请刷新列表");
+            return Result.error("反馈不存在, 请刷新列表");
         }
         return Result.ok(detail);
     }
@@ -65,7 +65,7 @@ public class FeedbackAdminController extends BaseController {
             return Result.error("解决或关闭反馈时请向用户说明处理结果");
         }
         if (!feedback.handle(id, form.status(), reply, form.version(), SecurityUtils.getUserId())) {
-            return Result.error("该反馈已被更新，请重新打开详情查看最新内容");
+            return Result.error("该反馈已被更新, 请重新打开详情查看最新内容");
         }
         return Result.ok();
     }

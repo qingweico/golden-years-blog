@@ -28,7 +28,7 @@ public class CharsetKit
     /**
      * 转换为Charset对象
      * 
-     * @param charset 字符集，为空则返回默认字符集
+     * @param charset 字符集, 为空则返回默认字符集
      * @return Charset
      */
     public static Charset charset(String charset)
@@ -40,8 +40,8 @@ public class CharsetKit
      * 转换字符串的字符集编码
      * 
      * @param source 字符串
-     * @param srcCharset 源字符集，默认ISO-8859-1
-     * @param destCharset 目标字符集，默认UTF-8
+     * @param srcCharset 源字符集, 默认ISO-8859-1
+     * @param destCharset 目标字符集, 默认UTF-8
      * @return 转换后的字符集
      */
     public static String convert(String source, String srcCharset, String destCharset)
@@ -53,8 +53,8 @@ public class CharsetKit
      * 转换字符串的字符集编码
      * 
      * @param source 字符串
-     * @param srcCharset 源字符集，默认ISO-8859-1
-     * @param destCharset 目标字符集，默认UTF-8
+     * @param srcCharset 源字符集, 默认ISO-8859-1
+     * @param destCharset 目标字符集, 默认UTF-8
      * @return 转换后的字符集
      */
     public static String convert(String source, Charset srcCharset, Charset destCharset)

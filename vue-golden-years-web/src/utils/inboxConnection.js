@@ -104,7 +104,7 @@ async function connect() {
       if (!current()) return
       clearInterval(heartbeat)
       socket = null
-      failPending('连接已断开，请重试')
+      failPending('连接已断开, 请重试')
       retry(version)
     }
   } catch (error) {
@@ -145,19 +145,19 @@ export function newMessageId() {
 export function sendInboxMessage(peer, body, clientId) {
   return new Promise((resolve, reject) => {
     if (!socket || socket.readyState !== WebSocket.OPEN || inboxState.status !== 'online') {
-      reject(new Error('正在恢复连接，请稍后重试'))
+      reject(new Error('正在恢复连接, 请稍后重试'))
       return
     }
     if (pending.has(clientId)) {
       reject(new Error('这条消息正在发送'))
       return
     }
-    const timer = setTimeout(() => settle(clientId, '发送超时，请重试'), 10000)
+    const timer = setTimeout(() => settle(clientId, '发送超时, 请重试'), 10000)
     pending.set(clientId, { resolve, reject, timer })
     try {
       socket.send(JSON.stringify({ type: 'send', peer, body, clientId }))
     } catch (error) {
-      settle(clientId, '连接已断开，请重试')
+      settle(clientId, '连接已断开, 请重试')
     }
   })
 }

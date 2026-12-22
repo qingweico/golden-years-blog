@@ -239,7 +239,7 @@ public class ArticlePortalController extends BaseController {
         try {
             authors = getUserInfoListByIdsClient(authorIds);
         } catch (FeignException e) {
-            log.warn("查询文章作者信息失败，状态码 {}", e.status());
+            log.warn("查询文章作者信息失败, 状态码 {}", e.status());
             authors = Collections.emptyList();
         }
 

@@ -124,6 +124,6 @@ public class FileStorageController {
 
     @ExceptionHandler(DuplicateKeyException.class)
     public Result duplicate() {
-        return Result.error("编码已存在，请更换编码");
+        return Result.error("编码已存在, 请更换编码");
     }
 }

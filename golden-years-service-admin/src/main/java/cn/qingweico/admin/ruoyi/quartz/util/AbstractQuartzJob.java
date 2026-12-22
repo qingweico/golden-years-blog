@@ -97,7 +97,7 @@ public abstract class AbstractQuartzJob implements Job
     }
 
     /**
-     * 执行方法，由子类重载
+     * 执行方法, 由子类重载
      *
      * @param context 工作执行上下文对象
      * @param sysJob 系统计划任务

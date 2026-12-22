@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 反馈列表按筛选条件统计各状态的数量，详情按需加载。
+ * 反馈列表按筛选条件统计各状态的数量, 详情按需加载 
  *
  * @author zqw
  * @date 2026/12/15
@@ -52,7 +52,7 @@ public class FeedbackAdminService {
             params.addValue("status", status);
             total = counts.getOrDefault(status, 0L);
         }
-        // 使用 MySQL 的偏移量在前写法，避免 Druid Wall 改写 LIMIT ... OFFSET ... 后参数颠倒。
+        // 使用 MySQL 的偏移量在前写法, 避免 Druid Wall 改写 LIMIT ... OFFSET ... 后参数颠倒 
         params.addValue("offset", (page - 1L) * pageSize).addValue("size", pageSize);
         String order = urgentFirst ? "f.severity DESC, " : "";
         List<Map<String, Object>> rows = jdbc.queryForList(SUMMARY + """

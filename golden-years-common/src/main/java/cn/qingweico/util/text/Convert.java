@@ -19,7 +19,7 @@ public class Convert
 {
     /**
      * 转换为字符串<br>
-     * 如果给定的值为null，或者转换失败，返回默认值<br>
+     * 如果给定的值为null, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -41,7 +41,7 @@ public class Convert
 
     /**
      * 转换为字符串<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -54,7 +54,7 @@ public class Convert
 
     /**
      * 转换为字符<br>
-     * 如果给定的值为null，或者转换失败，返回默认值<br>
+     * 如果给定的值为null, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -78,7 +78,7 @@ public class Convert
 
     /**
      * 转换为字符<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -91,7 +91,7 @@ public class Convert
 
     /**
      * 转换为byte<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -129,7 +129,7 @@ public class Convert
 
     /**
      * 转换为byte<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -142,7 +142,7 @@ public class Convert
 
     /**
      * 转换为Short<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -180,7 +180,7 @@ public class Convert
 
     /**
      * 转换为Short<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -193,7 +193,7 @@ public class Convert
 
     /**
      * 转换为Number<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -227,7 +227,7 @@ public class Convert
 
     /**
      * 转换为Number<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -240,7 +240,7 @@ public class Convert
 
     /**
      * 转换为int<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -278,7 +278,7 @@ public class Convert
 
     /**
      * 转换为int<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -382,7 +382,7 @@ public class Convert
 
     /**
      * 转换为long<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -421,7 +421,7 @@ public class Convert
 
     /**
      * 转换为long<br>
-     * 如果给定的值为<code>null</code>，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为<code>null</code>, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -434,7 +434,7 @@ public class Convert
 
     /**
      * 转换为double<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -473,7 +473,7 @@ public class Convert
 
     /**
      * 转换为double<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -486,7 +486,7 @@ public class Convert
 
     /**
      * 转换为Float<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -524,7 +524,7 @@ public class Convert
 
     /**
      * 转换为Float<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -537,7 +537,7 @@ public class Convert
 
     /**
      * 转换为boolean<br>
-     * String支持的值为：true、false、yes、ok、no，1,0 如果给定的值为空，或者转换失败，返回默认值<br>
+     * String支持的值为：true、false、yes、ok、no, 1,0 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -578,7 +578,7 @@ public class Convert
 
     /**
      * 转换为boolean<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -591,7 +591,7 @@ public class Convert
 
     /**
      * 转换为Enum对象<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      *
      * @param clazz Enum的Class
      * @param value 值
@@ -627,7 +627,7 @@ public class Convert
 
     /**
      * 转换为Enum对象<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<code>null</code><br>
      *
      * @param clazz Enum的Class
      * @param value 值
@@ -640,7 +640,7 @@ public class Convert
 
     /**
      * 转换为BigInteger<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -678,7 +678,7 @@ public class Convert
 
     /**
      * 转换为BigInteger<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<code>null</code><br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<code>null</code><br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -691,7 +691,7 @@ public class Convert
 
     /**
      * 转换为BigDecimal<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -737,7 +737,7 @@ public class Convert
 
     /**
      * 转换为BigDecimal<br>
-     * 如果给定的值为空，或者转换失败，返回默认值<br>
+     * 如果给定的值为空, 或者转换失败, 返回默认值<br>
      * 转换失败不会报错
      *
      * @param value 被转换的值
@@ -824,7 +824,7 @@ public class Convert
      * 解码字节码
      *
      * @param data 字符串
-     * @param charset 字符集，如果此字段为空，则解码的结果取决于平台
+     * @param charset 字符集, 如果此字段为空, 则解码的结果取决于平台
      * @return 解码后的字符串
      */
     public static String str(byte[] data, Charset charset)
@@ -845,7 +845,7 @@ public class Convert
      * 将编码的byteBuffer数据转换为字符串
      *
      * @param data 数据
-     * @param charset 字符集，如果为空使用当前系统字符集
+     * @param charset 字符集, 如果为空使用当前系统字符集
      * @return 字符串
      */
     public static String str(ByteBuffer data, String charset)
@@ -862,7 +862,7 @@ public class Convert
      * 将编码的byteBuffer数据转换为字符串
      *
      * @param data 数据
-     * @param charset 字符集，如果为空使用当前系统字符集
+     * @param charset 字符集, 如果为空使用当前系统字符集
      * @return 字符串
      */
     public static String str(ByteBuffer data, Charset charset)

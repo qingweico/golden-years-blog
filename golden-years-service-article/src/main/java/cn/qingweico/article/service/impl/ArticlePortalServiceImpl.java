@@ -76,8 +76,7 @@ public class ArticlePortalServiceImpl extends BaseService implements ArticlePort
     @Override
     public List<Article> queryHotArticle() {
         LambdaQueryWrapper<Article> lwq = new LambdaQueryWrapper<>();
-        lwq.eq(Article::getIsDelete, YesOrNo.NO.getVal());
-        lwq.eq(Article::getArticleType, ArticleReviewStatus.APPROVED.getVal());
+        setDefaultArticleCondition(lwq);
         // TODO 分页
         return articleMapper.selectList(lwq);
     }

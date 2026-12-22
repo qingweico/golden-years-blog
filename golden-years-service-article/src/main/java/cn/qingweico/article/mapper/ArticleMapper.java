@@ -23,7 +23,9 @@ public interface ArticleMapper extends BaseMapper<Article> {
     /**
      * 定时发布文章(采用定时任务)
      */
-    void timedPublishArticle();
+    List<String> findDueArticleIds();
+
+    int publishIfDue(@Param("id") String id);
 
 
     /**

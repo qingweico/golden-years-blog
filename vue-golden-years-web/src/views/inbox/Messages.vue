@@ -33,7 +33,7 @@
       <div v-else class="dm-thread-list" aria-label="已有会话">
         <p v-if="threadsLoading && !threads.length" class="dm-sidebar-note" role="status">正在加载会话…</p>
         <div v-else-if="!threads.length && !threadError" class="dm-sidebar-note dm-list-empty">
-          <p>暂无会话。搜索昵称并选择联系人后即可发送私信。</p>
+          <p>暂无会话 搜索昵称并选择联系人后即可发送私信 </p>
           <button type="button" class="inbox-primary dm-send-button" disabled>
             发送 <i class="el-icon-position" aria-hidden="true"></i>
           </button>
@@ -85,7 +85,7 @@
         <div v-if="historyLoading && !messages.length" class="inbox-empty" role="status">正在加载消息…</div>
         <div v-else-if="!historyError && !messages.length" class="inbox-empty dm-initial">
           <i class="el-icon-chat-line-square" aria-hidden="true"></i>
-          <p>发条消息，打个招呼吧。</p>
+          <p>发条消息, 打个招呼吧 </p>
         </div>
         <template v-for="(item, index) in messages">
           <p v-if="index === 0 || day(item.createdAt) !== day(messages[index - 1].createdAt)"
@@ -380,7 +380,7 @@ export default {
         this.pendingDraft = null
         this.jump()
       } catch (error) {
-        if (this.conversationSequence === current) this.sendError = error.message || '发送失败，请重试'
+        if (this.conversationSequence === current) this.sendError = error.message || '发送失败, 请重试'
       } finally {
         if (this.conversationSequence === current) this.sending = false
       }

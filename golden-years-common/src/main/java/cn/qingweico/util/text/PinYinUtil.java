@@ -73,7 +73,7 @@ public class PinYinUtil {
     }
 
     /**
-     * 获取汉字串拼音，英文字符不变
+     * 获取汉字串拼音, 英文字符不变
      *
      * @param chinese 汉字串
      * @return 汉语拼音

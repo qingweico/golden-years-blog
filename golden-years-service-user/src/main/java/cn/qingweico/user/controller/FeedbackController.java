@@ -15,7 +15,7 @@ import javax.validation.Valid;
 import java.util.Map;
 
 /**
- * 门户用户提交反馈、查询本人的处理进度。
+ * 门户用户提交反馈、查询本人的处理进度 
  *
  * @author zqw
  * @date 2026/12/15
@@ -40,7 +40,7 @@ public class FeedbackController extends BaseController {
         } catch (IllegalArgumentException ex) {
             return Result.error(ex.getMessage());
         } catch (DuplicateKeyException ex) {
-            return Result.error("截图已用于其他反馈，请重新选择图片");
+            return Result.error("截图已用于其他反馈, 请重新选择图片");
         }
     }
 

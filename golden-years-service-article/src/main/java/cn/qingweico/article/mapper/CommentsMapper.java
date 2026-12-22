@@ -41,7 +41,7 @@ public interface CommentsMapper extends BaseMapper<Comments> {
             + "WHERE c.id = #{id} AND a.status = 2 AND a.is_delete = 0 AND a.is_appoint = 0 FOR UPDATE")
     Comments lockPublicComment(@Param("id") String id);
 
-    // 与文件删除互斥。只接受当前用户通过评论入口上传成功的图片。
+    // 与文件删除互斥 只接受当前用户通过评论入口上传成功的图片 
     @Select("""
             SELECT (SELECT t.public_base_url FROM gy_file_storage_type t WHERE t.code = f.storage)
             FROM gy_file_manage f

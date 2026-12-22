@@ -52,7 +52,7 @@ const permission = {
   }
 }
 
-// 遍历后台传来的路由字符串，转换为组件对象
+// 遍历后台传来的路由字符串, 转换为组件对象
 function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
   return asyncRouterMap.filter(route => {
     if (type && route.children) {
@@ -104,7 +104,7 @@ function filterChildren(childrenMap, lastRouter = false) {
   return children
 }
 
-// 动态路由遍历，验证是否具备权限
+// 动态路由遍历, 验证是否具备权限
 export function filterDynamicRoutes(routes) {
   const res = []
   routes.forEach(route => {

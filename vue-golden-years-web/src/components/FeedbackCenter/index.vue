@@ -19,7 +19,7 @@
         <i class="el-icon-circle-check"></i>
         <h3>反馈已收到</h3>
         <p>反馈编号 <strong>{{ receipt }}</strong></p>
-        <p>你可以在「我的反馈」查看进度和管理员回复。</p>
+        <p>你可以在「我的反馈」查看进度和管理员回复 </p>
         <el-button type="primary" @click="switchView">查看我的反馈</el-button>
         <el-button @click="visible = false">完成</el-button>
       </div>
@@ -70,10 +70,10 @@
               </button>
               <div v-if="!photos.length" class="fb-guide">
                 <span>点击、拖入或粘贴截图</span>
-                <small>最多 5 张，每张 JPG 或 PNG 不超过 4 MB</small>
+                <small>最多 5 张, 每张 JPG 或 PNG 不超过 4 MB</small>
               </div>
             </div>
-            <p class="fb-hint"><i class="el-icon-lock"></i> 截图仅你和有权限的管理员可见，请遮挡密码等敏感信息。</p>
+            <p class="fb-hint"><i class="el-icon-lock"></i> 截图仅你和有权限的管理员可见, 请遮挡密码等敏感信息 </p>
           </div>
         </fieldset>
       </form>
@@ -133,7 +133,7 @@ export default {
     descriptionHint() {
       return this.form.category === 'IMPROVEMENT'
         ? '现在的操作有什么不便？你希望怎样改进？'
-        : '可以按以下顺序描述，方便我们重现问题。\n1. 在哪个页面，做了什么操作？\n2. 实际发生了什么？\n3. 你期望看到什么结果？'
+        : '可以按以下顺序描述, 方便我们重现问题 \n1. 在哪个页面, 做了什么操作？\n2. 实际发生了什么？\n3. 你期望看到什么结果？'
     }
   },
   watch: {
@@ -175,7 +175,7 @@ export default {
       this.$emit('login')
     },
     reauthenticate() {
-      this.$message.warning('登录已过期，请重新登录后提交')
+      this.$message.warning('登录已过期, 请重新登录后提交')
       if (this.$listeners.login) {
         this.login()
       }
@@ -206,7 +206,7 @@ export default {
         return
       }
       if (files.length + this.photos.length > 5) {
-        this.$message.warning('最多上传 5 张截图，还可添加 ' + (5 - this.photos.length) + ' 张')
+        this.$message.warning('最多上传 5 张截图, 还可添加 ' + (5 - this.photos.length) + ' 张')
         return
       }
       if (files.some(file => !['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > 4 * 1024 * 1024)) {
@@ -258,7 +258,7 @@ export default {
         this.receipt = result.data.id
         this.clear()
       } catch {
-        // 请求层显示错误，保留草稿和已上传的截图供重试。
+        // 请求层显示错误, 保留草稿和已上传的截图供重试
       } finally {
         this.sending = false
       }

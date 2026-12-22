@@ -249,7 +249,7 @@ export default {
             const {userStatus, token} = response.data || {};
             const status = String(userStatus);
             if (!token || (status !== '0' && status !== '1')) {
-              this.$message.error("登录响应异常，请重新登录");
+              this.$message.error("登录响应异常, 请重新登录");
               this.loading = false;
               return;
             }

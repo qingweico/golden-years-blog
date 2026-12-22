@@ -4,7 +4,7 @@
       <img :src="dialogImageUrl" alt="dialogImageUrl" style="margin: 0 auto;"/>
     </el-dialog>
     <h1 class="t_nav">
-      <span>人生碌碌，竞短论长，却不道荣枯有数，得失难量。 ——沈复《浮生六记》</span>
+      <span>人生碌碌, 竞短论长, 却不道荣枯有数, 得失难量  ——沈复《浮生六记》</span>
       <a href="/" class="n1">首页</a>
       <a href="javascript:void(0);"
          v-if="articleDetail.categoryId"
@@ -348,7 +348,7 @@ export default {
     async deleteComment(comment) {
       const commentId = comment.commentId || comment.id;
       if (!commentId) {
-        this.$message.error("未获取到评论 ID，请刷新后重试");
+        this.$message.error("未获取到评论 ID, 请刷新后重试");
         throw new Error("Missing comment ID");
       }
       const response = await deleteComment(commentId);

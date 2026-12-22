@@ -45,7 +45,7 @@
     <el-alert
       v-if="query.scope === 'article-image' || query.scope === 'comment-image'"
       class="mb8"
-      title="只检查已保存的内容。图片可能仍在编辑中，删除前请核对上传时间和用途。"
+      title="只检查已保存的内容 图片可能仍在编辑中, 删除前请核对上传时间和用途 "
       type="warning"
       :closable="false"
       show-icon
@@ -53,7 +53,7 @@
     <el-alert
       v-if="query.scope === 'feedback-image'"
       class="mb8"
-      title="仅显示上传超过 24 小时、尚未被反馈引用的截图。删除时会再次检查引用。"
+      title="仅显示上传超过 24 小时、尚未被反馈引用的截图 删除时会再次检查引用 "
       type="warning"
       :closable="false"
       show-icon
@@ -342,8 +342,8 @@ export default {
     },
     async confirmRemoval(row) {
       if (this.removing[row.id] || this.downloading[row.id] || row.status === 'pending') return
-      const warning = row.publicAccess ? '原图片链接将失效。' : ''
-      const message = '将永久删除文件「' + row.originalName + '」及其记录，无法恢复。' + warning
+      const warning = row.publicAccess ? '原图片链接将失效 ' : ''
+      const message = '将永久删除文件「' + row.originalName + '」及其记录, 无法恢复 ' + warning
       try {
         await this.$confirm(message, '删除附件', {
           type: 'warning',

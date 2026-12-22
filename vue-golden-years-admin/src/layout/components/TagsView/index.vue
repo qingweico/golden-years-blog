@@ -143,7 +143,7 @@ export default {
   },
   methods: {
     handleKeyDown(event) {
-      // 当按下Esc键且处于全屏状态时，退出全屏
+      // 当按下Esc键且处于全屏状态时, 退出全屏
       if (event.key === 'Escape' && this.isFullscreen) {
         this.toggleFullscreen()
       }

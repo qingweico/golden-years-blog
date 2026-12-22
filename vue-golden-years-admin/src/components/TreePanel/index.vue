@@ -197,7 +197,7 @@ export default {
         this.$emit("collapsed-change", newVal);
       }
     },
-    // 监听内部展开状态变化，触发实际树的展开/收起
+    // 监听内部展开状态变化, 触发实际树的展开/收起
     expandedAll(newVal) {
       this.$nextTick(() => {
         if (newVal) {

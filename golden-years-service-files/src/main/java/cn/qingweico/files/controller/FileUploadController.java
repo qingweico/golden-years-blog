@@ -169,7 +169,7 @@ public class FileUploadController extends BaseController {
             return Result.ok(Response.DELETE_SUCCESS);
         } catch (IOException failure) {
             log.warn("文件删除失败, file ID: {}, 操作人 {}", id, actor, failure);
-            return Result.error("删除文件失败，已保留附件记录，请检查存储后重试");
+            return Result.error("删除文件失败, 已保留附件记录, 请检查存储后重试");
         }
     }
 
@@ -221,7 +221,7 @@ public class FileUploadController extends BaseController {
             log.warn("读取文件失败", error);
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Result.error("文件存储暂不可用，请稍后重试"));
+                .body(Result.error("文件存储暂不可用, 请稍后重试"));
     }
 
     private FileRecord find(String id, boolean publicOnly) {

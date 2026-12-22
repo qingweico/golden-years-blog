@@ -98,12 +98,12 @@ public class ExcelUtil<T>
     public static final String[] FORMULA_STR = { "=", "-", "+", "@" };
 
     /**
-     * 用于dictType属性数据存储，避免重复查缓存
+     * 用于dictType属性数据存储, 避免重复查缓存
      */
     public Map<String, String> sysDictMap = new HashMap<String, String>();
 
     /**
-     * Excel sheet最大行数，默认65536
+     * Excel sheet最大行数, 默认65536
      */
     public static final int sheetSize = 65536;
 
@@ -347,7 +347,7 @@ public class ExcelUtil<T>
         {
             pictures = getSheetPictures03((HSSFSheet) sheet, (HSSFWorkbook) wb);
         }
-        // 获取最后一个非空行的行下标，比如总行数为n，则返回的为n-1
+        // 获取最后一个非空行的行下标, 比如总行数为n, 则返回的为n-1
         int rows = sheet.getLastRowNum();
         if (rows > 0)
         {
@@ -644,7 +644,7 @@ public class ExcelUtil<T>
         catch (Exception e)
         {
             log.error("导出Excel异常{}", e.getMessage());
-            throw new UtilException("导出Excel失败，请联系网站管理员！");
+            throw new UtilException("导出Excel失败, 请联系网站管理员！");
         }
         finally
         {
@@ -902,7 +902,7 @@ public class ExcelUtil<T>
         cell.setCellStyle(styles.get(StringUtils.format("header_{}_{}", attr.headerColor(), attr.headerBackgroundColor())));
         if (isSubList())
         {
-            // 填充默认样式，防止合并单元格样式失效
+            // 填充默认样式, 防止合并单元格样式失效
             sheet.setDefaultColumnStyle(column, styles.get(StringUtils.format("data_{}_{}_{}", attr.align(), attr.color(), attr.backgroundColor())));
             if (attr.needMerge())
             {
@@ -924,7 +924,7 @@ public class ExcelUtil<T>
         if (ColumnType.STRING == attr.cellType())
         {
             String cellValue = Convert.toStr(value);
-            // 对于任何以表达式触发字符 =-+@开头的单元格，直接使用tab字符作为前缀，防止CSV注入。
+            // 对于任何以表达式触发字符 =-+@开头的单元格, 直接使用tab字符作为前缀, 防止CSV注入 
             if (StringUtils.startsWithAny(cellValue, FORMULA_STR))
             {
                 cellValue = cellValue.replaceFirst(FORMULA_REGEX_STR, "\t$0");
@@ -1002,7 +1002,7 @@ public class ExcelUtil<T>
         {
             if (attr.combo().length > 15 || StringUtils.join(attr.combo()).length() > 255)
             {
-                // 如果下拉数大于15或字符串长度大于255，则使用一个新sheet存储，避免生成的模板下拉值获取不到
+                // 如果下拉数大于15或字符串长度大于255, 则使用一个新sheet存储, 避免生成的模板下拉值获取不到
                 setXSSFValidationWithHidden(sheet, attr.combo(), attr.prompt(), 1, 100, column, column);
             }
             else
@@ -1137,7 +1137,7 @@ public class ExcelUtil<T>
         {
             hideSheet.createRow(i).createCell(0).setCellValue(textlist[i]);
         }
-        // 创建名称，可被其他单元格引用
+        // 创建名称, 可被其他单元格引用
         Name name = wb.createName();
         name.setNameName(hideSheetName + "_data");
         name.setRefersToFormula(hideSheetName + "!$A$1:$A$" + textlist.length);
@@ -1605,7 +1605,7 @@ public class ExcelUtil<T>
      *
      * @param sheet 当前sheet对象
      * @param workbook 工作簿对象
-     * @return Map key:图片单元格索引（1_1）String，value:图片流PictureData
+     * @return Map key:图片单元格索引（1_1）String, value:图片流PictureData
      */
     public static Map<String, PictureData> getSheetPictures03(HSSFSheet sheet, HSSFWorkbook workbook)
     {
@@ -1638,7 +1638,7 @@ public class ExcelUtil<T>
      *
      * @param sheet 当前sheet对象
      * @param workbook 工作簿对象
-     * @return Map key:图片单元格索引（1_1）String，value:图片流PictureData
+     * @return Map key:图片单元格索引（1_1）String, value:图片流PictureData
      */
     public static Map<String, PictureData> getSheetPictures07(XSSFSheet sheet, XSSFWorkbook workbook)
     {
@@ -1707,7 +1707,7 @@ public class ExcelUtil<T>
     }
 
     /**
-     * 是否有对象的子列表，集合不为空
+     * 是否有对象的子列表, 集合不为空
      */
     public boolean isSubListValue(T vo)
     {

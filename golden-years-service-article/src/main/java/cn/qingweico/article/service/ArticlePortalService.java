@@ -85,7 +85,7 @@ public interface ArticlePortalService {
     List<Category> queryCategoryList();
 
     /**
-     * 查询带有文章数量的分类列表。
+     * 查询带有文章数量的分类列表 
      */
     List<Map<String, Object>> getCategoryListWithArticleCount();
 
@@ -93,7 +93,7 @@ public interface ArticlePortalService {
      * 根据时间范围归类文章
      *
      * @param month    年份和月份
-     * @param userId   作者 ID，可为空
+     * @param userId   作者 ID, 可为空
      * @param page         起始查询页面
      * @param pageSize     每页查询的数量
      * @return PagedGridResult

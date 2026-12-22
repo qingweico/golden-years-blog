@@ -23,11 +23,11 @@ export default {
     mavonEditor
   },
   methods: {
-    // 将图片上传到服务器，返回地址替换到md中
+    // 将图片上传到服务器, 返回地址替换到md中
     $imgAdd(pos, $file) {
       var formdata = new FormData();
       formdata.append('file', $file);
-      // 这里没有服务器供大家尝试，可将下面上传接口替换为你自己的服务器接口
+      // 这里没有服务器供大家尝试, 可将下面上传接口替换为你自己的服务器接口
       this.$axios({
         url: '/common/upload',
         method: 'post',

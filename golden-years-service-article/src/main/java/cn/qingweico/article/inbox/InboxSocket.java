@@ -81,7 +81,7 @@ class InboxSocket extends TextWebSocketHandler {
                 return;
             }
             if (!access.maySend(login.getUserId())) {
-                error(session, clientId, "发送过于频繁，请稍后再试");
+                error(session, clientId, "发送过于频繁, 请稍后再试");
                 return;
             }
             Message message = inbox.send(login.getUserId(), packet.path("peer").asText(), clientId,
@@ -96,7 +96,7 @@ class InboxSocket extends TextWebSocketHandler {
             error(session, clientId, e.getMessage());
         } catch (RuntimeException e) {
             log.warn("Inbox send unavailable: {}", e.getClass().getSimpleName());
-            error(session, clientId, "消息暂时无法发送，请稍后重试");
+            error(session, clientId, "消息暂时无法发送, 请稍后重试");
         }
     }
 

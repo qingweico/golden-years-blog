@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.qingweico.article.mapper.ArticleMapper">
-	<update id="timedPublishArticle">
-		update
-			gy_article
-		set is_appoint = 0, update_time = NOW()
-		where publish_time &lt;= NOW()
-		  and is_appoint = 1;
-	</update>
+    <sql id="dueArticle">
+        is_appoint = 1 AND status = 2 AND is_delete = 0
+        AND publish_time &lt;= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 8 HOUR)
+    </sql>
+    <select id="findDueArticleIds" resultType="java.lang.String">
+        SELECT id FROM gy_article WHERE <include refid="dueArticle"/>
+        ORDER BY publish_time, id LIMIT 100
+    </select>
+    <update id="publishIfDue">
+        UPDATE gy_article SET is_appoint = 0, update_time = NOW()
+        WHERE id = #{id} AND <include refid="dueArticle"/>
+    </update>
 	<select id="queryArchiveTimeList" resultType="java.lang.String">
 		SELECT DISTINCT DATE_FORMAT(create_time, '%Y-%m') AS archive_month
 		FROM gy_article

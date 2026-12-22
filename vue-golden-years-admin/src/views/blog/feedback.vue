@@ -86,7 +86,7 @@
         <p class="description">{{ detail.description }}</p>
         <div v-if="detail.imageIds.length" v-loading="reading" class="screens">
           <el-image v-for="(url, index) in urls" :key="url" :src="url" :preview-src-list="urls" fit="cover" :alt="'问题截图 ' + (index + 1)" />
-          <el-button v-if="imageError" type="text" @click="readImages(detail)">部分截图未能加载，重新加载</el-button>
+          <el-button v-if="imageError" type="text" @click="readImages(detail)">部分截图未能加载, 重新加载</el-button>
         </div>
         <div v-if="detail.version" class="last-change">
           {{ detail.handler || '管理员' }} 于 {{ detail.updateTime }} 更新
@@ -106,7 +106,7 @@
               :rows="4"
               maxlength="1000"
               show-word-limit
-              placeholder="说明处理进度、解决办法或关闭原因。此回复对提交者可见。"
+              placeholder="说明处理进度、解决办法或关闭原因 此回复对提交者可见 "
             />
           </el-form-item>
         </el-form>
@@ -191,7 +191,7 @@ export default {
           this.search()
         }
       } catch {
-        // 请求层统一显示错误。
+        // 请求层统一显示错误
       } finally {
         if (sequence === this.sequence) {
           this.loading = false
@@ -210,7 +210,7 @@ export default {
         this.visible = true
         this.readImages(data)
       } catch {
-        // 请求层统一显示错误。
+        // 请求层统一显示错误
       } finally {
         this.opening = false
       }
@@ -242,7 +242,7 @@ export default {
         return
       }
       if (this.form.status !== 'PROCESSING' && !this.form.reply.trim()) {
-        this.$modal.msgWarning('请填写处理结果，便于用户了解原因')
+        this.$modal.msgWarning('请填写处理结果, 便于用户了解原因')
         return
       }
       this.saving = true
@@ -252,7 +252,7 @@ export default {
         this.visible = false
         this.load()
       } catch {
-        // 失败时保留回复内容。
+        // 失败时保留回复内容
       } finally {
         this.saving = false
       }

@@ -48,7 +48,7 @@ service.interceptors.response.use(response => {
         || (response.config.acceptedCodes && response.config.acceptedCodes.includes(res.code)))) {
         return res;
     }
-    const message = (res && res.msg) || '请求失败，请稍后再试';
+    const message = (res && res.msg) || '请求失败, 请稍后再试';
     if (!response.config.background) showError(message);
     return Promise.reject(new Error(message));
 }, error => {
@@ -65,11 +65,11 @@ service.interceptors.response.use(response => {
     let message = body && (body.msg || body.message);
     if (!message) {
         if (error.code === 'ECONNABORTED' || /timeout/i.test(error.message || '')) {
-            message = '请求超时，请稍后再试';
+            message = '请求超时, 请稍后再试';
         } else if (error.message === 'Network Error') {
             message = '后端接口连接异常';
         } else {
-            message = status ? '接口请求失败（' + status + '）' : '请求失败，请稍后再试';
+            message = status ? '接口请求失败（' + status + '）' : '请求失败, 请稍后再试';
         }
     }
     if (!error.config || !error.config.background) showError(message);

@@ -5,14 +5,14 @@ export const options = {
   metas: {
     '*': {
       /**
-       * 字典请求，方法签名为function(dictMeta: DictMeta): Promise
+       * 字典请求, 方法签名为function(dictMeta: DictMeta): Promise
        */
       request: (dictMeta) => {
         console.log(`load dict ${dictMeta.type}`)
         return Promise.resolve([])
       },
       /**
-       * 字典响应数据转换器，方法签名为function(response: Object, dictMeta: DictMeta): DictData
+       * 字典响应数据转换器, 方法签名为function(response: Object, dictMeta: DictMeta): DictData
        */
       responseConverter,
       labelField: 'label',

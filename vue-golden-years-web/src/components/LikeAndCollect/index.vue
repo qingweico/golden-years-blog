@@ -191,7 +191,7 @@ export default {
     // 收藏文章
     collect(favoritesId, isFavoritesCollect) {
       if (!favoritesId) {
-        this.$message.error("未获取到收藏夹 ID，请重新打开收藏列表");
+        this.$message.error("未获取到收藏夹 ID, 请重新打开收藏列表");
         return;
       }
       let params = {};

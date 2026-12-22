@@ -29,7 +29,7 @@ public final class ArticleImages {
     public record InlineImage(int start, int end, String src) {
     }
 
-    // 记录属性值的原始位置，迁移时不重新序列化正文，也不会改动代码示例或注释。
+    // 记录属性值的原始位置, 迁移时不重新序列化正文, 也不会改动代码示例或注释 
     public static List<InlineImage> inlineImages(String html) {
         if (html == null || !IMG_TAG.matcher(html).find()) return List.of();
         var document = Parser.htmlParser().setTrackPosition(true).parseInput(html, "");

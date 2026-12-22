@@ -49,7 +49,7 @@ public class FileManageRepository {
     public void insert(FileRecord file, FileStorageType selected) {
         FileStorageType current = configs.lockStorage(file.getStorage());
         if (current == null || !current.isEnabledUpload() || !current.sameLocation(selected)) {
-            throw new IllegalArgumentException("存储配置已变更，请重试");
+            throw new IllegalArgumentException("存储配置已变更, 请重试");
         }
         jdbc.update("INSERT INTO gy_file_manage (id, original_name, extension, content_type, size_bytes, "
                         + "storage, object_key, purpose, public_access, status, created_by) "
@@ -78,7 +78,7 @@ public class FileManageRepository {
                 .stream().findFirst().orElse(null);
     }
 
-    // 筛选和删除共用引用范围。域名可以变化，文件 ID 必须完整匹配。
+    // 筛选和删除共用引用范围 域名可以变化, 文件 ID 必须完整匹配 
     private static final String IMAGE_USAGE = """
             CASE WHEN EXISTS (SELECT 1 FROM gy_user WHERE face REGEXP %1$s) THEN '用户头像'
                  WHEN EXISTS (SELECT 1 FROM sys_user WHERE avatar REGEXP %1$s) THEN '管理员头像'
@@ -113,14 +113,14 @@ public class FileManageRepository {
             args.add(purpose);
         }
         if ("unused-feedback-images".equals(filter)) {
-            // 避免将用户正在提交或准备重试的截图列为待清理附件。
+            // 避免将用户正在提交或准备重试的截图列为待清理附件 
             where += " AND f.purpose='feedback-image' AND f.public_access=0 AND f.status='ready'"
                     + " AND f.create_time < DATE_SUB(NOW(), INTERVAL 1 DAY)"
                     + " AND NOT EXISTS (SELECT 1 FROM gy_feedback_image i WHERE i.file_id=f.id)";
         } else if ("unused-article-images".equals(filter) || "unused-comment-images".equals(filter)) {
-            // 用途区分上传入口，判断是否可清理时仍检查所有引用，防止跨用途误删。
+            // 用途区分上传入口, 判断是否可清理时仍检查所有引用, 防止跨用途误删 
             args.add("unused-comment-images".equals(filter) ? FileUploadRule.COMMENT : FileUploadRule.ARTICLE);
-            // MySQL 的 sys_user.avatar 与业务表排序规则不同，显式转换后再指定正则的比较规则。
+            // MySQL 的 sys_user.avatar 与业务表排序规则不同, 显式转换后再指定正则的比较规则 
             String media = "CONVERT(CONCAT('/fs/media/', f.id, '" + MEDIA_END
                     + "') USING utf8mb4) COLLATE utf8mb4_unicode_ci";
             where += " AND f.purpose = ? AND f.public_access = 1 AND f.status = 'ready' AND "

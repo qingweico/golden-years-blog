@@ -15,7 +15,7 @@
         size="large"
         @input="querySearch"
         prefix-icon="el-icon-search"
-        placeholder="菜单搜索，支持标题、URL模糊查询"
+        placeholder="菜单搜索, 支持标题、URL模糊查询"
         clearable
         @keyup.enter.native="selectActiveResult"
         @keydown.up.native="navigateResult('up')"

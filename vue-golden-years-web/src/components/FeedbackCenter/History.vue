@@ -1,6 +1,6 @@
 <template>
   <div class="feedback-history" v-loading="loading">
-    <div v-if="failed" class="fb-empty">加载失败，<button class="fb-link" type="button" @click="load(page)">重新加载</button></div>
+    <div v-if="failed" class="fb-empty">加载失败, <button class="fb-link" type="button" @click="load(page)">重新加载</button></div>
     <div v-else-if="!loading && !rows.length" class="fb-empty">
       <i class="el-icon-chat-line-square"></i>
       <p>你还没有提交过反馈</p>
@@ -18,12 +18,12 @@
         <div v-if="row.urls.length" class="fb-pics">
           <el-image v-for="url in row.urls" :key="url" :src="url" :preview-src-list="row.urls" fit="cover" alt="反馈截图" />
         </div>
-        <small v-if="row.imageError">部分截图未能加载，请收起后重试</small>
+        <small v-if="row.imageError">部分截图未能加载, 请收起后重试</small>
         <div v-if="row.reply" class="fb-reply">
           <strong>管理员回复</strong> <small>{{ row.updateTime }}</small>
           <p>{{ row.reply }}</p>
         </div>
-        <small v-else>{{ row.status === 'PENDING' ? '已收到，等待管理员处理' : '管理员正在跟进，请留意后续回复' }}</small>
+        <small v-else>{{ row.status === 'PENDING' ? '已收到, 等待管理员处理' : '管理员正在跟进, 请留意后续回复' }}</small>
       </div>
     </details>
     <el-pagination v-if="total > 5" small layout="prev, pager, next" :current-page="page" :page-size="5"

@@ -65,7 +65,7 @@ export default {
       this.values.forEach(item => {
         if (!this.options.some(v => v.value == item)) {
           this.unmatchArray.push(item)
-          unmatch = true // 如果有未匹配项，将标志设置为true
+          unmatch = true // 如果有未匹配项, 将标志设置为true
         }
       })
       return unmatch // 返回标志的值

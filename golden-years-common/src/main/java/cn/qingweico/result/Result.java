@@ -125,7 +125,7 @@ public class Result {
 
     //// private construct
 
-    // 供 Feign 使用 Jackson 反序列化响应。
+    // 供 Feign 使用 Jackson 反序列化响应 
     private Result() {
     }
 

@@ -2,6 +2,7 @@ package cn.qingweico.entity.model;
 
 import cn.qingweico.entity.Tag;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 
@@ -46,7 +47,8 @@ public class NewArticleBO {
     private Integer articleStatus;
 
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime createTime;
+    @JsonAlias("createTime")
+    private LocalDateTime publishTime;
 
     @NotBlank(message = "用户未登录")
     private String authorId;

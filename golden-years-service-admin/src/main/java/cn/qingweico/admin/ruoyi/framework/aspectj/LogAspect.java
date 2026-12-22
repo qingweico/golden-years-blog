@@ -143,13 +143,13 @@ public class LogAspect
         operLog.setTitle(log.title());
         // 设置操作人类别
         operLog.setOperatorType(log.operatorType().ordinal());
-        // 是否需要保存request，参数和值
+        // 是否需要保存request, 参数和值
         if (log.isSaveRequestData())
         {
-            // 获取参数的信息，传入到数据库中。
+            // 获取参数的信息, 传入到数据库中 
             setRequestValue(joinPoint, operLog, log.excludeParamNames());
         }
-        // 是否需要保存response，参数和值
+        // 是否需要保存response, 参数和值
         if (log.isSaveResponseData() && StringUtils.isNotNull(jsonResult))
         {
             operLog.setJsonResult(StringUtils.substring(JSON.toJSONString(jsonResult), 0, 2000));
@@ -157,7 +157,7 @@ public class LogAspect
     }
 
     /**
-     * 获取请求的参数，放到log中
+     * 获取请求的参数, 放到log中
      * 
      * @param operLog 操作日志
      * @throws Exception 异常
@@ -213,10 +213,10 @@ public class LogAspect
     }
 
     /**
-     * 判断是否需要过滤的对象。
+     * 判断是否需要过滤的对象 
      * 
-     * @param o 对象信息。
-     * @return 如果是需要过滤的对象，则返回true；否则返回false。
+     * @param o 对象信息 
+     * @return 如果是需要过滤的对象, 则返回true；否则返回false 
      */
     @SuppressWarnings("rawtypes")
     public boolean isFilterObject(final Object o)

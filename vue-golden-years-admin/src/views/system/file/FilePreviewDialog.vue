@@ -35,7 +35,7 @@
           <div v-if="!sheetRows.length" class="file-preview-message">此工作表为空</div>
         </div>
       </template>
-      <div v-else-if="!loading" class="file-preview-message">{{ message || '此格式暂不支持在线预览，请下载后查看' }}</div>
+      <div v-else-if="!loading" class="file-preview-message">{{ message || '此格式暂不支持在线预览, 请下载后查看' }}</div>
     </div>
     <span slot="footer" class="dialog-footer">
       <el-button :loading="downloading" @click="download">下载文件</el-button>
@@ -102,7 +102,7 @@ export default {
       if (type.kind === 'unsupported') return
       const limit = type.kind === 'text' ? MAX_TEXT_BYTES : ['docx', 'xlsx'].includes(type.kind) ? MAX_DOCUMENT_BYTES : 0
       if (limit && row.sizeBytes > limit) {
-        this.message = '文件较大，请下载后查看'
+        this.message = '文件较大, 请下载后查看'
         this.kind = 'unsupported'
         return
       }
@@ -140,7 +140,7 @@ export default {
           }
         }
       } catch (error) {
-        if (current === this.requestId && this.visible) this.message = '预览失败，请下载后查看'
+        if (current === this.requestId && this.visible) this.message = '预览失败, 请下载后查看'
       } finally {
         if (current === this.requestId) this.loading = false
       }
@@ -158,7 +158,7 @@ export default {
       } catch (error) {
         if (current === this.requestId && this.visible) {
           this.sheetRows = []
-          this.message = '工作表预览失败，请下载后查看'
+          this.message = '工作表预览失败, 请下载后查看'
         }
       } finally {
         if (current === this.requestId) this.loading = false

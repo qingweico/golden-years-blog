@@ -78,7 +78,7 @@ export default {
       type: Number,
       default: 10
     },
-    /* 列显隐状态记忆的 localStorage key（传入则启用记忆，不传则不记忆） */
+    /* 列显隐状态记忆的 localStorage key（传入则启用记忆, 不传则不记忆） */
     storageKey: {
       type: String,
       default: ""
@@ -110,7 +110,7 @@ export default {
     }
   },
   created() {
-    // 如果传入了 storageKey，从 localStorage 恢复列显隐状态
+    // 如果传入了 storageKey, 从 localStorage 恢复列显隐状态
     if (this.storageKey) {
       try {
         const saved = cache.local.getJSON(this.storageKey)

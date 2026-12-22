@@ -26,6 +26,7 @@ CREATE TABLE `gy_article` (
   `update_time` datetime NOT NULL COMMENT '更新时间',
   `tags` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '标签',
   `publish_time` datetime DEFAULT NULL,
+  KEY `idx_article_due` (`is_appoint`, `status`, `is_delete`, `publish_time`),
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC;
 
@@ -156,9 +157,9 @@ CREATE TABLE `gy_feedback` (
   `request_key` char(32) NOT NULL COMMENT '同一草稿重试时去重',
   `title` varchar(100) NOT NULL COMMENT '问题',
   `category` varchar(20) NOT NULL COMMENT 'STYLE/FUNCTION/IMPROVEMENT/PERFORMANCE/CONTENT/OTHER',
-  `severity` tinyint unsigned NOT NULL COMMENT '1 较小影响，2 一般，3 严重，4 非常严重',
+  `severity` tinyint unsigned NOT NULL COMMENT '1 较小影响, 2 一般, 3 严重, 4 非常严重',
   `description` varchar(3000) NOT NULL COMMENT '详细描述',
-  `page_path` varchar(255) NOT NULL DEFAULT '' COMMENT '用户选择附带的页面路径，排除查询参数',
+  `page_path` varchar(255) NOT NULL DEFAULT '' COMMENT '用户选择附带的页面路径, 排除查询参数',
   `status` varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PROCESSING/RESOLVED/CLOSED',
   `reply` varchar(1000) NOT NULL DEFAULT '' COMMENT '对提交者可见的回复',
   `handled_by` varchar(32) DEFAULT NULL COMMENT '最后处理人',
@@ -188,7 +189,7 @@ COMMIT;
 DROP TABLE IF EXISTS `gy_feedback_image`;
 CREATE TABLE `gy_feedback_image` (
   `feedback_id` varchar(32) NOT NULL,
-  `position_no` tinyint unsigned NOT NULL COMMENT '截图顺序，从 1 开始',
+  `position_no` tinyint unsigned NOT NULL COMMENT '截图顺序, 从 1 开始',
   `file_id` varchar(32) NOT NULL COMMENT '私有截图',
   PRIMARY KEY (`feedback_id`,`position_no`),
   UNIQUE KEY `uk_feedback_file` (`file_id`),

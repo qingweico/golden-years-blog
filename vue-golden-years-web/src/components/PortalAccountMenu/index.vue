@@ -61,7 +61,7 @@ export default {
     ...mapGetters(['getUserInfo', 'getUserLoginState']),
     counts() { return inboxState.counts },
     totalUnread() { return this.counts.likes + this.counts.comments + this.counts.messages },
-    accountLabel() { return this.totalUnread ? `用户菜单，${this.totalUnread} 条未读消息` : '用户菜单' }
+    accountLabel() { return this.totalUnread ? `用户菜单, ${this.totalUnread} 条未读消息` : '用户菜单' }
   },
   watch: {
     $route() { this.close() }

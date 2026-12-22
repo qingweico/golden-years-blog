@@ -25,7 +25,7 @@
                   @keyup.enter.native="handleFind">
                 <el-option value="0" label="全部" checked></el-option>
                 <el-option value="1" label="审核中"></el-option>
-                <el-option value="2" label="已发布"></el-option>
+                <el-option value="2" label="审核通过"></el-option>
                 <el-option value="3" label="未通过"></el-option>
                 <el-option value="4" label="已撤回"></el-option>
               </el-select>
@@ -187,14 +187,14 @@
             <button class="white-btn" type="button" @click="closeDialog">取消</button>
             <button class="white-btn" type="button" :disabled="uploadingImage || publishing"
                     @click="previewVisible = true">预览</button>
-            <button class="white-btn" type="button" v-if="!isEdit" @click="doTiming">{{ appointWords }}</button>
+            <button class="white-btn" type="button" v-if="!isEdit" @click="doTiming">{{ isAppoint ? '取消定时' : '定时发布' }}</button>
             <el-date-picker
-                v-model="form.createTime"
+                v-model="form.publishTime"
+                value-format="yyyy-MM-dd HH:mm:ss"
                 type="datetime"
-                id="choose-date"
                 class="timing-date-picker"
-                v-show="isAppoint ===  1"
-                placeholder="定时日期">
+                v-if="!isEdit && isAppoint === 1"
+                placeholder="预约发布时间">
             </el-date-picker>
             <el-button class="white-btn" :disabled="uploadingImage" :loading="publishing" @click="publishOrEdit">{{ publishOrEditBtn }}</el-button>
           </div>
@@ -236,13 +236,14 @@
           </el-descriptions-item>
           <el-descriptions-item>
             <span>{{ article.createTime }}</span>
+            <div v-if="article.isAppoint === 1 && article.publishTime">预约于 {{ article.publishTime }}</div>
           </el-descriptions-item>
           <el-descriptions-item>
             <span>{{ getBlogCategoryNameById(article.categoryId) }}</span>
           </el-descriptions-item>
           <el-descriptions-item>
             <el-tag v-show="article.articleStatus === 1">审核中</el-tag>
-            <el-tag type="success" v-show="article.articleStatus === 2">已发布</el-tag>
+            <el-tag type="success" v-show="article.articleStatus === 2">{{ article.isAppoint === 1 ? '待定时发布' : '已发布' }}</el-tag>
             <el-tag type="danger" v-show="article.articleStatus === 3">审核未通过</el-tag>
             <el-tag type="info" v-show="article.articleStatus === 4">已撤回</el-tag>
           </el-descriptions-item>
@@ -303,7 +304,7 @@ import {gfm} from 'turndown-plugin-gfm';
 import {mavonEditor} from 'mavon-editor'
 import 'mavon-editor/dist/css/index.css'
 
-// 仅过滤预览副本，保留编辑器的文字颜色和代码语言，不改写草稿。
+// 仅过滤预览副本, 保留编辑器的文字颜色和代码语言, 不改写草稿
 const previewFilter = new FilterXSS({
   whiteList: {...getDefaultWhiteList(), span: ['style'], code: ['class'], pre: ['class']},
   css: {whiteList: {color: true, 'background-color': true}},
@@ -338,11 +339,9 @@ export default {
       sysConfig: {},
       // 监听表单内容是否改变
       isChange: false,
-      appointWords: "定时发布",
       isEdit: false,
       showUploadCover: true,
       coverStyle: "",
-      timingDate: "",
       dialogFormVisible: false,
       previewVisible: false,
       formLabelWidth: "120px",
@@ -373,7 +372,7 @@ export default {
         articleType: "1",
         articleCover: "",
         isAppoint: "",
-        createTime: "",
+        publishTime: null,
       },
       rules: {
         title: [
@@ -426,7 +425,7 @@ export default {
     setupQuill(quill) {
       quill.getModule('toolbar').addHandler('image', () => this.$refs.articleImageInput.click());
     },
-    // 在编辑器默认的 FileReader 和临时占位符处理之前接管文件。
+    // 在编辑器默认的 FileReader 和临时占位符处理之前接管文件
     selectImages(event) {
       if (event.target.type !== 'file') return;
       event.stopPropagation();
@@ -472,14 +471,14 @@ export default {
           textarea.focus();
         }
       } catch (error) {
-        this.$message.error(error.message || '图片上传失败，请重试');
+        this.$message.error(error.message || '图片上传失败, 请重试');
       } finally {
         this.uploadingImage = false;
       }
     },
     change(value, render) {
       if (value !== this.initContent) this.isChange = true;
-      // 只改标题等元数据时原样保存 HTML，避免格式往返转换。
+      // 只改标题等元数据时原样保存 HTML, 避免格式往返转换
       this.markdownContent = value === this.initContent ? this.originalHtml : render;
     },
     getBlogCategoryNameById(categoryId) {
@@ -595,7 +594,7 @@ export default {
         articleType: "1",
         articleCover: "",
         isAppoint: "",
-        createTime: "",
+        publishTime: null,
       }
     },
     handleClose(tag) {
@@ -714,22 +713,17 @@ export default {
       this.initContent = "";
     },
     doTiming() {
-      const _this = this;
-      if (_this.isAppoint === 1) {
-        _this.isAppoint = 0;
-        _this.appointWords = "定时发布";
-        _this.timingDate = "";
-        $("#choose-date").val("");
-      } else if (_this.isAppoint === 0) {
-        _this.isAppoint = 1;
-        _this.appointWords = "取消定时";
-      }
+      this.isAppoint = this.isAppoint === 1 ? 0 : 1;
+      this.form.publishTime = null;
     },
     publishOrEdit() {
       if (this.uploadingImage || this.publishing) return;
       this.form.authorId = this.userInfo.id;
       this.form.isAppoint = this.isAppoint;
-      this.form.createTime = this.timingDate;
+      if (!this.isEdit && this.isAppoint === 1 && !this.form.publishTime) {
+        this.$message.error("请选择预约发布时间");
+        return;
+      }
       this.form.content = this.draftHtml;
       this.form.tags = this.dynamicTags;
       if (this.dynamicTags.length === 0) {
@@ -747,11 +741,11 @@ export default {
         if (!valid || this.publishing) return;
         this.publishing = true;
         try {
-          // 兼容直接粘贴的 HTML、Markdown 源码及尚未迁移的旧文章。
+          // 兼容直接粘贴的 HTML、Markdown 源码及尚未迁移的旧文章
           try {
             this.form.content = await uploadInlineImages(this.form.content);
           } catch (error) {
-            this.$message.error(error.message || '图片上传失败，请重试');
+            this.$message.error(error.message || '图片上传失败, 请重试');
             return;
           }
           const res = await publishOrUpdate({
@@ -762,7 +756,7 @@ export default {
           this.queryArticleList();
           this.clearStatus();
         } catch {
-          // 发布失败由请求拦截器提示，保留编辑内容。
+          // 发布失败由请求拦截器提示, 保留编辑内容
         } finally {
           this.publishing = false;
         }
@@ -778,7 +772,7 @@ export default {
         this.form.articleCover = url;
         this.setPicCoverStyle(url);
       } catch (error) {
-        this.$message.error(error.message || '封面上传失败，请重试');
+        this.$message.error(error.message || '封面上传失败, 请重试');
       } finally {
         this.uploadingImage = false;
       }

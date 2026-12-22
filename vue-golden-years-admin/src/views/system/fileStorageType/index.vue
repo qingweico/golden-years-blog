@@ -53,7 +53,7 @@
           <el-input v-model.trim="form.name" placeholder="请输入存储名称" maxlength="64" />
         </el-form-item>
         <el-form-item label="存储编码" prop="code">
-          <el-input v-model.trim="form.code" placeholder="唯一编码，如 blog-files" maxlength="32" :disabled="editing" />
+          <el-input v-model.trim="form.code" placeholder="唯一编码, 如 blog-files" maxlength="32" :disabled="editing" />
         </el-form-item>
         <el-form-item label="存储方式" prop="provider">
           <el-select v-model="form.provider" :disabled="editing" @change="changeProvider">
@@ -68,7 +68,7 @@
         <div class="section wide">存储位置</div>
         <el-form-item v-if="form.provider === 'local'" label="本地目录" class="wide" prop="localDirectory">
           <el-input v-model.trim="form.localDirectory" placeholder="请输入文件服务器上的绝对路径" maxlength="512" :disabled="locationLocked" />
-          <p v-if="!locationLocked" class="hint">例如 D:/data/golden-years/files（Windows）或 /srv/golden-years/files（Linux）。</p>
+          <p v-if="!locationLocked" class="hint">例如 D:/data/golden-years/files（Windows）或 /srv/golden-years/files（Linux） </p>
         </el-form-item>
         <template v-else-if="form.provider === 'aliyun-oss'">
           <el-form-item label="Endpoint" prop="endpoint" class="wide">
@@ -96,12 +96,12 @@
           </el-form-item>
         </template>
         <p v-if="locationLocked" class="wide location-note">
-          <i class="el-icon-lock" /> 有文件记录正在使用此位置。要更换位置，请新增一条存储配置。
+          <i class="el-icon-lock" /> 有文件记录正在使用此位置 要更换位置, 请新增一条存储配置
         </p>
 
         <div class="section wide">文件路径与访问</div>
         <el-form-item label="对象前缀" prop="objectPrefix">
-          <el-input v-model.trim="form.objectPrefix" placeholder="可选，如 blog/images" maxlength="160" />
+          <el-input v-model.trim="form.objectPrefix" placeholder="可选, 如 blog/images" maxlength="160" />
         </el-form-item>
         <el-form-item label="日期分组">
           <el-switch v-model="form.groupByDate" />
@@ -109,7 +109,7 @@
         </el-form-item>
         <el-form-item label="图片访问地址" class="wide" prop="publicBaseUrl">
           <el-input v-model.trim="form.publicBaseUrl" placeholder="例如 https://www.example.com" maxlength="512" />
-          <p class="hint">用于公开图片时，填写浏览器可访问的网关地址。</p>
+          <p class="hint">用于公开图片时, 填写浏览器可访问的网关地址 </p>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -141,7 +141,7 @@ export default {
   },
   computed: {
     keyPlaceholder() {
-      return this.form.credentialsConfigured ? '已配置，留空保留原凭据' : ''
+      return this.form.credentialsConfigured ? '已配置, 留空保留原凭据' : ''
     },
     rules() {
       const connectionRequired = this.form.enabledUpload
@@ -151,7 +151,7 @@ export default {
         name: [{ required: true, message: '请填写存储名称', trigger: 'blur' }],
         code: [
           { required: true, message: '请填写存储编码', trigger: 'blur' },
-          { pattern: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: '请用字母或数字开头，支持 - 和 _', trigger: 'blur' }
+          { pattern: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: '请用字母或数字开头, 支持 - 和 _', trigger: 'blur' }
         ],
         provider: [{ required: true, message: '请选择存储方式', trigger: 'change' }],
         localDirectory: [

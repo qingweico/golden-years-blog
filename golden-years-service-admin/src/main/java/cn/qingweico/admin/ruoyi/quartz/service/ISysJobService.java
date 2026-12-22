@@ -45,7 +45,7 @@ public interface ISysJobService
     public int resumeJob(SysJob job) throws SchedulerException;
 
     /**
-     * 删除任务后，所对应的trigger也将被删除
+     * 删除任务后, 所对应的trigger也将被删除
      * 
      * @param job 调度信息
      * @return 结果

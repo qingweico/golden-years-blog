@@ -474,7 +474,7 @@ public class SysUserServiceImpl implements ISysUserService
      * 导入用户数据
      * 
      * @param userList 用户数据列表
-     * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
+     * @param isUpdateSupport 是否更新支持, 如果已存在, 则进行更新数据
      * @param operName 操作用户
      * @return 结果
      */
@@ -532,12 +532,12 @@ public class SysUserServiceImpl implements ISysUserService
         }
         if (failureNum > 0)
         {
-            failureMsg.insert(0, "很抱歉，导入失败！共 " + failureNum + " 条数据格式不正确，错误如下：");
+            failureMsg.insert(0, "很抱歉, 导入失败！共 " + failureNum + " 条数据格式不正确, 错误如下：");
             throw new ServiceException(failureMsg.toString());
         }
         else
         {
-            successMsg.insert(0, "恭喜您，数据已全部导入成功！共 " + successNum + " 条，数据如下：");
+            successMsg.insert(0, "恭喜您, 数据已全部导入成功！共 " + successNum + " 条, 数据如下：");
         }
         return successMsg.toString();
     }

@@ -64,18 +64,18 @@ public class SysProfileController extends BaseController
         currentUser.setSex(user.getSex());
         if (StringUtils.isNotEmpty(user.getPhonenumber()) && !userService.checkPhoneUnique(currentUser))
         {
-            return error("修改用户'" + user.getUserName() + "'失败，手机号码已存在");
+            return error("修改用户'" + user.getUserName() + "'失败, 手机号码已存在");
         }
         if (StringUtils.isNotEmpty(user.getEmail()) && !userService.checkEmailUnique(currentUser))
         {
-            return error("修改用户'" + user.getUserName() + "'失败，邮箱账号已存在");
+            return error("修改用户'" + user.getUserName() + "'失败, 邮箱账号已存在");
         }
         if (userService.updateUserProfile(currentUser) > 0)
         {
             // 更新缓存用户信息
             return success();
         }
-        return error("修改个人信息异常，请联系管理员");
+        return error("修改个人信息异常, 请联系管理员");
     }
 
     /**
@@ -90,7 +90,7 @@ public class SysProfileController extends BaseController
         String password = loginUser.getPassword();
         if (!SecurityUtils.matchesPassword(oldPassword, password))
         {
-            return error("修改密码失败，旧密码错误");
+            return error("修改密码失败, 旧密码错误");
         }
         if (SecurityUtils.matchesPassword(newPassword, password))
         {
@@ -102,7 +102,7 @@ public class SysProfileController extends BaseController
             loginUser.getUser().setPassword(SecurityUtils.encryptPassword(newPassword));
             return success();
         }
-        return error("修改密码异常，请联系管理员");
+        return error("修改密码异常, 请联系管理员");
     }
 
     /**
@@ -125,6 +125,6 @@ public class SysProfileController extends BaseController
                 return ajax;
             }
         }
-        return error("上传图片异常，请联系管理员");
+        return error("上传图片异常, 请联系管理员");
     }
 }

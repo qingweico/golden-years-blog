@@ -15,7 +15,7 @@ export function handleFeedback(id, data) {
     url: root + '/' + encodeURIComponent(id),
     method: 'put',
     data,
-    // 服务端使用版本号校验，不在浏览器会话中保存管理员的回复。
+    // 服务端使用版本号校验, 不在浏览器会话中保存管理员的回复
     headers: { repeatSubmit: false }
   })
 }

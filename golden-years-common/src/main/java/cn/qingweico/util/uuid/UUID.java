@@ -54,7 +54,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 使用指定的数据构造新的 UUID。
+     * 使用指定的数据构造新的 UUID 
      *
      * @param mostSigBits 用于 {@code UUID} 的最高有效 64 位
      * @param leastSigBits 用于 {@code UUID} 的最低有效 64 位
@@ -66,7 +66,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 获取类型 4（伪随机生成的）UUID 的静态工厂。 使用加密的本地线程伪随机数生成器生成该 UUID。
+     * 获取类型 4（伪随机生成的）UUID 的静态工厂  使用加密的本地线程伪随机数生成器生成该 UUID 
      *
      * @return 随机生成的 {@code UUID}
      */
@@ -76,7 +76,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 获取类型 4（伪随机生成的）UUID 的静态工厂。 使用加密的强伪随机数生成器生成该 UUID。
+     * 获取类型 4（伪随机生成的）UUID 的静态工厂  使用加密的强伪随机数生成器生成该 UUID 
      *
      * @return 随机生成的 {@code UUID}
      */
@@ -86,9 +86,9 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 获取类型 4（伪随机生成的）UUID 的静态工厂。 使用加密的强伪随机数生成器生成该 UUID。
+     * 获取类型 4（伪随机生成的）UUID 的静态工厂  使用加密的强伪随机数生成器生成该 UUID 
      *
-     * @param isSecure 是否使用{@link SecureRandom}如果是可以获得更安全的随机码，否则可以得到更好的性能
+     * @param isSecure 是否使用{@link SecureRandom}如果是可以获得更安全的随机码, 否则可以得到更好的性能
      * @return 随机生成的 {@code UUID}
      */
     public static UUID randomUUID(boolean isSecure)
@@ -105,9 +105,9 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 根据指定的字节数组获取类型 3（基于名称的）UUID 的静态工厂。
+     * 根据指定的字节数组获取类型 3（基于名称的）UUID 的静态工厂 
      *
-     * @param name 用于构造 UUID 的字节数组。
+     * @param name 用于构造 UUID 的字节数组 
      *
      * @return 根据指定数组生成的 {@code UUID}
      */
@@ -131,7 +131,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 根据 {@link #toString()} 方法中描述的字符串标准表示形式创建{@code UUID}。
+     * 根据 {@link #toString()} 方法中描述的字符串标准表示形式创建{@code UUID} 
      *
      * @param name 指定 {@code UUID} 字符串
      * @return 具有指定值的 {@code UUID}
@@ -164,9 +164,9 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 返回此 UUID 的 128 位值中的最低有效 64 位。
+     * 返回此 UUID 的 128 位值中的最低有效 64 位 
      *
-     * @return 此 UUID 的 128 位值中的最低有效 64 位。
+     * @return 此 UUID 的 128 位值中的最低有效 64 位 
      */
     public long getLeastSignificantBits()
     {
@@ -174,9 +174,9 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 返回此 UUID 的 128 位值中的最高有效 64 位。
+     * 返回此 UUID 的 128 位值中的最高有效 64 位 
      *
-     * @return 此 UUID 的 128 位值中最高有效 64 位。
+     * @return 此 UUID 的 128 位值中最高有效 64 位 
      */
     public long getMostSignificantBits()
     {
@@ -184,7 +184,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 与此 {@code UUID} 相关联的版本号. 版本号描述此 {@code UUID} 是如何生成的。
+     * 与此 {@code UUID} 相关联的版本号. 版本号描述此 {@code UUID} 是如何生成的 
      * <p>
      * 版本号具有以下含意:
      * <ul>
@@ -203,13 +203,13 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 与此 {@code UUID} 相关联的变体号。变体号描述 {@code UUID} 的布局。
+     * 与此 {@code UUID} 相关联的变体号 变体号描述 {@code UUID} 的布局 
      * <p>
      * 变体号具有以下含意：
      * <ul>
      * <li>0 为 NCS 向后兼容保留
      * <li>2 <a href="http://www.ietf.org/rfc/rfc4122.txt">IETF&nbsp;RFC&nbsp;4122</a>(Leach-Salz), 用于此类
-     * <li>6 保留，微软向后兼容
+     * <li>6 保留, 微软向后兼容
      * <li>7 保留供以后定义使用
      * </ul>
      *
@@ -226,17 +226,17 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 与此 UUID 相关联的时间戳值。
+     * 与此 UUID 相关联的时间戳值 
      *
      * <p>
-     * 60 位的时间戳值根据此 {@code UUID} 的 time_low、time_mid 和 time_hi 字段构造。<br>
-     * 所得到的时间戳以 100 毫微秒为单位，从 UTC（通用协调时间） 1582 年 10 月 15 日零时开始。
+     * 60 位的时间戳值根据此 {@code UUID} 的 time_low、time_mid 和 time_hi 字段构造 <br>
+     * 所得到的时间戳以 100 毫微秒为单位, 从 UTC（通用协调时间） 1582 年 10 月 15 日零时开始 
      *
      * <p>
-     * 时间戳值仅在在基于时间的 UUID（其 version 类型为 1）中才有意义。<br>
-     * 如果此 {@code UUID} 不是基于时间的 UUID，则此方法抛出 UnsupportedOperationException。
+     * 时间戳值仅在在基于时间的 UUID（其 version 类型为 1）中才有意义 <br>
+     * 如果此 {@code UUID} 不是基于时间的 UUID, 则此方法抛出 UnsupportedOperationException 
      *
-     * @throws UnsupportedOperationException 如果此 {@code UUID} 不是 version 为 1 的 UUID。
+     * @throws UnsupportedOperationException 如果此 {@code UUID} 不是 version 为 1 的 UUID 
      */
     public long timestamp() throws UnsupportedOperationException
     {
@@ -247,13 +247,13 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 与此 UUID 相关联的时钟序列值。
+     * 与此 UUID 相关联的时钟序列值 
      *
      * <p>
-     * 14 位的时钟序列值根据此 UUID 的 clock_seq 字段构造。clock_seq 字段用于保证在基于时间的 UUID 中的时间唯一性。
+     * 14 位的时钟序列值根据此 UUID 的 clock_seq 字段构造 clock_seq 字段用于保证在基于时间的 UUID 中的时间唯一性 
      * <p>
-     * {@code clockSequence} 值仅在基于时间的 UUID（其 version 类型为 1）中才有意义。 如果此 UUID 不是基于时间的 UUID，则此方法抛出
-     * UnsupportedOperationException。
+     * {@code clockSequence} 值仅在基于时间的 UUID（其 version 类型为 1）中才有意义  如果此 UUID 不是基于时间的 UUID, 则此方法抛出
+     * UnsupportedOperationException 
      *
      * @return 此 {@code UUID} 的时钟序列
      *
@@ -266,13 +266,13 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 与此 UUID 相关的节点值。
+     * 与此 UUID 相关的节点值 
      *
      * <p>
-     * 48 位的节点值根据此 UUID 的 node 字段构造。此字段旨在用于保存机器的 IEEE 802 地址，该地址用于生成此 UUID 以保证空间唯一性。
+     * 48 位的节点值根据此 UUID 的 node 字段构造 此字段旨在用于保存机器的 IEEE 802 地址, 该地址用于生成此 UUID 以保证空间唯一性 
      * <p>
-     * 节点值仅在基于时间的 UUID（其 version 类型为 1）中才有意义。<br>
-     * 如果此 UUID 不是基于时间的 UUID，则此方法抛出 UnsupportedOperationException。
+     * 节点值仅在基于时间的 UUID（其 version 类型为 1）中才有意义 <br>
+     * 如果此 UUID 不是基于时间的 UUID, 则此方法抛出 UnsupportedOperationException 
      *
      * @return 此 {@code UUID} 的节点值
      *
@@ -285,7 +285,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 返回此{@code UUID} 的字符串表现形式。
+     * 返回此{@code UUID} 的字符串表现形式 
      *
      * <p>
      * UUID 的字符串表示形式由此 BNF 描述：
@@ -315,7 +315,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 返回此{@code UUID} 的字符串表现形式。
+     * 返回此{@code UUID} 的字符串表现形式 
      *
      * <p>
      * UUID 的字符串表示形式由此 BNF 描述：
@@ -335,7 +335,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
      *
      * </blockquote>
      *
-     * @param isSimple 是否简单模式，简单模式为不带'-'的UUID字符串
+     * @param isSimple 是否简单模式, 简单模式为不带'-'的UUID字符串
      * @return 此{@code UUID} 的字符串表现形式
      */
     public String toString(boolean isSimple)
@@ -372,9 +372,9 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 返回此 UUID 的哈希码。
+     * 返回此 UUID 的哈希码 
      *
-     * @return UUID 的哈希码值。
+     * @return UUID 的哈希码值 
      */
     @Override
     public int hashCode()
@@ -384,13 +384,13 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 将此对象与指定对象比较。
+     * 将此对象与指定对象比较 
      * <p>
-     * 当且仅当参数不为 {@code null}、而是一个 UUID 对象、具有与此 UUID 相同的 varriant、包含相同的值（每一位均相同）时，结果才为 {@code true}。
+     * 当且仅当参数不为 {@code null}、而是一个 UUID 对象、具有与此 UUID 相同的 varriant、包含相同的值（每一位均相同）时, 结果才为 {@code true} 
      *
      * @param obj 要与之比较的对象
      *
-     * @return 如果对象相同，则返回 {@code true}；否则返回 {@code false}
+     * @return 如果对象相同, 则返回 {@code true}；否则返回 {@code false}
      */
     @Override
     public boolean equals(Object obj)
@@ -406,14 +406,14 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     // Comparison Operations
 
     /**
-     * 将此 UUID 与指定的 UUID 比较。
+     * 将此 UUID 与指定的 UUID 比较 
      *
      * <p>
-     * 如果两个 UUID 不同，且第一个 UUID 的最高有效字段大于第二个 UUID 的对应字段，则第一个 UUID 大于第二个 UUID。
+     * 如果两个 UUID 不同, 且第一个 UUID 的最高有效字段大于第二个 UUID 的对应字段, 则第一个 UUID 大于第二个 UUID 
      *
      * @param val 与此 UUID 比较的 UUID
      *
-     * @return 在此 UUID 小于、等于或大于 val 时，分别返回 -1、0 或 1。
+     * @return 在此 UUID 小于、等于或大于 val 时, 分别返回 -1、0 或 1 
      *
      */
     @Override
@@ -455,7 +455,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
     }
 
     /**
-     * 获取{@link SecureRandom}，类提供加密的强随机数生成器 (RNG)
+     * 获取{@link SecureRandom}, 类提供加密的强随机数生成器 (RNG)
      *
      * @return {@link SecureRandom}
      */
@@ -473,7 +473,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID>
 
     /**
      * 获取随机数生成器对象<br>
-     * ThreadLocalRandom是JDK 7之后提供并发产生随机数，能够解决多个线程发生的竞争争夺。
+     * ThreadLocalRandom是JDK 7之后提供并发产生随机数, 能够解决多个线程发生的竞争争夺 
      *
      * @return {@link ThreadLocalRandom}
      */

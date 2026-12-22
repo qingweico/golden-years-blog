@@ -33,9 +33,9 @@ public interface Symbol {
     String BACKSLASH = "\\";
 
     /**
-     * FULL_STOP: "。"
+     * FULL_STOP: " "
      */
-    String FULL_STOP = "。";
+    String FULL_STOP = " ";
 
     /**
      * SEMICOLON: ";"

@@ -9,6 +9,7 @@ import cn.qingweico.entity.User;
 import cn.qingweico.entity.model.CollectArticle;
 import cn.qingweico.entity.model.NewArticleBO;
 import cn.qingweico.enums.ArticleCoverType;
+import cn.qingweico.enums.ArticleAppointType;
 import cn.qingweico.enums.ArticleReviewStatus;
 import cn.qingweico.enums.YesOrNo;
 import cn.qingweico.global.SysConst;
@@ -27,6 +28,8 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 import static java.util.stream.Collectors.toList;
@@ -52,11 +55,16 @@ public class ArticleController extends BaseController {
     public Result createArticle(@RequestBody @Valid NewArticleBO newArticleBO) {
         if (ArticleImages.isTemporary(newArticleBO.getArticleCover())
                 || !ArticleImages.inlineImages(newArticleBO.getContent()).isEmpty()) {
-            return Result.error("请先上传文章图片，不能使用内嵌图片或临时地址");
+            return Result.error("请先上传文章图片, 不能使用内嵌图片或临时地址");
         }
         String articleId = newArticleBO.getArticleId();
         // 添加文章
         if (StringUtils.isBlank(articleId)) {
+            LocalDateTime publishTime = newArticleBO.getPublishTime();
+            if (ArticleAppointType.TIMING.getVal().equals(newArticleBO.getIsAppoint())
+                    && (publishTime == null || !publishTime.isAfter(LocalDateTime.now(ZoneOffset.ofHours(8))))) {
+                return Result.error("请选择未来的预约发布时间");
+            }
             if (newArticleBO.getArticleType().equals(ArticleCoverType.ONE_IMAGE.getVal())) {
                 if (StringUtils.isBlank(newArticleBO.getArticleCover())) {
                     return Result.r(Response.ARTICLE_COVER_NOT_EXIST_ERROR);
@@ -73,7 +81,7 @@ public class ArticleController extends BaseController {
             }
             Category category = categories.stream()
                     .filter(e -> e.getId().equals(newArticleBO.getCategoryId()))
-                    .collect(toList()).get(0);
+                    .toList().get(0);
 
             if (category == null) {
                 return Result.r(Response.ARTICLE_CATEGORY_NOT_EXIST_ERROR);
